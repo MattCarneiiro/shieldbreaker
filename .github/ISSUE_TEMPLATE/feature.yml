@@ -1,0 +1,27 @@
+name: Feature request
+description: Submit a feature request for maintainer review.
+body:
+  - type: markdown
+    attributes:
+      value: Search existing issues first. Omit secrets, identifiers and private logs.
+  - type: textarea
+    id: section-0
+    attributes:
+      label: Problem and user impact
+      description: What are you trying to do, what gets in the way, and who else might face this problem?
+    validations:
+      required: true
+  - type: textarea
+    id: section-1
+    attributes:
+      label: Proposed behavior and scope
+      description: Describe how you would use the feature and what it should do. Mention anything that can wait.
+    validations:
+      required: true
+  - type: textarea
+    id: section-2
+    attributes:
+      label: Acceptance criteria
+      description: Give an example of an action you would take and the result you would expect to see.
+    validations:
+      required: true

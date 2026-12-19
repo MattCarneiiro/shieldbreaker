@@ -1,0 +1,34 @@
+name: Bug report
+description: Submit a bug report for maintainer review.
+body:
+  - type: markdown
+    attributes:
+      value: Search existing issues first. Omit secrets, identifiers and private logs.
+  - type: textarea
+    id: section-0
+    attributes:
+      label: Environment and version
+      description: Provide your operating system, device model, application version and connection type.
+    validations:
+      required: true
+  - type: textarea
+    id: section-1
+    attributes:
+      label: Steps to reproduce
+      description: Describe the steps required to reproduce the problem, starting from the initial state.
+    validations:
+      required: true
+  - type: textarea
+    id: section-2
+    attributes:
+      label: Expected and actual behavior
+      description: Explain what you expected to happen and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: section-3
+    attributes:
+      label: Additional context
+      description: Include relevant details, sanitized screenshots or error messages that may help investigate the problem.
+    validations:
+      required: false

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: ShieldBreaker product tracker
+    url: https://github.com/MattCarneiiro/shieldbreaker/issues
+    about: Search existing issues and file all new requests in the product tracker.

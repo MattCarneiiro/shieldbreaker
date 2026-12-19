@@ -1,0 +1,34 @@
+name: Engineering task
+description: Submit an engineering task for maintainer review.
+body:
+  - type: markdown
+    attributes:
+      value: Search existing issues first. Omit secrets, identifiers and private logs.
+  - type: textarea
+    id: section-0
+    attributes:
+      label: Objective and context
+      description: Describe what needs to be accomplished and why it matters to the project.
+    validations:
+      required: true
+  - type: textarea
+    id: section-1
+    attributes:
+      label: Scope and dependencies
+      description: Define what is included, what is excluded, and any prerequisites or related tasks.
+    validations:
+      required: true
+  - type: textarea
+    id: section-2
+    attributes:
+      label: Validation criteria
+      description: Describe how the completion of this task can be verified.
+    validations:
+      required: true
+  - type: textarea
+    id: section-3
+    attributes:
+      label: Additional resources
+      description: Include relevant documentation, references or technical research.
+    validations:
+      required: false
