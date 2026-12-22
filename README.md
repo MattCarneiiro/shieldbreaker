@@ -4,7 +4,7 @@ ShieldBreaker aims to turn an NVIDIA SHIELD Tablet K1 into a customizable contro
 
 ## Current status
 
-**Engineering setup.** There is no app to install yet.
+The [Windows console host](host/README.md) runs locally. You can check its status and uptime. Tablet connectivity and desktop actions are still planned.
 
 ## Planned features
 
