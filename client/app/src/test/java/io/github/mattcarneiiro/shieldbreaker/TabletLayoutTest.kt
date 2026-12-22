@@ -1,0 +1,59 @@
+package io.github.mattcarneiiro.shieldbreaker
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class TabletLayoutTest {
+    // Allow 72 dp for the system bars on the 600 x 960 dp reference tablet.
+    @Test
+    @Config(qualifiers = "w600dp-h960dp-port-xhdpi")
+    fun portrait() = render(1200, 1776, "portrait")
+
+    @Test
+    @Config(qualifiers = "w960dp-h600dp-land-xhdpi")
+    fun landscape() = render(1920, 1056, "landscape")
+
+    private fun render(width: Int, height: Int, name: String) {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
+            activity.findViewById<View>(R.id.triangle).performClick()
+            root.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            )
+            root.layout(0, 0, width, height)
+            val panel = root.findViewById<LinearLayout>(R.id.test_panel)
+            assertEquals(if (width > height) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL, panel.orientation)
+            val contentHeight = root.getChildAt(0).height
+            assertTrue("Content height $contentHeight exceeds $height", contentHeight <= height)
+            val minSize = 48 * activity.resources.displayMetrics.density
+            Pad.entries.forEach { pad ->
+                val button = root.findViewById<View>(pad.viewId)
+                assertTrue(button.width >= minSize && button.height >= minSize)
+            }
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(activity.getColor(R.color.canvas))
+            root.draw(Canvas(bitmap))
+            val output = File("build/reports/tablet")
+            output.mkdirs()
+            val file = File(output, "$name.png")
+            file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        }
+    }
+}

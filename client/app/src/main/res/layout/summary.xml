@@ -1,0 +1,32 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:layout_marginBottom="18dp"
+    android:paddingStart="6dp" android:paddingEnd="6dp">
+    <TextView
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/title" android:letterSpacing="-0.035" android:textStyle="bold"
+        android:textSize="@dimen/title_size" android:textColor="@color/primary" />
+    <TextView
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:lineSpacingExtra="4dp"
+        android:text="@string/instructions" android:textSize="17sp" android:textColor="@color/secondary" />
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="20dp" android:gravity="center_vertical">
+        <TextView
+            android:id="@+id/progress_label" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:accessibilityLiveRegion="polite"
+            android:textSize="16sp" android:fontFamily="sans-serif-medium" android:textColor="@color/primary" />
+        <Button
+            android:id="@+id/reset" style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:textAllCaps="false" android:textSize="16sp"
+            android:textColor="@color/lime" android:text="@string/reset"
+            android:drawableStart="@drawable/reset" android:drawablePadding="6dp" />
+    </LinearLayout>
+    <ProgressBar
+        android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="8dp"
+        android:progressTint="@color/lime" android:progressBackgroundTint="@color/divider"
+        android:importantForAccessibility="no" />
+</LinearLayout>

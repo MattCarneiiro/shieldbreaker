@@ -21,6 +21,7 @@ For example, you could set up a “Work” page with buttons to open VS Code, la
 
 ## Project resources
 
+- [Android client and local touch test](client/README.md)
 - [Roadmap](https://github.com/users/MattCarneiiro/projects/2) and [engineering documentation](https://github.com/MattCarneiiro/shieldbreaker-knowledge)
 - [Communication contracts](contracts/README.md), [system tests](tests/README.md), and [developer scripts](scripts/README.md)
 - [Contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md)

@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="@dimen/board_height"
+    android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <io.github.mattcarneiiro.shieldbreaker.PadButton android:id="@+id/triangle" style="@style/Pad" />
+        <io.github.mattcarneiiro.shieldbreaker.PadButton android:id="@+id/circle" style="@style/Pad" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <io.github.mattcarneiiro.shieldbreaker.PadButton android:id="@+id/square" style="@style/Pad" />
+        <io.github.mattcarneiiro.shieldbreaker.PadButton android:id="@+id/cross" style="@style/Pad" />
+    </LinearLayout>
+</LinearLayout>

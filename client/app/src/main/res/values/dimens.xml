@@ -1,0 +1,5 @@
+<resources>
+    <dimen name="gutter">20dp</dimen>
+    <dimen name="board_height">320dp</dimen>
+    <dimen name="title_size">34sp</dimen>
+</resources>
