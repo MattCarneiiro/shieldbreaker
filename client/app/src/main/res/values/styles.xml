@@ -3,6 +3,7 @@
     <color name="primary">#F3F6FB</color>
     <color name="secondary">#B4BDCD</color>
     <color name="lime">#C2FA70</color>
+    <color name="amber">#FFC17C</color>
     <color name="divider">#2A303B</color>
 
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">

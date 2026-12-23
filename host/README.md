@@ -1,6 +1,6 @@
 # Windows host
 
-The first ShieldBreaker host runs in a local console. It reads one command per line. No tablet, network connection, administrator rights or credentials are required.
+The Windows host reads one local command per line. By default it opens no network listener. The optional [USB test](../scripts/README.md) starts it with `--usb` and binds TCP port 38471 only on IPv4 loopback.
 
 ## Run from the repository root
 
@@ -44,6 +44,6 @@ dotnet publish host/ShieldBreaker.Host -c Release -r win-x64 --self-contained tr
 3. Each [handler](ShieldBreaker.Host/Commands/ICommandHandler.cs) supplies a domain and a map of actions. The dispatcher builds its help and lookup table from the same registrations. Duplicate IDs fail during startup.
 4. [HostCommands](ShieldBreaker.Host/Commands/HostCommands.cs) returns a [result](ShieldBreaker.Host/Commands/CommandResult.cs). The session prints any message and honors the exit flag.
 
-This console trusts local input only. It accepts exact command IDs, never shell commands. Future remote sessions need their own authentication, authorization and command exposure rules before dispatch. Keep `host.exit` local.
+The [USB probe server](ShieldBreaker.Host/UsbProbeServer.cs) runs alongside the console and accepts a single diagnostic frame per connection. It has no access to the command dispatcher. The console accepts exact command IDs, never shell commands. Future remote sessions need their own authentication, authorization and command exposure rules before dispatch. Keep `host.exit` local.
 
 [Project overview](../README.md)
