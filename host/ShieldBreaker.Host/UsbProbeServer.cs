@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 
@@ -30,17 +31,20 @@ internal sealed class UsbProbeServer : IAsyncDisposable
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop);
                 deadline.CancelAfter(TimeSpan.FromSeconds(3));
                 var stream = client.GetStream();
-                // Four bytes of diagnostic marker followed by a 16-byte correlation ID.
-                var frame = new byte[20];
-                await stream.ReadExactlyAsync(frame, deadline.Token);
-                if (!frame.AsSpan(0, 4).SequenceEqual("SBP?"u8))
-                {
-                    continue;
-                }
+                var header = new byte[4];
+                await stream.ReadExactlyAsync(header, deadline.Token);
+                int length = BinaryPrimitives.ReadInt32BigEndian(header);
+                if (length is < 1 or > Handshake.MaxBytes) continue;
 
-                frame[3] = (byte)'!';
-                await stream.WriteAsync(frame, deadline.Token);
-                output.WriteLine("USB probe answered.");
+                var body = new byte[length];
+                await stream.ReadExactlyAsync(body, deadline.Token);
+                var reply = Handshake.Acknowledge(body);
+                if (reply is null) continue;
+
+                BinaryPrimitives.WriteInt32BigEndian(header, reply.Length);
+                await stream.WriteAsync(header, deadline.Token);
+                await stream.WriteAsync(reply, deadline.Token);
+                output.WriteLine("Protocol v1 hello acknowledged.");
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {

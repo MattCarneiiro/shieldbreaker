@@ -8,6 +8,12 @@ Each message is one UTF-8 JSON object matching the [handshake schema](v1/handsha
 
 The schema validates individual messages. Direction, request matching, duplicate keys and connection state require runtime checks. Transport, pairing and authentication are separate work. Never send commands, secrets or device identifiers in a handshake.
 
+## USB framing
+
+Use client 0.3.0 and the matching Host with [Test USB](../scripts/README.md). Each direction carries a four-byte big-endian length followed by exactly that many UTF-8 bytes. The length excludes the header and must be between 1 and 1024. Use no byte order mark. Encode the version as the integer token `1`. Both endpoints enforce that spelling in addition to the schema.
+
+Read one request and one reply per connection. Close without a reply on invalid input. The client checks only the first reply, then closes even if it was invalid. No fallback to the 0.2.0 binary probe is supported.
+
 ## Offline check
 
 From this directory in PowerShell 7.5 or later, run the following checks. Both examples should return true. Changing version to 2 should return false.

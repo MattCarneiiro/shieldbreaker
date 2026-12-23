@@ -44,6 +44,6 @@ dotnet publish host/ShieldBreaker.Host -c Release -r win-x64 --self-contained tr
 3. Each [handler](ShieldBreaker.Host/Commands/ICommandHandler.cs) supplies a domain and a map of actions. The dispatcher builds its help and lookup table from the same registrations. Duplicate IDs fail during startup.
 4. [HostCommands](ShieldBreaker.Host/Commands/HostCommands.cs) returns a [result](ShieldBreaker.Host/Commands/CommandResult.cs). The session prints any message and honors the exit flag.
 
-The [USB probe server](ShieldBreaker.Host/UsbProbeServer.cs) runs alongside the console and accepts a single diagnostic frame per connection. It has no access to the command dispatcher. The console accepts exact command IDs, never shell commands. Future remote sessions need their own authentication, authorization and command exposure rules before dispatch. Keep `host.exit` local.
+The [USB probe server](ShieldBreaker.Host/UsbProbeServer.cs) reads one length-prefixed message per connection with a three-second deadline. [Handshake](ShieldBreaker.Host/Handshake.cs) checks the [v1 contract](../contracts/README.md) and answers a valid `hello` with `hello_ack` and the same request ID. Invalid messages get no reply. The listener has no access to the command dispatcher. Keep `host.exit` local.
 
 [Project overview](../README.md)

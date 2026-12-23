@@ -11,7 +11,7 @@ Use one USB-connected, authorized Android device running the [debug client](../c
 For a standalone [Host](../host/README.md), supply `-HostExecutable` pointing at ShieldBreaker.Host.exe. Use `-Adb` for an explicit path to adb.exe.
 
 1. Wait for **USB test ready**. The script creates a temporary mapping using `adb -d reverse --no-rebind tcp:38471 tcp:38471`. It refuses to overwrite an existing mapping.
-2. Tap **Test USB** on the tablet. Confirm **USB test passed** on the device and **USB probe answered.** in the console. This is the result of one request. The touch pads remain local.
+2. Tap **Test USB** in client 0.3.0. Confirm **Protocol v1 OK** on the device and **Protocol v1 hello acknowledged.** in the console. This confirms one [handshake](../contracts/README.md). The touch pads remain local.
 3. Enter `host.exit` in the console. The script removes its mapping on normal exit. Another tap should show **No USB reply**.
 
 If interrupted, inspect `adb -d reverse --list`. Remove a leftover mapping from this test with `adb -d reverse --remove tcp:38471` only after verifying which device and mapping are in use. Do not remove unrelated mappings.

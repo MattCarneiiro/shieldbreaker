@@ -2,9 +2,9 @@
 
 ShieldBreaker starts with a local touch test. Tap the four shapes in any order. A check mark identifies each pad that has responded. Repeating a tap does not increase the count. Rotate the tablet to keep testing the same set, or press **Reset** to start over.
 
-The touch test stays local. Use **Test USB** separately with the [Windows test launcher](../scripts/README.md). A successful reply changes the label to **USB test passed**. A failed or missing reply shows **No USB reply**. The label reports the last attempt and resets when the Activity stops.
+The touch test stays local. Use **Test USB** separately with the [Windows test launcher](../scripts/README.md). **Protocol v1 OK** means the Host acknowledged this request. **No USB reply** means no valid response arrived. The label reports the last attempt and resets when the Activity stops.
 
-Android requires the INTERNET permission for TCP. The [probe](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/UsbProbe.kt) connects only to 127.0.0.1 on port 38471 and exchanges a diagnostic marker and a fresh ID over the ADB mapping. It sends no pad commands, user data or credentials. A successful test does not establish a persistent session or peer identity.
+Android requires the INTERNET permission for TCP. The [probe](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/UsbProbe.kt) connects only to 127.0.0.1 on port 38471. The [handshake](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Handshake.kt) creates a fresh request ID and uses Gson in strict streaming mode to check the [v1 response](../contracts/README.md), including duplicate keys. It sends no pad commands, user data or credentials. A successful test does not establish a persistent session or peer identity.
 
 ## Build
 
