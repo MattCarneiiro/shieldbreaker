@@ -3,6 +3,8 @@ package io.github.mattcarneiiro.shieldbreaker
 import java.io.DataInputStream
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.nio.ByteBuffer
+import java.util.UUID
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
@@ -11,7 +13,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UsbProbeTest {
-    private fun exchange(reply: (ByteArray) -> ByteArray): Boolean {
+    private fun frame(text: String): ByteArray {
+        val bytes = text.toByteArray()
+        return ByteBuffer.allocate(4 + bytes.size).putInt(bytes.size).put(bytes).array()
+    }
+
+    private fun exchange(reply: (String) -> ByteArray): Boolean {
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
             server.soTimeout = 4000
             val probe = UsbProbe(server.localPort)
@@ -19,12 +26,16 @@ class UsbProbeTest {
             Thread(task).start()
             server.accept().use { peer ->
                 peer.soTimeout = 4000
-                val frame = ByteArray(20)
-                DataInputStream(peer.getInputStream()).readFully(frame)
-                assertEquals("SBP?", String(frame, 0, 4, Charsets.US_ASCII))
-                val bytes = reply(frame)
-                peer.getOutputStream().write(bytes, 0, 4)
-                peer.getOutputStream().write(bytes, 4, bytes.size - 4)
+                val input = DataInputStream(peer.getInputStream())
+                val size = input.readInt()
+                assertTrue(size in 1..1024)
+                val request = ByteArray(size).also { input.readFully(it) }.decodeToString()
+                val id = UUID.fromString(request.substringAfter("\"requestId\":\"").substringBefore('"'))
+                assertEquals(4, id.version())
+                assertEquals(2, id.variant())
+                val bytes = reply(request)
+                peer.getOutputStream().write(bytes, 0, 2)
+                peer.getOutputStream().write(bytes, 2, bytes.size - 2)
             }
             return task.get(5, TimeUnit.SECONDS)
         }
@@ -32,28 +43,64 @@ class UsbProbeTest {
 
     @Test
     fun acceptsOnlyTheResponseForThisProbe() {
-        assertTrue(exchange { it.apply { this[3] = '!'.code.toByte() } })
+        val ids = mutableSetOf<String>()
+        repeat(2) {
+            assertTrue(exchange {
+                assertTrue(ids.add(it))
+                frame(it.replace("hello", "hello_ack"))
+            })
+        }
     }
 
     @Test
     fun rejectsEcho() {
-        assertFalse(exchange { it })
+        assertFalse(exchange { frame(it) })
     }
 
     @Test
     fun rejectsWrongId() {
         assertFalse(exchange {
-            it[3] = '!'.code.toByte()
-            it[4] = it[4].inc()
-            it
+            frame(it.replace("hello", "hello_ack").replace(Regex("[0-9a-f-]{36}"), UUID.randomUUID().toString()))
         })
     }
 
     @Test
     fun rejectsTruncatedResponse() {
-        assertFalse(exchange {
-            it[3] = '!'.code.toByte()
-            it.copyOf(19)
-        })
+        assertFalse(exchange { frame(it.replace("hello", "hello_ack")).copyOf(19) })
     }
+
+    @Test
+    fun rejectsInvalidLengthBeforeReadingBody() {
+        for (size in listOf(-1, 0, 1025, Int.MAX_VALUE)) {
+            assertFalse(exchange { ByteBuffer.allocate(4).putInt(size).array() })
+        }
+    }
+
+    @Test
+    fun matchesSharedContractExamples() {
+        val hello = fixture("hello")
+        assertEquals(hello.filterNot { it.isWhitespace() }, handshake.hello().decodeToString())
+        assertTrue(handshake.accepts(fixture("hello_ack").toByteArray()))
+        assertTrue(handshake.accepts("""{"type":"hello_ack","requestId":"$exampleId","version":1}""".toByteArray()))
+    }
+
+    @Test
+    fun rejectsInvalidMessages() {
+        val ack = fixture("hello_ack").trim()
+        val fields = ack.drop(1)
+        for (invalid in listOf(
+            ack.replace("1,", "2,"), ack.replace("1,", "\"1\","), ack.replace("1,", "1.0,"),
+            ack.replace("hello_ack", "host.exit"), ack.replace("hello_ack", "hello"),
+            ack.replace(exampleId, exampleId.uppercase()), ack.replace("hello_ack", "\\uXXXX"),
+            """{"version":1,$fields""", """{"extra":1,$fields""", """{"\u0074ype":"hello_ack",$fields""",
+            """{"version":1,"type":"hello_ack"}""", ack + ack, ack.dropLast(1),
+            "/* comment */$ack", "[]", "null", "{}", "", "\uFEFF$ack"
+        )) assertFalse(invalid, handshake.accepts(invalid.toByteArray()))
+        assertFalse(handshake.accepts(byteArrayOf(0xC0.toByte(), 0xAF.toByte())))
+    }
+
+    private val exampleId = "e18c4aa5-b577-4e78-9fb7-3b68516a60b6"
+    private val handshake = Handshake(UUID.fromString(exampleId))
+    private fun fixture(name: String) =
+        requireNotNull(javaClass.getResource("/$name.json")).readText()
 }
