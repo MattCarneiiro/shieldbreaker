@@ -1,0 +1,62 @@
+package io.github.mattcarneiiro.shieldbreaker
+
+import android.app.Activity
+import android.os.Bundle
+import android.widget.Button
+import android.widget.ProgressBar
+import android.widget.TextView
+
+class MainActivity : Activity() {
+    private val tested = mutableSetOf<Pad>()
+    private lateinit var buttons: Map<Pad, PadButton>
+    private lateinit var progress: ProgressBar
+    private lateinit var label: TextView
+    private lateinit var reset: Button
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        val restored = savedInstanceState?.getStringArray(STATE_PADS).orEmpty()
+        Pad.entries.filterTo(tested) { it.name in restored }
+
+        progress = findViewById(R.id.progress)
+        progress.max = Pad.entries.size
+        label = findViewById(R.id.progress_label)
+        reset = findViewById(R.id.reset)
+        reset.setOnClickListener {
+            tested.clear()
+            render()
+        }
+        buttons = Pad.entries.associateWith { pad ->
+            findViewById<PadButton>(pad.viewId).apply {
+                bind(pad)
+                setOnClickListener {
+                    if (tested.add(pad)) render()
+                }
+            }
+        }
+        render()
+    }
+
+    private fun render() {
+        buttons.forEach { (pad, button) -> button.showTested(pad in tested) }
+        progress.progress = tested.size
+        label.text = if (tested.size == buttons.size) {
+            getString(R.string.complete)
+        } else {
+            getString(R.string.progress, tested.size, buttons.size)
+        }
+        reset.isEnabled = tested.isNotEmpty()
+        reset.alpha = if (reset.isEnabled) 1f else 0.5f
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putStringArray(STATE_PADS, tested.map { it.name }.toTypedArray())
+        super.onSaveInstanceState(outState)
+    }
+
+    private companion object {
+        const val STATE_PADS = "tested_pads"
+    }
+}

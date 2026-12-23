@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">ShieldBreaker</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="title">Touch test</string>
+    <string name="instructions">Tap each pad once. No PC required.</string>
+    <string name="progress">Pads tested · %1$d/%2$d</string>
+    <string name="complete">All pads tested</string>
+    <string name="reset">Reset</string>
+    <string name="triangle">Triangle</string>
+    <string name="circle">Circle</string>
+    <string name="square">Square</string>
+    <string name="cross">Cross</string>
+    <string name="pad_ready">%1$s pad, untested</string>
+    <string name="pad_done">%1$s pad, tested</string>
+</resources>
