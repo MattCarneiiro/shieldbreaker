@@ -17,6 +17,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <None Include="../../contracts/v1/hello*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../contracts/v1/identify*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

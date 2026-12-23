@@ -62,9 +62,9 @@ public class UsbProbeTests
     [Fact]
     public void MatchesSharedContractExamples()
     {
-        var reply = Handshake.Acknowledge(Encoding.UTF8.GetBytes(Fixture("hello")));
+        var reply = new ProbeProtocol().Respond(Encoding.UTF8.GetBytes(Fixture("hello")));
         Assert.NotNull(reply);
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(Fixture("hello_ack")), JsonNode.Parse(reply)));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(Fixture("hello_ack")), JsonNode.Parse(reply.Body)));
     }
 
     [Fact]
@@ -84,11 +84,11 @@ public class UsbProbeTests
         ];
         foreach (var message in invalid)
         {
-            Assert.Null(Handshake.Acknowledge(Encoding.UTF8.GetBytes(message)));
+            Assert.Null(new ProbeProtocol().Respond(Encoding.UTF8.GetBytes(message)));
         }
         var malformed = Encoding.UTF8.GetBytes(hello);
         malformed[hello.IndexOf(id, StringComparison.Ordinal)] = 0xff;
-        Assert.Null(Handshake.Acknowledge(malformed));
+        Assert.Null(new ProbeProtocol().Respond(malformed));
     }
 
     [Theory]

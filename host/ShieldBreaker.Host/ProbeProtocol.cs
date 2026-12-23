@@ -1,0 +1,79 @@
+using System.Text.Json;
+
+namespace ShieldBreaker.Host;
+
+internal sealed class ProbeProtocol
+{
+    internal const int MaxBytes = 1024;
+    private const int MaxDevices = 64;
+    // Used only by the server's sequential accept loop. No persistent trust state.
+    private readonly Dictionary<Guid, int> devices = new();
+    internal sealed record Reply(byte[] Body, string LogMessage);
+    private static readonly JsonDocumentOptions Options = new()
+    {
+        AllowDuplicateProperties = false,
+        MaxDepth = 1
+    };
+
+    internal Reply? Respond(ReadOnlyMemory<byte> message)
+    {
+        if (message.Length is < 1 or > MaxBytes) return null;
+        try
+        {
+            using var document = JsonDocument.Parse(message, Options);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object ||
+                !root.TryGetProperty("version", out var version) ||
+                version.ValueKind != JsonValueKind.Number || version.GetRawText() != "1" ||
+                !root.TryGetProperty("type", out var type) ||
+                type.ValueKind != JsonValueKind.String ||
+                !TryReadId(root, "requestId", out var requestId))
+            {
+                return null;
+            }
+
+            int fields = root.EnumerateObject().Count();
+            if (fields == 3 && type.ValueEquals("hello"))
+            {
+                return new Reply(
+                    JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "hello_ack", requestId }),
+                    "Protocol v1 hello acknowledged.");
+            }
+
+            if (fields != 4 || !type.ValueEquals("identify") ||
+                !TryReadId(root, "installationId", out var installationId) || installationId == requestId)
+            {
+                return null;
+            }
+
+            bool known = devices.TryGetValue(installationId, out int deviceNumber);
+            if (!known)
+            {
+                if (devices.Count >= MaxDevices) return null;
+                deviceNumber = devices.Count + 1;
+                devices.Add(installationId, deviceNumber);
+            }
+            return new Reply(
+                JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "identify_ack", requestId, deviceNumber }),
+                known ? $"Device {deviceNumber} seen again." : $"Device {deviceNumber} first seen.");
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        catch (InvalidOperationException)
+        {
+            // Decoding a JSON string can fail on invalid UTF-8 or unpaired surrogates.
+            return null;
+        }
+    }
+
+    private static bool TryReadId(JsonElement root, string key, out Guid id)
+    {
+        id = default;
+        if (!root.TryGetProperty(key, out var field) || field.ValueKind != JsonValueKind.String) return false;
+        var text = field.GetString();
+        return text is not null && Guid.TryParseExact(text, "D", out id) &&
+            id.ToString("D") == text && id.Version == 4 && text[19] is '8' or '9' or 'a' or 'b';
+    }
+}

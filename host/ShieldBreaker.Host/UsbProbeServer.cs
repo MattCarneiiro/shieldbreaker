@@ -9,6 +9,7 @@ internal sealed class UsbProbeServer : IAsyncDisposable
 {
     internal const int DefaultPort = 38471;
     private readonly TcpListener listener;
+    private readonly ProbeProtocol protocol = new();
     private readonly CancellationTokenSource shutdown = new();
     private readonly Task loop;
 
@@ -34,17 +35,17 @@ internal sealed class UsbProbeServer : IAsyncDisposable
                 var header = new byte[4];
                 await stream.ReadExactlyAsync(header, deadline.Token);
                 int length = BinaryPrimitives.ReadInt32BigEndian(header);
-                if (length is < 1 or > Handshake.MaxBytes) continue;
+                if (length is < 1 or > ProbeProtocol.MaxBytes) continue;
 
                 var body = new byte[length];
                 await stream.ReadExactlyAsync(body, deadline.Token);
-                var reply = Handshake.Acknowledge(body);
+                var reply = protocol.Respond(body);
                 if (reply is null) continue;
 
-                BinaryPrimitives.WriteInt32BigEndian(header, reply.Length);
+                BinaryPrimitives.WriteInt32BigEndian(header, reply.Body.Length);
                 await stream.WriteAsync(header, deadline.Token);
-                await stream.WriteAsync(reply, deadline.Token);
-                output.WriteLine("Protocol v1 hello acknowledged.");
+                await stream.WriteAsync(reply.Body, deadline.Token);
+                output.WriteLine(reply.LogMessage);
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {

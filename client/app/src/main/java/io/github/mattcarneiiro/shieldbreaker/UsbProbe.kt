@@ -12,9 +12,8 @@ import java.util.concurrent.TimeUnit
 internal class UsbProbe(private val port: Int = 38471) : Closeable {
     private val socket = Socket()
 
-    fun check(): Boolean {
-        val handshake = Handshake()
-        val body = handshake.hello()
+    fun exchange(request: ProbeRequest): ProbeReply? {
+        val body = request.encode()
         val frame = ByteBuffer.allocate(4 + body.size).putInt(body.size).put(body).array()
         return try {
             socket.use {
@@ -22,11 +21,11 @@ internal class UsbProbe(private val port: Int = 38471) : Closeable {
                 it.getOutputStream().write(frame)
                 val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
                 val size = ByteBuffer.wrap(readExactly(4, deadline)).int
-                if (size !in 1..Handshake.MAX_BYTES) return false
-                handshake.accepts(readExactly(size, deadline))
+                if (size !in 1..ProbeRequest.MAX_BYTES) return null
+                request.decode(readExactly(size, deadline))
             }
         } catch (_: IOException) {
-            false
+            null
         }
     }
 
