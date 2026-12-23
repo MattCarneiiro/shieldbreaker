@@ -1,5 +1,49 @@
 # Windows host
 
-Validate requests and authorize desktop actions locally. Third-party credentials stay here.
+The Windows host reads one local command per line. By default it opens no network listener. The optional [USB test](../scripts/README.md) starts it with `--usb` and binds TCP port 38471 only on IPv4 loopback.
+
+## Run from the repository root
+
+Use Windows and the .NET 10 SDK.
+
+```powershell
+dotnet run --project host/ShieldBreaker.Host
+```
+
+| Command | Effect |
+| --- | --- |
+| `host.status` | Confirm that the command loop responds. |
+| `host.uptime` | Show the time since this Host runtime started. |
+| `host.exit` | Stop reading, print elapsed seconds and exit normally. |
+
+Command IDs ignore case and surrounding whitespace. A blank line does nothing. An unknown ID prints the available commands and leaves the session running. End of input also closes the session. The prompt appears only in an interactive terminal.
+
+Try a scripted session in PowerShell.
+
+```powershell
+'host.status', 'host.uptime', 'host.exit' | dotnet run --project host/ShieldBreaker.Host
+```
+
+## Build and test
+
+```powershell
+dotnet build host/ShieldBreaker.slnx -c Release
+dotnet test host/ShieldBreaker.slnx -c Release --no-build
+```
+
+The first test build restores xUnit and the test runner from NuGet. The Host itself uses only .NET. To build a standalone Windows x64 executable, run the following command and open the publish directory printed by the SDK.
+
+```powershell
+dotnet publish host/ShieldBreaker.Host -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
+
+## How a command runs
+
+1. [Program](ShieldBreaker.Host/Program.cs) creates one [runtime](ShieldBreaker.Host/HostRuntime.cs) for the process and shares it with the command handler and session.
+2. [ConsoleSession](ShieldBreaker.Host/ConsoleSession.cs) reads text and sends one line to the [dispatcher](ShieldBreaker.Host/Commands/CommandDispatcher.cs).
+3. Each [handler](ShieldBreaker.Host/Commands/ICommandHandler.cs) supplies a domain and a map of actions. The dispatcher builds its help and lookup table from the same registrations. Duplicate IDs fail during startup.
+4. [HostCommands](ShieldBreaker.Host/Commands/HostCommands.cs) returns a [result](ShieldBreaker.Host/Commands/CommandResult.cs). The session prints any message and honors the exit flag.
+
+The [USB probe server](ShieldBreaker.Host/UsbProbeServer.cs) runs alongside the console and accepts a single diagnostic frame per connection. It has no access to the command dispatcher. The console accepts exact command IDs, never shell commands. Future remote sessions need their own authentication, authorization and command exposure rules before dispatch. Keep `host.exit` local.
 
 [Project overview](../README.md)

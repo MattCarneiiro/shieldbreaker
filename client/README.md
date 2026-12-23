@@ -2,7 +2,9 @@
 
 ShieldBreaker starts with a local touch test. Tap the four shapes in any order. A check mark identifies each pad that has responded. Repeating a tap does not increase the count. Rotate the tablet to keep testing the same set, or press **Reset** to start over.
 
-The connection label stays **Disconnected**. The client sends no commands, requests no permissions and uses no network or USB transport. A completed test means the four controls received input in this session. It does not establish touchscreen health or PC connectivity.
+The touch test stays local. Use **Test USB** separately with the [Windows test launcher](../scripts/README.md). A successful reply changes the label to **USB test passed**. A failed or missing reply shows **No USB reply**. The label reports the last attempt and resets when the Activity stops.
+
+Android requires the INTERNET permission for TCP. The [probe](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/UsbProbe.kt) connects only to 127.0.0.1 on port 38471 and exchanges a diagnostic marker and a fresh ID over the ADB mapping. It sends no pad commands, user data or credentials. A successful test does not establish a persistent session or peer identity.
 
 ## Build
 

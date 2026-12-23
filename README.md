@@ -4,7 +4,7 @@ ShieldBreaker aims to turn an NVIDIA SHIELD Tablet K1 into a customizable contro
 
 ## Current status
 
-**Engineering setup.** There is no app to install yet.
+The [Windows host](host/README.md) and [Android client](client/README.md) can check USB communication through a temporary [ADB reverse tunnel](scripts/README.md). The tablet can verify a reply from the host. Desktop actions and pairing are still planned.
 
 ## Planned features
 
