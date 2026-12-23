@@ -1,6 +1,7 @@
 param(
     [string]$Adb = 'adb',
-    [string]$HostExecutable
+    [string]$HostExecutable,
+    [switch]$Authenticated
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,11 +25,16 @@ if (Get-ShieldBreakerUsbMapping) { throw 'Device port 38471 is already mapped.' 
 & $Adb -d reverse --no-rebind $endpoint $endpoint
 if ($LASTEXITCODE -ne 0) { throw 'Could not create the USB mapping.' }
 try {
-    Write-Host 'Tap Test USB in ShieldBreaker when the host is ready. Type host.exit to finish.'
-    if ($HostExecutable) {
-        & $HostExecutable --usb
+    $mode = if ($Authenticated) { '--auth' } else { '--usb' }
+    if ($Authenticated) {
+        Write-Host 'Tap Verify when the authenticated Host is ready. Type host.exit to finish.'
     } else {
-        dotnet run --no-build -c Release --project $project -- --usb
+        Write-Host 'Tap Test USB in ShieldBreaker when the host is ready. Type host.exit to finish.'
+    }
+    if ($HostExecutable) {
+        & $HostExecutable $mode
+    } else {
+        dotnet run --no-build -c Release --project $project -- $mode
     }
     if ($LASTEXITCODE -ne 0) { throw 'The USB host stopped with an error.' }
 } finally {

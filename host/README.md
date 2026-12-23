@@ -24,6 +24,12 @@ Try a scripted session in PowerShell.
 'host.status', 'host.uptime', 'host.exit' | dotnet run --project host/ShieldBreaker.Host
 ```
 
+## Pairing modes
+
+Use the [USB scripts](../scripts/README.md) on Windows. The Host accepts one enrolled tablet per Windows user. The `--pair` mode reads the public client fingerprint from standard input and prints the public Host fingerprint for the script. The `--auth` mode requires both certificates before it reads a protocol frame. The separate `--usb` diagnostic stays unauthenticated. Both listeners bind only to IPv4 loopback on TCP 38471.
+
+[PairingStore](ShieldBreaker.Host/Pairing.cs) keeps the Host key in Windows CNG. The public certificate and client fingerprint live in `%LOCALAPPDATA%\ShieldBreaker\USB\pairing.json`. Stop the authenticated Host before using `--forget` to remove this record and key. Never commit local pairing files.
+
 ## Build and test
 
 ```powershell

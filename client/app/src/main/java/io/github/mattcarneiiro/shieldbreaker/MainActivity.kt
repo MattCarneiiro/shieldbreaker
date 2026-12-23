@@ -1,12 +1,12 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.content.res.ColorStateList
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
-import java.io.IOException
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
@@ -16,8 +16,7 @@ class MainActivity : Activity() {
     private lateinit var label: TextView
     private lateinit var reset: Button
     private lateinit var connection: TextView
-    private lateinit var testUsb: Button
-    private lateinit var identify: Button
+    private lateinit var usbButtons: List<Button>
     private var activeProbe: UsbProbe? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,10 +24,11 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
 
         connection = findViewById(R.id.connection)
-        testUsb = findViewById(R.id.test_usb)
-        identify = findViewById(R.id.identify)
-        testUsb.setOnClickListener { checkUsb(sendIdentity = false) }
-        identify.setOnClickListener { checkUsb(sendIdentity = true) }
+        usbButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify).map { findViewById(it) }
+        findViewById<Button>(R.id.test_usb).setOnClickListener { checkUsb(Action.HELLO) }
+        findViewById<Button>(R.id.identify).setOnClickListener { checkUsb(Action.IDENTIFY) }
+        findViewById<Button>(R.id.verify).setOnClickListener { checkUsb(Action.VERIFY) }
+        findViewById<Button>(R.id.pair).setOnClickListener { pairingDialog() }
 
         val restored = savedInstanceState?.getStringArray(STATE_PADS).orEmpty()
         Pad.entries.filterTo(tested) { it.name in restored }
@@ -52,38 +52,77 @@ class MainActivity : Activity() {
         render()
     }
 
-    private fun checkUsb(sendIdentity: Boolean) {
+    private enum class Action { HELLO, IDENTIFY, PREPARE, VERIFY, FORGET }
+
+    private fun pairingDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.pair)
+            .setMessage(R.string.pair_info)
+            .setPositiveButton(R.string.prepare) { _, _ -> checkUsb(Action.PREPARE) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.forget) { _, _ ->
+                AlertDialog.Builder(this)
+                    .setMessage(R.string.confirm_forget)
+                    .setPositiveButton(R.string.forget) { _, _ -> checkUsb(Action.FORGET) }
+                    .setNegativeButton(android.R.string.cancel, null).show()
+            }.show()
+    }
+
+    private fun checkUsb(action: Action) {
         if (activeProbe != null) return
         val probe = UsbProbe()
         activeProbe = probe
-        testUsb.isEnabled = false
-        identify.isEnabled = false
+        usbButtons.forEach { it.isEnabled = false }
         showStatus(getString(R.string.checking), R.color.secondary)
         thread(name = "USB probe") {
-            val reply = try {
-                val identity = if (sendIdentity) InstallationIdentity.load(noBackupFilesDir) else null
-                probe.exchange(ProbeRequest(installationId = identity))
-            } catch (_: IOException) {
-                probe.close()
-                runOnUiThread { finishProbe(probe, getString(R.string.identity_error), R.color.amber) }
-                return@thread
+            val message = try {
+                probe.use { perform(action, it) }
+            } catch (_: java.io.IOException) {
+                if (action == Action.IDENTIFY) {
+                    runOnUiThread { finishProbe(probe, getString(R.string.identity_error), R.color.amber) }
+                    return@thread
+                }
+                null
+            } catch (_: Exception) {
+                null
+            }
+            val error = when (action) {
+                Action.HELLO -> R.string.failed
+                Action.IDENTIFY -> R.string.failed
+                Action.VERIFY -> R.string.unverified
+                else -> R.string.pairing_error
             }
             runOnUiThread {
-                val status = when {
-                    reply == null -> getString(R.string.failed)
-                    reply.deviceNumber != null -> getString(R.string.device_number, reply.deviceNumber)
-                    else -> getString(R.string.passed)
-                }
-                finishProbe(probe, status, if (reply == null) R.color.amber else R.color.lime)
+                finishProbe(probe, message ?: getString(error), if (message == null) R.color.amber else R.color.lime)
             }
+        }
+    }
+
+    private fun perform(action: Action, probe: UsbProbe): String? = when (action) {
+        Action.PREPARE -> {
+            UsbPairing(noBackupFilesDir).prepare()
+            getString(R.string.prepared)
+        }
+        Action.FORGET -> {
+            UsbPairing(noBackupFilesDir).forget()
+            getString(R.string.forgotten)
+        }
+        Action.VERIFY -> {
+            val factory = UsbPairing(noBackupFilesDir).socketFactory()
+            probe.exchange(ProbeRequest(), factory)?.let { getString(R.string.paired) }
+        }
+        Action.HELLO -> probe.exchange(ProbeRequest())?.let { getString(R.string.passed) }
+        Action.IDENTIFY -> {
+            val id = InstallationIdentity.load(noBackupFilesDir)
+            val number = probe.exchange(ProbeRequest(installationId = id))?.deviceNumber
+            number?.let { getString(R.string.device_number, it) }
         }
     }
 
     private fun finishProbe(probe: UsbProbe, message: String, color: Int) {
         if (activeProbe !== probe) return
         activeProbe = null
-        testUsb.isEnabled = true
-        identify.isEnabled = true
+        usbButtons.forEach { it.isEnabled = true }
         showStatus(message, color)
     }
 
@@ -96,8 +135,7 @@ class MainActivity : Activity() {
         val running = activeProbe
         activeProbe = null
         running?.close()
-        testUsb.isEnabled = true
-        identify.isEnabled = true
+        usbButtons.forEach { it.isEnabled = true }
         showStatus(getString(R.string.disconnected), R.color.amber)
         super.onStop()
     }

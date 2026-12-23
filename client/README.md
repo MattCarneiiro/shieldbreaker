@@ -8,6 +8,12 @@ The touch test stays local. Use **Test USB** separately with the [Windows test l
 
 Android requires the INTERNET permission for TCP. The [probe](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/UsbProbe.kt) connects only to 127.0.0.1 on port 38471. Each [request](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ProbeRequest.kt) has a fresh ID. Gson checks the [v1 response](../contracts/README.md) in strict streaming mode. Use only a trusted development setup. Any process that receives the installation ID can copy it. Neither test authenticates a peer or sends pad commands.
 
+## Pairing
+
+**Pair USB → Prepare** creates a local signing key in Android Keystore. Complete [USB enrollment](../scripts/README.md) on Windows, then tap **Verify** with the authenticated listener running. [UsbPairing](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/UsbPairing.kt) checks the Host certificate against the enrolled fingerprint and supplies the client certificate. A successful response shows **Verified** for that attempt. **Not verified** covers missing credentials, a rejected peer, connection failure or a bad reply.
+
+The app never switches a failed Verify attempt to plaintext. **Test USB** and **Identify** remain separate diagnostics. The random installation ID grants no access. Confirming **Forget** removes the local pairing key and stored pins. The installation ID is independent.
+
 ## Build
 
 Use JDK 17, Android SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` or open this directory in Android Studio. The wrapper selects Gradle 8.11.1. The first build downloads dependencies.

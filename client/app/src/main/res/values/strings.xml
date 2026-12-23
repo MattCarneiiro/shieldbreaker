@@ -3,6 +3,17 @@
     <string name="disconnected">Disconnected</string>
     <string name="test_usb">Test USB</string>
     <string name="identify">Identify</string>
+    <string name="pair">Pair USB</string>
+    <string name="verify">Verify</string>
+    <string name="pair_info">Prepare this tablet, then run Pair-USB on your trusted PC. Verify checks both devices. Forget removes this tablet’s local key and trust.</string>
+    <string name="prepare">Prepare</string>
+    <string name="forget">Forget</string>
+    <string name="confirm_forget">Remove this tablet’s pairing key and saved Host? Pairing again will require a new setup on both devices.</string>
+    <string name="prepared">Ready to pair</string>
+    <string name="forgotten">Pairing removed</string>
+    <string name="paired">Verified</string>
+    <string name="unverified">Not verified</string>
+    <string name="pairing_error">Pairing error</string>
     <string name="device_number">Device %1$d</string>
     <string name="identity_error">ID unavailable</string>
     <string name="checking">Checking USB…</string>

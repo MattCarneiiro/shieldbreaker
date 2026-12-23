@@ -48,6 +48,25 @@
             android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1"
             android:layout_marginStart="4dp" android:text="@string/identify"
             android:textAllCaps="false" android:textSize="16sp"
+            android:backgroundTint="@color/divider" android:textColor="@color/primary" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:orientation="horizontal"
+        style="?android:attr/buttonBarStyle">
+        <Button
+            android:id="@+id/pair" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp"
+            android:layout_marginEnd="4dp" android:text="@string/pair"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:background="@drawable/probe_button"
+            android:backgroundTint="@color/divider" android:textColor="@color/primary" />
+        <Button
+            android:id="@+id/verify" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp"
+            android:layout_marginStart="4dp" android:text="@string/verify"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:background="@drawable/probe_button"
             android:backgroundTint="@color/lime" android:textColor="@color/canvas" />
     </LinearLayout>
 </LinearLayout>

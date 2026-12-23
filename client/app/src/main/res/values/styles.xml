@@ -9,7 +9,7 @@
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/canvas</item>
         <item name="android:colorAccent">@color/lime</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <!-- Use the platform font. A literal theme font breaks button inflation on the API 24 SHIELD. -->
         <item name="android:statusBarColor">@color/canvas</item>
         <item name="android:navigationBarColor">@color/canvas</item>
     </style>

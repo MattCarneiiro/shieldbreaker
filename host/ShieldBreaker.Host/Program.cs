@@ -1,10 +1,12 @@
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text.Json;
 using ShieldBreaker.Host;
 using ShieldBreaker.Host.Commands;
 
-if (args is not ([] or ["--usb"]))
+if (args is not ([] or ["--usb"] or ["--pair"] or ["--auth"] or ["--forget"]))
 {
-    Console.Error.WriteLine("Usage: ShieldBreaker.Host [--usb]");
+    Console.Error.WriteLine("Usage: ShieldBreaker.Host [--usb | --pair | --auth | --forget]");
     return 2;
 }
 
@@ -14,10 +16,35 @@ var session = new ConsoleSession(dispatcher, runtime);
 
 try
 {
-    await using var usb = args.Length == 1 ? new UsbProbeServer(Console.Out) : null;
+    Pairing? identity = null;
+    using var pairingLock = args is ["--pair"] or ["--auth"] or ["--forget"]
+        ? AcquirePairingLock() : null;
+    if (args is ["--pair"] or ["--auth"] or ["--forget"])
+    {
+        if (!OperatingSystem.IsWindows()) return 2;
+        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ShieldBreaker", "USB");
+        var store = new PairingStore(directory);
+        if (args is ["--forget"])
+        {
+            store.Forget();
+            Console.WriteLine("Local USB pairing removed.");
+            return 0;
+        }
+        if (args is ["--pair"])
+        {
+            using var enrolled = store.Enroll(Console.ReadLine());
+            Console.WriteLine(enrolled.HostPin);
+            return 0;
+        }
+        identity = store.Load();
+    }
+    using var pairing = identity;
+    await using var usb = args.Length == 1 ? new UsbProbeServer(Console.Out, pairing: pairing) : null;
     if (usb is not null)
     {
-        Console.WriteLine($"USB test ready on 127.0.0.1:{usb.Port}.");
+        Console.WriteLine(pairing is null ? $"USB test ready on 127.0.0.1:{usb.Port}."
+            : $"Authenticated USB ready on 127.0.0.1:{usb.Port}.");
     }
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
@@ -29,6 +56,20 @@ catch (SocketException ex)
 }
 catch (IOException)
 {
-    Console.Error.WriteLine("The host could not read from or write to the console.");
+    Console.Error.WriteLine("I/O failed. Check the pairing record and console.");
     return 1;
+}
+catch (Exception error) when (error is CryptographicException or JsonException or InvalidDataException
+    or FormatException or UnauthorizedAccessException or ArgumentException)
+{
+    Console.Error.WriteLine("Pairing unavailable. Check the local keys and pairing record.");
+    return 1;
+}
+
+static FileStream AcquirePairingLock()
+{
+    var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "ShieldBreaker", "USB");
+    Directory.CreateDirectory(directory);
+    return File.Open(Path.Combine(directory, "pairing.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
 }
