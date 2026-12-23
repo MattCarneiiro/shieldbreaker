@@ -6,6 +6,7 @@ import android.content.res.ColorStateList
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
+import java.io.IOException
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
@@ -16,6 +17,7 @@ class MainActivity : Activity() {
     private lateinit var reset: Button
     private lateinit var connection: TextView
     private lateinit var testUsb: Button
+    private lateinit var identify: Button
     private var activeProbe: UsbProbe? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,7 +26,9 @@ class MainActivity : Activity() {
 
         connection = findViewById(R.id.connection)
         testUsb = findViewById(R.id.test_usb)
-        testUsb.setOnClickListener { checkUsb() }
+        identify = findViewById(R.id.identify)
+        testUsb.setOnClickListener { checkUsb(sendIdentity = false) }
+        identify.setOnClickListener { checkUsb(sendIdentity = true) }
 
         val restored = savedInstanceState?.getStringArray(STATE_PADS).orEmpty()
         Pad.entries.filterTo(tested) { it.name in restored }
@@ -48,26 +52,43 @@ class MainActivity : Activity() {
         render()
     }
 
-    private fun checkUsb() {
+    private fun checkUsb(sendIdentity: Boolean) {
         if (activeProbe != null) return
         val probe = UsbProbe()
         activeProbe = probe
         testUsb.isEnabled = false
-        showStatus(R.string.checking, R.color.secondary)
+        identify.isEnabled = false
+        showStatus(getString(R.string.checking), R.color.secondary)
         thread(name = "USB probe") {
-            val success = probe.check()
+            val reply = try {
+                val identity = if (sendIdentity) InstallationIdentity.load(noBackupFilesDir) else null
+                probe.exchange(ProbeRequest(installationId = identity))
+            } catch (_: IOException) {
+                probe.close()
+                runOnUiThread { finishProbe(probe, getString(R.string.identity_error), R.color.amber) }
+                return@thread
+            }
             runOnUiThread {
-                if (activeProbe !== probe) return@runOnUiThread
-                activeProbe = null
-                testUsb.isEnabled = true
-                if (success) showStatus(R.string.passed, R.color.lime)
-                else showStatus(R.string.failed, R.color.amber)
+                val status = when {
+                    reply == null -> getString(R.string.failed)
+                    reply.deviceNumber != null -> getString(R.string.device_number, reply.deviceNumber)
+                    else -> getString(R.string.passed)
+                }
+                finishProbe(probe, status, if (reply == null) R.color.amber else R.color.lime)
             }
         }
     }
 
-    private fun showStatus(message: Int, color: Int) {
-        connection.setText(message)
+    private fun finishProbe(probe: UsbProbe, message: String, color: Int) {
+        if (activeProbe !== probe) return
+        activeProbe = null
+        testUsb.isEnabled = true
+        identify.isEnabled = true
+        showStatus(message, color)
+    }
+
+    private fun showStatus(message: String, color: Int) {
+        connection.text = message
         connection.compoundDrawableTintList = ColorStateList.valueOf(getColor(color))
     }
 
@@ -76,7 +97,8 @@ class MainActivity : Activity() {
         activeProbe = null
         running?.close()
         testUsb.isEnabled = true
-        showStatus(R.string.disconnected, R.color.amber)
+        identify.isEnabled = true
+        showStatus(getString(R.string.disconnected), R.color.amber)
         super.onStop()
     }
 

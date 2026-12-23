@@ -44,6 +44,8 @@ dotnet publish host/ShieldBreaker.Host -c Release -r win-x64 --self-contained tr
 3. Each [handler](ShieldBreaker.Host/Commands/ICommandHandler.cs) supplies a domain and a map of actions. The dispatcher builds its help and lookup table from the same registrations. Duplicate IDs fail during startup.
 4. [HostCommands](ShieldBreaker.Host/Commands/HostCommands.cs) returns a [result](ShieldBreaker.Host/Commands/CommandResult.cs). The session prints any message and honors the exit flag.
 
-The [USB probe server](ShieldBreaker.Host/UsbProbeServer.cs) reads one length-prefixed message per connection with a three-second deadline. [Handshake](ShieldBreaker.Host/Handshake.cs) checks the [v1 contract](../contracts/README.md) and answers a valid `hello` with `hello_ack` and the same request ID. Invalid messages get no reply. The listener has no access to the command dispatcher. Keep `host.exit` local.
+The [USB probe server](ShieldBreaker.Host/UsbProbeServer.cs) reads one length-prefixed message per connection with a three-second deadline. [ProbeProtocol](ShieldBreaker.Host/ProbeProtocol.cs) checks the [v1 contract](../contracts/README.md) and answers a valid `hello` or `identify` with the matching acknowledgement and request ID. Invalid messages get no reply. The listener has no access to the command dispatcher. Keep `host.exit` local.
+
+Each listener keeps up to 64 installation IDs in memory. New IDs get sequential device numbers. Existing IDs retain their numbers even when the list is full. Further new IDs get no reply. Closing the Host discards the list. A device number grants no permissions.
 
 [Project overview](../README.md)

@@ -29,10 +29,25 @@
         android:layout_width="match_parent" android:layout_height="8dp"
         android:progressTint="@color/lime" android:progressBackgroundTint="@color/divider"
         android:importantForAccessibility="no" />
-    <Button
-        android:id="@+id/test_usb"
-        android:layout_width="match_parent" android:layout_height="56dp"
-        android:layout_marginTop="14dp" android:text="@string/test_usb"
-        android:textAllCaps="false" android:textSize="16sp"
-        android:backgroundTint="@color/lime" android:textColor="@color/canvas" />
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:orientation="horizontal"
+        style="?android:attr/buttonBarStyle">
+        <Button
+            android:id="@+id/test_usb"
+            style="?android:attr/buttonBarButtonStyle"
+            android:background="@drawable/probe_button"
+            android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1"
+            android:layout_marginEnd="4dp" android:text="@string/test_usb"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:backgroundTint="@color/divider" android:textColor="@color/primary" />
+        <Button
+            android:id="@+id/identify"
+            style="?android:attr/buttonBarButtonStyle"
+            android:background="@drawable/probe_button"
+            android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1"
+            android:layout_marginStart="4dp" android:text="@string/identify"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:backgroundTint="@color/lime" android:textColor="@color/canvas" />
+    </LinearLayout>
 </LinearLayout>
