@@ -18,7 +18,7 @@ Use distinct lowercase UUID v4 values for the fresh request ID and the stable in
 
 Both exchanges use the [USB launcher](../scripts/README.md). Each direction carries a four-byte big-endian length followed by exactly that many UTF-8 bytes. The length excludes the header and must be between 1 and 1024. Use no byte order mark. Encode the version as the integer token `1`. Both endpoints enforce that spelling in addition to the schema.
 
-Read one request and one reply per connection. Close without a reply on invalid input. The client checks only the first reply, then closes even if it was invalid. No fallback to the 0.2.0 binary probe is supported.
+For hello and identify, read one request and one reply per connection. Close without a reply on invalid input. The client checks only the first reply, then closes even if it was invalid. No fallback to the 0.2.0 binary probe is supported.
 
 ## Authenticated USB
 
@@ -26,17 +26,25 @@ Use [USB enrollment](../scripts/README.md) to pin one certificate at each endpoi
 
 ## Authenticated Wi-Fi
 
-The [Wi-Fi listener](../scripts/README.md) reuses both enrolled certificate pins, TLS 1.2, the length prefix and the v1 hello exchange on TCP 38472. Only `hello` and its matching `hello_ack` are supported on this path. Enrollment and installation ID messages stay off the Wi-Fi path.
+The [Wi-Fi listener](../scripts/README.md) reuses both enrolled certificate pins, TLS 1.2 and the length prefix on TCP 38472. It supports hello and heartbeat. Enrollment and installation ID messages stay off the Wi-Fi path.
+
+## Version 1 · Heartbeat
+
+On either authenticated transport, the client can start with a [heartbeat](v1/heartbeat.json). The Host replies with [heartbeat_ack](v1/heartbeat_ack.json) and the same requestId. Only heartbeat requests may follow on this connection. Use the [schema](v1/heartbeat.schema.json) and the same framing, strict JSON and fresh request ID rules as hello. The plaintext USB listener rejects heartbeats.
+
+The client waits five seconds after each matching reply before sending the next request. It allows three seconds to read a reply and keeps only one request outstanding. The Host allows 15 seconds after each reply for the next exchange. Reconnecting requires a new mutually authenticated connection and a fresh heartbeat. A heartbeat grants no authority to execute actions.
 
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All four examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All six examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
 Test-Json -Path v1/hello_ack.json -SchemaFile v1/handshake.schema.json
 Test-Json -Path v1/identify.json -SchemaFile v1/identity.schema.json
 Test-Json -Path v1/identify_ack.json -SchemaFile v1/identity.schema.json
+Test-Json -Path v1/heartbeat.json -SchemaFile v1/heartbeat.schema.json
+Test-Json -Path v1/heartbeat_ack.json -SchemaFile v1/heartbeat.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

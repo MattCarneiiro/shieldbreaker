@@ -13,17 +13,26 @@ internal data class ProbeReply(val deviceNumber: Int? = null)
 /** The ordinary hello request never carries an installation identifier. */
 internal class ProbeRequest(
     private val id: UUID = UUID.randomUUID(),
-    private val installationId: UUID? = null
+    private val installationId: UUID? = null,
+    private val heartbeat: Boolean = false
 ) {
+    init { require(!heartbeat || installationId == null) }
+
+    private val type = when {
+        heartbeat -> "heartbeat"
+        installationId != null -> "identify"
+        else -> "hello"
+    }
+
     fun encode(): ByteArray = if (installationId == null) {
-        """{"version":1,"type":"hello","requestId":"$id"}""".toByteArray()
+        """{"version":1,"type":"$type","requestId":"$id"}""".toByteArray()
     } else {
         """{"version":1,"type":"identify","requestId":"$id","installationId":"$installationId"}""".toByteArray()
     }
 
     fun decode(bytes: ByteArray): ProbeReply? {
         if (bytes.size !in 1..MAX_BYTES) return null
-        val expected = if (installationId == null) "hello_ack" else "identify_ack"
+        val expected = type + "_ack"
         var number: Int? = null
         return try {
             val text = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()

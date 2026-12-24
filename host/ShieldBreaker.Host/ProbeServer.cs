@@ -62,21 +62,7 @@ internal sealed class ProbeServer : IAsyncDisposable
                     if (!tls.IsMutuallyAuthenticated || !tls.IsEncrypted) continue;
                     stream = tls;
                 }
-                var header = new byte[4];
-                await stream.ReadExactlyAsync(header, deadline.Token);
-                int length = BinaryPrimitives.ReadInt32BigEndian(header);
-                if (length is < 1 or > ProbeProtocol.MaxBytes) continue;
-
-                var body = new byte[length];
-                await stream.ReadExactlyAsync(body, deadline.Token);
-                var reply = protocol.Respond(body, allowIdentify: !wifi);
-                if (reply is null) continue;
-
-                BinaryPrimitives.WriteInt32BigEndian(header, reply.Body.Length);
-                await stream.WriteAsync(header, deadline.Token);
-                await stream.WriteAsync(reply.Body, deadline.Token);
-                output.WriteLine(wifi ? "Paired Wi-Fi peer authenticated." :
-                    tls is null ? reply.LogMessage : "Paired USB peer authenticated.");
+                await ServeAsync(stream, output, deadline, tls is not null);
             }
             catch (AuthenticationException)
             {
@@ -94,6 +80,42 @@ internal sealed class ProbeServer : IAsyncDisposable
             {
                 // The device may disconnect during either half of the exchange.
             }
+        }
+    }
+
+    private async Task ServeAsync(Stream stream, TextWriter output, CancellationTokenSource deadline, bool authenticated)
+    {
+        var header = new byte[4];
+        bool inSession = false;
+        try
+        {
+            while (!deadline.IsCancellationRequested)
+            {
+                await stream.ReadExactlyAsync(header, deadline.Token);
+                int length = BinaryPrimitives.ReadInt32BigEndian(header);
+                if (length is < 1 or > ProbeProtocol.MaxBytes) return;
+                var body = new byte[length];
+                await stream.ReadExactlyAsync(body, deadline.Token);
+                var reply = protocol.Respond(body, !wifi, authenticated, inSession);
+                if (reply is null) return;
+
+                BinaryPrimitives.WriteInt32BigEndian(header, reply.Body.Length);
+                await stream.WriteAsync(header, deadline.Token);
+                await stream.WriteAsync(reply.Body, deadline.Token);
+                if (!reply.KeepOpen)
+                {
+                    output.WriteLine(wifi ? "Paired Wi-Fi peer authenticated." :
+                        authenticated ? "Paired USB peer authenticated." : reply.LogMessage);
+                    return;
+                }
+                if (!inSession) output.WriteLine(reply.LogMessage);
+                inSession = true;
+                deadline.CancelAfter(TimeSpan.FromSeconds(15));
+            }
+        }
+        finally
+        {
+            if (inSession) output.WriteLine("Paired session closed.");
         }
     }
 

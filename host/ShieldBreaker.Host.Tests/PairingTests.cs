@@ -72,7 +72,70 @@ public class PairingTests
         }
     }
 
-    private static async Task<bool> Verify(int port, X509Certificate2? cert, string expected)
+    [Fact]
+    public void OnlyAuthenticatedHeartbeatsCanExtendASession()
+    {
+        byte[] Fixture(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name + ".json"));
+        var protocol = new ProbeProtocol();
+        var beat = Fixture("heartbeat");
+        Assert.Null(protocol.Respond(beat));
+        var reply = protocol.Respond(beat, authenticated: true);
+        Assert.NotNull(reply);
+        Assert.True(reply.KeepOpen);
+        Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(
+            System.Text.Json.Nodes.JsonNode.Parse(Fixture("heartbeat_ack")),
+            System.Text.Json.Nodes.JsonNode.Parse(reply.Body)));
+        foreach (string type in new[] { "identify", "hello", "heartbeat_ack" })
+            Assert.Null(protocol.Respond(Fixture(type), authenticated: true, inSession: true));
+    }
+
+    [Fact]
+    public async Task MultipleHeartbeatsShareOneSocketAndANewConnectionCanTakeOver()
+    {
+        using var peer = NewCertificate();
+        using var pairing = new Pairing(NewCertificate(), peer.GetCertHashString(HashAlgorithmName.SHA256));
+        using var log = new StringWriter();
+        await using (var server = new ProbeServer(log, 0, pairing))
+        {
+            Assert.True(await Verify(server.Port, peer, pairing.HostPin, heartbeats: 3));
+            Assert.True(await Verify(server.Port, peer, pairing.HostPin, heartbeats: 2));
+        }
+        Assert.Equal(2, log.ToString().Split("Paired session opened.").Length - 1);
+        Assert.Equal(2, log.ToString().Split("Paired session closed.").Length - 1);
+    }
+
+    [Fact]
+    public async Task RestartOnSamePortDuringAnActiveSession()
+    {
+        using var peer = NewCertificate();
+        using var pairing = new Pairing(NewCertificate(), peer.GetCertHashString(HashAlgorithmName.SHA256));
+        var server = new ProbeServer(TextWriter.Null, 0, pairing);
+        int port = server.Port;
+        var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var client = Verify(port, peer, pairing.HostPin, 1, () =>
+        {
+            connected.SetResult();
+            return release.Task;
+        });
+        try
+        {
+            await using (server)
+            {
+                await connected.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+            await using var restarted = new ProbeServer(TextWriter.Null, port, pairing);
+            Assert.True(await Verify(port, peer, pairing.HostPin, 1));
+        }
+        finally
+        {
+            release.TrySetResult();
+            await client;
+        }
+    }
+
+    private static async Task<bool> Verify(int port, X509Certificate2? cert, string expected, int heartbeats = 0,
+        Func<Task>? afterReply = null)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var tcp = new TcpClient();
@@ -89,20 +152,26 @@ public class PairingTests
                 RemoteCertificateValidationCallback = (_, remote, _, _) =>
                     remote?.GetCertHashString(HashAlgorithmName.SHA256) == expected
             }, timeout.Token);
-            var id = Guid.NewGuid();
-            var message = JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "hello", requestId = id });
-            var header = new byte[4];
-            BinaryPrimitives.WriteInt32BigEndian(header, message.Length);
-            await tls.WriteAsync(header, timeout.Token);
-            await tls.WriteAsync(message, timeout.Token);
-            await tls.ReadExactlyAsync(header, timeout.Token);
-            var size = BinaryPrimitives.ReadInt32BigEndian(header);
-            Assert.InRange(size, 1, 1024);
-            var body = new byte[size];
-            await tls.ReadExactlyAsync(body, timeout.Token);
-            using var ack = JsonDocument.Parse(body);
-            return tls.IsMutuallyAuthenticated && ack.RootElement.GetProperty("requestId").GetGuid() == id
-                && ack.RootElement.GetProperty("type").GetString() == "hello_ack";
+            var type = heartbeats == 0 ? "hello" : "heartbeat";
+            for (int i = 0; i < Math.Max(1, heartbeats); i++)
+            {
+                var id = Guid.NewGuid();
+                var message = JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type, requestId = id });
+                var header = new byte[4];
+                BinaryPrimitives.WriteInt32BigEndian(header, message.Length);
+                await tls.WriteAsync(header, timeout.Token);
+                await tls.WriteAsync(message, timeout.Token);
+                await tls.ReadExactlyAsync(header, timeout.Token);
+                var size = BinaryPrimitives.ReadInt32BigEndian(header);
+                Assert.InRange(size, 1, 1024);
+                var body = new byte[size];
+                await tls.ReadExactlyAsync(body, timeout.Token);
+                using var ack = JsonDocument.Parse(body);
+                if (!tls.IsMutuallyAuthenticated || ack.RootElement.GetProperty("requestId").GetGuid() != id
+                    || ack.RootElement.GetProperty("type").GetString() != type + "_ack") return false;
+                if (afterReply is not null) await afterReply().WaitAsync(timeout.Token);
+            }
+            return true;
         }
         catch (Exception error) when (error is IOException or AuthenticationException)
         {
