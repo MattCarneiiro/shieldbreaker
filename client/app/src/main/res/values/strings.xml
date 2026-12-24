@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">ShieldBreaker</string>
+    <string name="enter_fullscreen">Enter fullscreen</string>
+    <string name="exit_fullscreen">Exit fullscreen</string>
     <string name="disconnected">Disconnected</string>
     <string name="session_status">%1$s · %2$s</string>
     <string name="host_uptime">Host uptime · %1$dd %2$dh %3$dm %4$ds</string>

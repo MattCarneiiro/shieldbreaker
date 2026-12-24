@@ -4,6 +4,8 @@ ShieldBreaker aims to turn an NVIDIA SHIELD Tablet K1 into a customizable contro
 
 ## Current status
 
+The tablet opens in [fullscreen](client/README.md#fullscreen). Tap the icon in the upper-right corner to show or hide the Android system bars. Try the four touch pads without a PC.
+
 After [pairing over USB](scripts/README.md), tap **Connect** on the [tablet](client/README.md) and select USB or Wi-Fi. The tablet shows how long the [Windows Host](host/README.md) has been running. If the Host restarts, the tablet reconnects while the app stays open and displays the new uptime. Desktop actions remain planned.
 
 ## Planned features

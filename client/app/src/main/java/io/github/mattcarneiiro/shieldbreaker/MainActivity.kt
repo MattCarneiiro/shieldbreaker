@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     private lateinit var label: TextView
     private lateinit var reset: Button
     private lateinit var indicator: ConnectionIndicator
+    private lateinit var fullscreen: Fullscreen
     private lateinit var connectionButtons: List<Button>
     private var activeProbe: ProbeConnection? = null
     private var session: ReconnectSession? = null
@@ -30,6 +31,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        fullscreen = Fullscreen(window, findViewById(R.id.fullscreen),
+            savedInstanceState?.getBoolean(STATE_FULLSCREEN, true) ?: true)
 
         indicator = ConnectionIndicator(findViewById(R.id.connection), findViewById(R.id.check_result))
         indicator.reset()
@@ -243,6 +246,11 @@ class MainActivity : Activity() {
         indicator.check(message, color)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ::fullscreen.isInitialized) fullscreen.applyMode()
+    }
+
     override fun onStop() {
         val running = activeProbe
         activeProbe = null
@@ -265,10 +273,12 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putStringArray(STATE_PADS, tested.map { it.name }.toTypedArray())
+        outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
         super.onSaveInstanceState(outState)
     }
 
     private companion object {
         const val STATE_PADS = "tested_pads"
+        const val STATE_FULLSCREEN = "fullscreen"
     }
 }
