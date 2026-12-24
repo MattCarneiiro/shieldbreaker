@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -19,38 +20,67 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35])
 class TabletLayoutTest {
-    // Allow 72 dp for the system bars on the 600 x 960 dp reference tablet.
+    // Check the full display and a viewport shortened by 72 dp for system bars.
     @Test
     @Config(qualifiers = "w600dp-h960dp-port-xhdpi")
-    fun portrait() = render(1200, 1776, "portrait")
+    fun portrait() = render(1200, 1920, "portrait")
 
     @Test
     @Config(qualifiers = "w960dp-h600dp-land-xhdpi")
-    fun landscape() = render(1920, 1056, "landscape")
+    fun landscape() = render(1920, 1200, "landscape")
+
+    @Test
+    @Config(qualifiers = "w600dp-h960dp-port-xhdpi")
+    fun portraitWithBars() = render(1200, 1776, "portrait-bars")
+
+    @Test
+    @Config(qualifiers = "w960dp-h600dp-land-xhdpi")
+    fun landscapeWithBars() = render(1920, 1056, "landscape-bars")
 
     private fun render(width: Int, height: Int, name: String) {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
             activity.findViewById<View>(R.id.triangle).performClick()
+            val header = root.findViewById<TextView>(R.id.connection)
+            val indicator = ConnectionIndicator(header, root.findViewById(R.id.check_result))
+            if (name.endsWith("-bars")) root.findViewById<View>(R.id.fullscreen).performClick()
+            val wifi = width > height
+            indicator.session(ReconnectSession.State.CONNECTED, if (wifi) R.string.wifi else R.string.usb)
+            indicator.snapshot(HostSnapshot(if (wifi) Transport.WIFI else Transport.USB, 754))
+            root.findViewById<TextView>(R.id.wifi).setText(R.string.disconnect)
             root.measure(
                 View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
             )
             root.layout(0, 0, width, height)
+            assertEquals(1, header.lineCount)
+            assertEquals(1, root.findViewById<TextView>(R.id.check_result).lineCount)
             val panel = root.findViewById<LinearLayout>(R.id.test_panel)
             assertEquals(if (width > height) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL, panel.orientation)
             val contentHeight = root.getChildAt(0).height
             assertTrue("Content height $contentHeight exceeds $height", contentHeight <= height)
             val minSize = 48 * activity.resources.displayMetrics.density
-            for (id in listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)) {
+            for (id in listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi, R.id.fullscreen)) {
                 val button = root.findViewById<View>(id)
                 assertTrue(button.width >= minSize && button.height >= minSize)
+                val bounds = android.graphics.Rect()
+                assertTrue(button.getGlobalVisibleRect(bounds))
+                assertEquals(button.width, bounds.width())
+                assertEquals(button.height, bounds.height())
             }
             Pad.entries.forEach { pad ->
                 val button = root.findViewById<View>(pad.viewId)
                 assertTrue(button.width >= minSize && button.height >= minSize)
+                val bounds = android.graphics.Rect()
+                assertTrue(button.getGlobalVisibleRect(bounds))
+                assertEquals(button.width, bounds.width())
+                assertEquals(button.height, bounds.height())
             }
+            val lastPad = root.findViewById<View>(R.id.cross)
+            val bounds = android.graphics.Rect()
+            assertTrue(lastPad.getGlobalVisibleRect(bounds))
+            assertTrue(height - bounds.bottom < 32 * activity.resources.displayMetrics.density)
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             bitmap.eraseColor(activity.getColor(R.color.canvas))
             root.draw(Canvas(bitmap))

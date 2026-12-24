@@ -2,7 +2,7 @@
 
 ## Pair and verify over USB
 
-Use one trusted Windows PC and one USB-connected tablet with debugging already authorized. Use client 0.5.2, Android Platform Tools and .NET 10. Both scripts accept `-Adb` and `-HostExecutable` for explicit paths. The debug-only enrollment channel uses Android `run-as` for the ShieldBreaker package. Keep unrelated devices disconnected during setup.
+Use one trusted Windows PC and one USB-connected tablet with debugging already authorized. Use matching Host and client builds, Android Platform Tools and .NET 10. Both USB scripts accept `-Adb` and `-HostExecutable` for explicit paths. The debug-only enrollment channel uses Android `run-as` for the ShieldBreaker package. Keep unrelated devices disconnected during setup.
 
 1. Open **Pair USB** on the tablet and tap **Prepare**. Wait for **Ready to pair**.
 2. From the repository root, run the first command once to exchange public certificate fingerprints. Run the second command whenever you want to verify the pairing.
@@ -25,9 +25,25 @@ Complete USB pairing once, exit the USB Host and connect the tablet to a trusted
 .\scripts\Start-WifiTest.ps1
 ```
 
-If the PC has multiple private addresses, pass the intended one with `-Address`. Use `-HostExecutable` for a standalone Host. Wait for **Authenticated Wi-Fi ready**, tap **Wi-Fi** on the tablet, enter the displayed PC address and tap **Verify**. Expect **Wi-Fi verified** and one **Paired Wi-Fi peer authenticated.** message. Type `host.exit` to stop listening.
+If the PC has multiple private addresses, pass the intended one with `-Address`. Use `-HostExecutable` for a standalone Host. Wait for **Authenticated Wi-Fi ready**, tap **Connect → Wi-Fi** on the tablet, enter the displayed PC address and tap **Verify once**. Expect **Wi-Fi verified** and one **Paired Wi-Fi peer authenticated.** message. Type `host.exit` to stop listening.
 
-The Wi-Fi check uses TCP 38472. It requires neither ADB nor a USB cable after enrollment. The launcher leaves firewall rules unchanged. If verification fails, check the selected network, routing, client isolation, the Windows inbound policy and the existing pairing. The app does not retry automatically.
+The Wi-Fi check uses TCP 38472. It requires neither ADB nor a USB cable after enrollment. The launcher leaves firewall rules unchanged. If verification fails, check the selected network, routing, client isolation, the Windows inbound policy and the existing pairing.
+
+## Compare connection states
+
+Run either authenticated launcher. Type `host.connection` before connecting. The Host should be waiting on the selected transport. Run **Verify once** from the tablet. Check for the result under the buttons while the header remains **Disconnected** and the Host keeps waiting.
+
+Start a session with **Connect**. The header should show the chosen transport and **Connected**. Type `host.connection` again to confirm the same transport. Tap **Disconnect**, wait for **Paired session closed.** and check that the Host returns to waiting.
+
+## Check synchronized uptime
+
+Use matching builds. After connecting, compare **Host uptime** on the tablet with `host.uptime` in the console. Wait through another five-second refresh. The tablet reports the most recent received sample, so the values can differ by several seconds. After the restart below, check that the old sample disappears during reconnection and the new Host starts with a fresh uptime. Disconnect and confirm that the sample clears.
+
+## Check automatic reconnection
+
+1. Start either authenticated launcher above. Tap **Connect**, select the matching transport, enter the displayed address for Wi-Fi and tap **Connect**. Wait for **Connected** and **Paired session opened.**
+2. Type `host.exit`. Keep the tablet screen open until it shows **Reconnecting…**. Restart the same launcher with the same options. The USB launcher recreates its own reverse mapping.
+3. Wait for **Connected** without tapping again. After repeated failures the app waits up to 30 seconds between attempts. Tap **Disconnect** and check for **Paired session closed.** Enter `host.exit` to finish.
 
 ## Check an unauthenticated USB round trip
 
@@ -40,7 +56,7 @@ Use one USB-connected, authorized Android device running the [debug client](../c
 For a standalone [Host](../host/README.md), supply `-HostExecutable` pointing at ShieldBreaker.Host.exe. Use `-Adb` for an explicit path to adb.exe.
 
 1. Wait for **USB test ready**. The script creates a temporary mapping using `adb -d reverse --no-rebind tcp:38471 tcp:38471`. It refuses to overwrite an existing mapping.
-2. Tap **Test USB** in client 0.5.2. Confirm **Protocol v1 OK** on the device and **Protocol v1 hello acknowledged.** in the console. This confirms one [handshake](../contracts/README.md). The touch pads remain local.
+2. Tap **Test USB**. Confirm **Protocol v1 OK** on the device and **Protocol v1 hello acknowledged.** in the console. This confirms one [handshake](../contracts/README.md). The touch pads remain local.
 3. To send the random installation ID, tap **Identify** twice. With a fresh Host, expect **Device 1** both times. The Host reports the first sighting and then a repeat. Other installations get different numbers during this run.
 4. Enter `host.exit` in the console. The script removes its mapping on normal exit. Another tap should show **No USB reply**.
 

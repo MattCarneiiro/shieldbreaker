@@ -2,15 +2,37 @@
 
 ShieldBreaker starts with a local touch test. Tap the four shapes in any order. A check mark identifies each pad that has responded. Repeating a tap does not increase the count. Rotate the tablet to keep testing the same set, or press **Reset** to start over.
 
+## Fullscreen
+
+The panel opens in fullscreen. Swipe inward from a system bar edge to reveal the Android controls temporarily. To keep them visible, tap **Exit fullscreen** in the upper-right corner. Tap **Enter fullscreen** to hide them again.
+
+The choice survives rotation and applies again after you dismiss a dialog. A fresh launch without saved Activity state starts in fullscreen. The app leaves the device's sleep settings and Android navigation controls available. Changing the display mode keeps the checked pads and connection intact. Rotation still recreates the Activity and ends a live session.
+
+## Local checks
+
 The touch test stays local. Use **Test USB** separately with the [Windows test launcher](../scripts/README.md). **Protocol v1 OK** means the Host acknowledged this request. **No USB reply** means no valid response arrived. The label reports the last attempt and resets when the Activity stops.
 
 **Identify** sends an [installation ID](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/InstallationIdentity.kt) to the local Host. A label such as **Device 1** identifies this installation during the current Host run. The app creates a random ID on first use and stores it privately outside backups. An update preserves it. Clearing app data or uninstalling removes it. **ID unavailable** means the app could not safely load or save the ID. The ordinary USB test never sends it.
 
 Android requires INTERNET for TCP. The [probe](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ProbeConnection.kt) uses 127.0.0.1 on port 38471 for USB. Each [request](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ProbeRequest.kt) has a fresh ID. Gson checks the [v1 response](../contracts/README.md) in strict streaming mode. Use only a trusted development setup. Any process that receives the installation ID can copy it. Neither diagnostic authenticates a peer or sends pad commands.
 
-## Wi-Fi
+## Read the connection state
 
-After USB enrollment, start the [Wi-Fi listener](../scripts/README.md) on Windows. Tap **Wi-Fi**, enter its private IPv4 address and tap **Verify**. The app uses ACCESS_NETWORK_STATE to select the active Wi-Fi network and binds only this socket to it. VPN and non-Wi-Fi routes are refused. The address stays in memory while the screen is open.
+The header shows the live session and its transport, for example **USB · Connected** or **Wi-Fi · Reconnecting…**. **Check pairing** means attempts have stopped. **Disconnect** or leaving the Activity resets the header to **Disconnected**.
+
+Single checks and pairing steps display their results under the buttons. **Verified** with **Disconnected** means the check succeeded and its socket closed. The next session clears the result. The [indicator](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ConnectionIndicator.kt) uses text as well as color.
+
+## Stay connected
+
+After USB enrollment, start the matching [authenticated listener](../scripts/README.md). Tap **Connect**, choose **USB** or **Wi-Fi**, enter the PC's private IPv4 address for Wi-Fi and tap **Connect**. **Connected** means the app received a valid Host snapshot after the opening heartbeat.
+
+**Host uptime** shows the latest sample sent by the Windows Host. It refreshes about every five seconds. [HostStateSync](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/HostStateSync.kt) checks each reply against the active transport and the previous sample on that connection. The app clears the value when it detects a lost session. **Invalid reply** stops retries. Check that the Host and client builds match.
+
+The [session](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ReconnectSession.kt) checks the link every five seconds. **Reconnecting…** means it will retry the same destination after 1, 2, 4, 8, 16 and then 30 seconds between attempts. A valid acknowledgement resets the delay. **Check pairing** ends the session. Check both the pairing and the Host version before trying again. **Disconnect** or leaving the screen stops retries. Open **Connect** again after the Activity restarts.
+
+## Verify once
+
+Select **Verify once** in the same dialog to make a single check. On Wi-Fi, the app uses ACCESS_NETWORK_STATE to select the active Wi-Fi network and binds only this socket to it. VPN and non-Wi-Fi routes are refused. The address stays in memory while the screen is open.
 
 **Wi-Fi verified** confirms one authenticated exchange. **Wi-Fi unavailable** indicates that the app could not select a suitable network. **Wi-Fi not verified** includes missing keys, unreachable peers, certificate failures and invalid replies. The app never falls back to USB or plaintext.
 
@@ -35,6 +57,7 @@ On macOS or Linux use `./gradlew`. The debug APK is written to `app/build/output
 
 ## Code map
 
+- [Fullscreen](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Fullscreen.kt) controls the current window. [Fullscreen tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/FullscreenTest.kt) cover the SHIELD's API 24 path and the modern controller on API 35.
 - [MainActivity](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/MainActivity.kt) tracks the set of pads tested and restores it after recreation. Closing and starting a fresh session clears the set.
 - [PadButton](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/PadButton.kt) draws the pad, pressed state, focus outline and check mark. Each control exposes a button role and a text description.
 - The [stacked layout](app/src/main/res/layout/test_panel.xml) and [wide layout](app/src/main/res/layout-w840dp-h480dp-land/test_panel.xml) share the same controls and behavior.

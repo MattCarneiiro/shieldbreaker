@@ -4,12 +4,11 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.text.InputFilter
-import android.text.InputType
+import android.view.View
+import android.widget.RadioGroup
 import android.widget.EditText
 import java.net.InetAddress
 import android.os.Bundle
-import android.content.res.ColorStateList
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -21,19 +20,28 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var label: TextView
     private lateinit var reset: Button
-    private lateinit var connection: TextView
+    private lateinit var indicator: ConnectionIndicator
+    private lateinit var fullscreen: Fullscreen
     private lateinit var connectionButtons: List<Button>
     private var activeProbe: ProbeConnection? = null
+    private var session: ReconnectSession? = null
+    private lateinit var connect: Button
     private var lastAddress = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        fullscreen = Fullscreen(window, findViewById(R.id.fullscreen),
+            savedInstanceState?.getBoolean(STATE_FULLSCREEN, true) ?: true)
 
-        connection = findViewById(R.id.connection)
+        indicator = ConnectionIndicator(findViewById(R.id.connection), findViewById(R.id.check_result))
+        indicator.reset()
         connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)
             .map { findViewById(it) }
-        findViewById<Button>(R.id.wifi).setOnClickListener { wifiDialog() }
+        connect = findViewById(R.id.wifi)
+        connect.setOnClickListener {
+            if (session == null) connectionDialog() else disconnect()
+        }
         findViewById<Button>(R.id.test_usb).setOnClickListener { checkConnection(Action.HELLO) }
         findViewById<Button>(R.id.identify).setOnClickListener { checkConnection(Action.IDENTIFY) }
         findViewById<Button>(R.id.verify).setOnClickListener { checkConnection(Action.VERIFY) }
@@ -63,32 +71,94 @@ class MainActivity : Activity() {
 
     private enum class Action { HELLO, IDENTIFY, PREPARE, VERIFY, FORGET, WIFI }
 
-    private fun wifiDialog() {
-        val input = EditText(this).apply {
-            id = android.R.id.edit
-            setHint(R.string.wifi_hint)
-            inputType = InputType.TYPE_CLASS_PHONE
-            filters = arrayOf(InputFilter.LengthFilter(15))
+    private fun connectionDialog() {
+        val form = layoutInflater.inflate(R.layout.connect_dialog, null)
+        val transport = form.findViewById<RadioGroup>(R.id.transport)
+        val input = form.findViewById<EditText>(android.R.id.edit).apply {
             setText(lastAddress)
             selectAll()
         }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.wifi_title)
-            .setMessage(R.string.wifi_info)
-            .setView(input)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.verify, null)
-            .show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val address = WifiTarget.parse(input.text.toString())
-            if (address == null) {
-                input.error = getString(R.string.wifi_invalid)
-            } else {
-                lastAddress = input.text.toString()
-                dialog.dismiss()
-                checkConnection(Action.WIFI, address)
-            }
+        transport.setOnCheckedChangeListener { _, id ->
+            input.visibility = if (id == R.id.use_usb) View.GONE else View.VISIBLE
         }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.connect_title)
+            .setMessage(R.string.connect_info)
+            .setView(form)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.once, null)
+            .setPositiveButton(R.string.connect, null)
+            .show()
+        fun submit(continuous: Boolean) {
+            val usb = transport.checkedRadioButtonId == R.id.use_usb
+            val address = if (usb) null else WifiTarget.parse(input.text.toString())
+            if (!usb && address == null) {
+                input.error = getString(R.string.wifi_invalid)
+                return
+            }
+            if (!usb) lastAddress = input.text.toString()
+            dialog.dismiss()
+            if (continuous) startSession(address)
+            else checkConnection(if (usb) Action.VERIFY else Action.WIFI, address)
+        }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { submit(true) }
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { submit(false) }
+    }
+
+    private fun startSession(address: InetAddress?) {
+        if (session != null || activeProbe != null) return
+        val transport = if (address == null) R.string.usb else R.string.wifi
+        lateinit var owner: ReconnectSession
+        owner = ReconnectSession(
+            attempt = { probe, ready ->
+                val factory = try {
+                    UsbPairing(noBackupFilesDir).socketFactory()
+                } catch (error: java.io.IOException) {
+                    throw java.security.KeyStoreException("Pairing unavailable", error)
+                }
+                probe.maintain(address, factory, { wifiNetwork().bindSocket(it) }, ready) { snapshot ->
+                    runOnUiThread {
+                        if (session === owner) indicator.snapshot(snapshot)
+                    }
+                }
+            },
+            notify = { state ->
+                runOnUiThread {
+                    if (session !== owner) return@runOnUiThread
+                    if (state == ReconnectSession.State.REJECTED || state == ReconnectSession.State.INVALID_REPLY)
+                        releaseSession()
+                    indicator.session(state, transport)
+                }
+            }
+        )
+        session = owner
+        connectionButtons.forEach { it.isEnabled = it === connect }
+        connect.setText(R.string.disconnect)
+        owner.start()
+    }
+
+    private fun disconnect() {
+        releaseSession()
+        indicator.reset()
+    }
+
+    private fun releaseSession() {
+        val previous = session
+        session = null
+        previous?.close()
+        connect.setText(R.string.connect)
+        connectionButtons.forEach { it.isEnabled = true }
+    }
+
+    private fun wifiNetwork(): android.net.Network {
+        val manager = getSystemService(ConnectivityManager::class.java)
+        val network = manager.activeNetwork ?: throw WifiUnavailable()
+        val caps = manager.getNetworkCapabilities(network) ?: throw WifiUnavailable()
+        if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) {
+            throw WifiUnavailable()
+        }
+        return network
     }
 
     private fun pairingDialog() {
@@ -106,12 +176,12 @@ class MainActivity : Activity() {
     }
 
     private fun checkConnection(action: Action, address: InetAddress? = null) {
-        if (activeProbe != null) return
+        if (activeProbe != null || session != null) return
         val probe = ProbeConnection()
         activeProbe = probe
         connectionButtons.forEach { it.isEnabled = false }
         val checking = if (action == Action.WIFI) R.string.wifi_checking else R.string.checking
-        showStatus(getString(checking), R.color.secondary)
+        indicator.check(getString(checking), R.color.secondary)
         thread(name = "Connection test") {
             val message = try {
                 probe.use { perform(action, it, address) }
@@ -144,11 +214,7 @@ class MainActivity : Activity() {
 
     private fun perform(action: Action, probe: ProbeConnection, address: InetAddress?): String? = when (action) {
         Action.WIFI -> {
-            val manager = getSystemService(ConnectivityManager::class.java)
-            val network = manager.activeNetwork ?: throw WifiUnavailable()
-            val caps = manager.getNetworkCapabilities(network) ?: throw WifiUnavailable()
-            if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) throw WifiUnavailable()
+            val network = wifiNetwork()
             val tls = UsbPairing(noBackupFilesDir).socketFactory()
             probe.verifyWifi(requireNotNull(address), tls) { network.bindSocket(it) }
                 ?.let { getString(R.string.wifi_verified) }
@@ -177,20 +243,19 @@ class MainActivity : Activity() {
         if (activeProbe !== probe) return
         activeProbe = null
         connectionButtons.forEach { it.isEnabled = true }
-        showStatus(message, color)
+        indicator.check(message, color)
     }
 
-    private fun showStatus(message: String, color: Int) {
-        connection.text = message
-        connection.compoundDrawableTintList = ColorStateList.valueOf(getColor(color))
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ::fullscreen.isInitialized) fullscreen.applyMode()
     }
 
     override fun onStop() {
         val running = activeProbe
         activeProbe = null
         running?.close()
-        connectionButtons.forEach { it.isEnabled = true }
-        showStatus(getString(R.string.disconnected), R.color.amber)
+        disconnect()
         super.onStop()
     }
 
@@ -208,10 +273,12 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putStringArray(STATE_PADS, tested.map { it.name }.toTypedArray())
+        outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
         super.onSaveInstanceState(outState)
     }
 
     private companion object {
         const val STATE_PADS = "tested_pads"
+        const val STATE_FULLSCREEN = "fullscreen"
     }
 }

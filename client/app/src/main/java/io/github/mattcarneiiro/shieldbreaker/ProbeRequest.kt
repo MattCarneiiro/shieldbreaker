@@ -8,23 +8,38 @@ import java.io.StringReader
 import java.nio.ByteBuffer
 import java.util.UUID
 
-internal data class ProbeReply(val deviceNumber: Int? = null)
+internal data class ProbeReply(val deviceNumber: Int? = null, val snapshot: HostSnapshot? = null)
 
 /** The ordinary hello request never carries an installation identifier. */
 internal class ProbeRequest(
     private val id: UUID = UUID.randomUUID(),
-    private val installationId: UUID? = null
+    private val installationId: UUID? = null,
+    private val heartbeat: Boolean = false,
+    private val stateFor: Transport? = null
 ) {
+    init {
+        require(!heartbeat || installationId == null)
+        require(stateFor == null || (!heartbeat && installationId == null))
+    }
+
+    private val type = when {
+        stateFor != null -> "state"
+        heartbeat -> "heartbeat"
+        installationId != null -> "identify"
+        else -> "hello"
+    }
+
     fun encode(): ByteArray = if (installationId == null) {
-        """{"version":1,"type":"hello","requestId":"$id"}""".toByteArray()
+        """{"version":1,"type":"$type","requestId":"$id"}""".toByteArray()
     } else {
         """{"version":1,"type":"identify","requestId":"$id","installationId":"$installationId"}""".toByteArray()
     }
 
     fun decode(bytes: ByteArray): ProbeReply? {
         if (bytes.size !in 1..MAX_BYTES) return null
-        val expected = if (installationId == null) "hello_ack" else "identify_ack"
+        val expected = type + "_ack"
         var number: Int? = null
+        var uptime: Long? = null
         return try {
             val text = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
             if (text.startsWith('\uFEFF')) return null
@@ -40,6 +55,16 @@ internal class ProbeRequest(
                         "version" -> reader.peek() == JsonToken.NUMBER && reader.nextString() == "1"
                         "type" -> reader.peek() == JsonToken.STRING && reader.nextString() == expected
                         "requestId" -> reader.peek() == JsonToken.STRING && reader.nextString() == id.toString()
+                        "transport" -> stateFor != null && reader.peek() == JsonToken.STRING &&
+                            reader.nextString() == stateFor.wireName
+                        "uptimeSeconds" -> {
+                            if (stateFor == null || reader.peek() != JsonToken.NUMBER) return null
+                            val token = reader.nextString()
+                            val seconds = token.toLongOrNull() ?: return null
+                            if (seconds !in 0..MAX_UPTIME || seconds.toString() != token) return null
+                            uptime = seconds
+                            true
+                        }
                         "deviceNumber" -> {
                             if (installationId == null || reader.peek() != JsonToken.NUMBER) return null
                             number = reader.nextString().toIntOrNull()
@@ -50,9 +75,13 @@ internal class ProbeRequest(
                     if (!valid) return null
                 }
                 reader.endObject()
-                val fieldCount = if (installationId == null) 3 else 4
+                val fieldCount = when {
+                    stateFor != null -> 5
+                    installationId != null -> 4
+                    else -> 3
+                }
                 if (seen.size != fieldCount || reader.peek() != JsonToken.END_DOCUMENT) return null
-                ProbeReply(number)
+                ProbeReply(number, stateFor?.let { HostSnapshot(it, uptime ?: return null) })
             }
         } catch (_: IOException) {
             null // Invalid UTF-8, malformed JSON or incomplete input.
@@ -63,5 +92,6 @@ internal class ProbeRequest(
 
     companion object {
         const val MAX_BYTES = 1024
+        private const val MAX_UPTIME = 922337203685L // TimeSpan.MaxValue in whole seconds.
     }
 }

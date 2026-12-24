@@ -7,6 +7,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.net.SocketTimeoutException
+import java.net.ProtocolException
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
@@ -24,30 +25,58 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
         return send(ProbeRequest(), InetSocketAddress(host, 38472), tls)
     }
 
-    private fun send(request: ProbeRequest, target: InetSocketAddress, tls: SSLSocketFactory?): ProbeReply? {
-        val body = request.encode()
-        val frame = ByteBuffer.allocate(4 + body.size).putInt(body.size).put(body).array()
-        return try {
-            socket.use { raw ->
-                raw.connect(target, if (target.address.isLoopbackAddress) 1500 else 3000)
-                val connection = if (tls == null) raw else {
-                    val secure = tls.createSocket(raw, target.address.hostAddress, target.port, true) as SSLSocket
-                    secure.enabledProtocols = arrayOf("TLSv1.2")
-                    secure.soTimeout = 6000
-                    secure.startHandshake()
-                    secure
-                }
-                connection.use {
-                    it.getOutputStream().write(frame)
-                    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
-                    val size = ByteBuffer.wrap(it.readExactly(4, deadline)).int
-                    if (size !in 1..ProbeRequest.MAX_BYTES) return null
-                    request.decode(it.readExactly(size, deadline))
-                }
-            }
+    private fun send(request: ProbeRequest, target: InetSocketAddress, tls: SSLSocketFactory?): ProbeReply? =
+        try {
+            connect(target, tls).use { it.roundTrip(request) }
         } catch (_: IOException) {
             null
         }
+
+    fun maintain(host: InetAddress?, tls: SSLSocketFactory, bindWifi: (Socket) -> Unit,
+                 ready: () -> Unit, onSnapshot: (HostSnapshot) -> Unit) {
+        val target = if (host == null) {
+            InetSocketAddress("127.0.0.1", port)
+        } else {
+            require(WifiTarget.parse(host.hostAddress.orEmpty()) != null)
+            bindWifi(socket)
+            InetSocketAddress(host, 38472)
+        }
+        connect(target, tls).use { stream ->
+            if (stream.roundTrip(ProbeRequest(heartbeat = true)) == null)
+                throw ProtocolException("Unexpected heartbeat response")
+            val sync = HostStateSync(if (host == null) Transport.USB else Transport.WIFI)
+            var first = true
+            while (!socket.isClosed) {
+                val snapshot = sync.refresh { stream.roundTrip(it) }
+                if (first) ready()
+                first = false
+                onSnapshot(snapshot)
+                Thread.sleep(5000)
+            }
+        }
+    }
+
+    private fun connect(target: InetSocketAddress, tls: SSLSocketFactory?): Socket {
+        socket.connect(target, if (target.address.isLoopbackAddress) 1500 else 3000)
+        if (tls == null) {
+            require(target.address.isLoopbackAddress)
+            return socket
+        }
+        val secure = tls.createSocket(socket, target.address.hostAddress, target.port, true) as SSLSocket
+        secure.enabledProtocols = arrayOf("TLSv1.2")
+        secure.soTimeout = 6000
+        secure.startHandshake()
+        return secure
+    }
+
+    private fun Socket.roundTrip(request: ProbeRequest): ProbeReply? {
+        val body = request.encode()
+        val frame = ByteBuffer.allocate(4 + body.size).putInt(body.size).put(body).array()
+        getOutputStream().write(frame)
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+        val size = ByteBuffer.wrap(readExactly(4, deadline)).int
+        if (size !in 1..ProbeRequest.MAX_BYTES) return null
+        return request.decode(readExactly(size, deadline))
     }
 
     private fun Socket.readExactly(size: Int, deadline: Long): ByteArray {

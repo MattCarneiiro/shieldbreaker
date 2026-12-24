@@ -1,6 +1,6 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="vertical" android:layout_marginBottom="18dp"
+    android:orientation="vertical" android:layout_marginBottom="10dp"
     android:paddingStart="6dp" android:paddingEnd="6dp">
     <TextView
         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -12,7 +12,7 @@
         android:text="@string/instructions" android:textSize="17sp" android:textColor="@color/secondary" />
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="20dp" android:gravity="center_vertical">
+        android:layout_marginTop="10dp" android:gravity="center_vertical">
         <TextView
             android:id="@+id/progress_label" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:accessibilityLiveRegion="polite"
@@ -69,4 +69,9 @@
             android:background="@drawable/probe_button"
             android:backgroundTint="@color/lime" android:textColor="@color/canvas" />
     </LinearLayout>
+    <TextView
+        android:id="@+id/check_result" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:visibility="invisible" android:accessibilityLiveRegion="polite"
+        android:textSize="15sp" android:textColor="@color/secondary" />
 </LinearLayout>

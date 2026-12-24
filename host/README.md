@@ -13,6 +13,7 @@ dotnet run --project host/ShieldBreaker.Host
 | Command | Effect |
 | --- | --- |
 | `host.status` | Confirm that the command loop responds. |
+| `host.connection` | Read the current listener and paired session state. |
 | `host.uptime` | Show the time since this Host runtime started. |
 | `host.exit` | Stop reading, print elapsed seconds and exit normally. |
 
@@ -24,6 +25,16 @@ Try a scripted session in PowerShell.
 'host.status', 'host.uptime', 'host.exit' | dotnet run --project host/ShieldBreaker.Host
 ```
 
+## Read the connection state
+
+Type `host.connection` at any time. The default console reports **off**. The plaintext test listener reports **USB diagnostics only**. An authenticated listener reports **waiting on USB** or **waiting on Wi-Fi** until the Host writes its first authenticated heartbeat acknowledgement. It then reports **connected via USB** or **connected via Wi-Fi** until the session ends. A single verification leaves it waiting.
+
+This local command reads the listener's last observed state without sending traffic. A silent link failure may take up to the next session deadline to detect. The Host cannot tell whether a disconnected tablet plans to retry.
+
+## Share Host uptime
+
+After the first paired heartbeat the tablet can read the [Host snapshot](../contracts/README.md). The server takes the transport from the listener and reads the same monotonic runtime as `host.uptime`. It sends a complete sample on demand without calling the console dispatcher. The tablet may display a slightly older sample than a console query. A restart creates a fresh runtime.
+
 ## Pairing modes
 
 Use the [USB scripts](../scripts/README.md) on Windows. The Host accepts one enrolled tablet per Windows user. The `--pair` mode reads the public client fingerprint from standard input and prints the public Host fingerprint for the script. The `--auth` mode requires both certificates before it reads a protocol frame. The separate `--usb` diagnostic stays unauthenticated. Both listeners bind only to IPv4 loopback on TCP 38471.
@@ -32,7 +43,7 @@ Use the [USB scripts](../scripts/README.md) on Windows. The Host accepts one enr
 
 ## Wi-Fi verification
 
-Start the [Wi-Fi launcher](../scripts/README.md) or run the Host with `--wifi <private PC IPv4>`. This mode requires the existing USB pairing and binds only the selected local address on TCP 38472. It rejects wildcard, public and loopback addresses. The listener accepts a v1 hello only after mutual TLS. It does not accept identification requests, enroll devices, discover peers or execute commands.
+Start the [Wi-Fi launcher](../scripts/README.md) or run the Host with `--wifi <private PC IPv4>`. This mode requires the existing USB pairing and binds only the selected local address on TCP 38472. It rejects wildcard, public and loopback addresses. Only a v1 hello or heartbeat can start an exchange after mutual TLS. The listener cannot enroll devices, discover peers or execute commands.
 
 ## Build and test
 
@@ -54,7 +65,7 @@ dotnet publish host/ShieldBreaker.Host -c Release -r win-x64 --self-contained tr
 3. Each [handler](ShieldBreaker.Host/Commands/ICommandHandler.cs) supplies a domain and a map of actions. The dispatcher builds its help and lookup table from the same registrations. Duplicate IDs fail during startup.
 4. [HostCommands](ShieldBreaker.Host/Commands/HostCommands.cs) returns a [result](ShieldBreaker.Host/Commands/CommandResult.cs). The session prints any message and honors the exit flag.
 
-The [probe server](ShieldBreaker.Host/ProbeServer.cs) reads one length-prefixed message per connection. The deadline is three seconds for plaintext USB or eight seconds including TLS. [ProbeProtocol](ShieldBreaker.Host/ProbeProtocol.cs) checks the [v1 contract](../contracts/README.md) and returns a matching acknowledgement. Invalid messages get no reply. The listener has no access to the command dispatcher. Keep `host.exit` local.
+The [probe server](ShieldBreaker.Host/ProbeServer.cs) handles one connection at a time. The first exchange has three seconds for plaintext USB or eight seconds including TLS. [ProbeProtocol](ShieldBreaker.Host/ProbeProtocol.cs) checks the [v1 contract](../contracts/README.md) and returns a matching acknowledgement. A paired heartbeat opens the session. Further heartbeats or state requests keep it open. Each reply allows 15 seconds for the next exchange. Invalid messages get no reply. Stop a session with **Disconnect** before running other checks. The listener has no access to the command dispatcher. Keep `host.exit` local.
 
 Each listener keeps up to 64 installation IDs in memory. New IDs get sequential device numbers. Existing IDs retain their numbers even when the list is full. Further new IDs get no reply. Closing the Host discards the list. A device number grants no permissions.
 

@@ -1,0 +1,22 @@
+package io.github.mattcarneiiro.shieldbreaker
+
+import java.net.ProtocolException
+
+internal enum class Transport(val wireName: String) { USB("usb"), WIFI("wifi") }
+
+internal data class HostSnapshot(val transport: Transport, val uptimeSeconds: Long)
+
+/** One instance per authenticated socket. A restarted Host can start again at zero. */
+internal class HostStateSync(private val transport: Transport) {
+    private var previous: Long? = null
+
+    fun refresh(exchange: (ProbeRequest) -> ProbeReply?): HostSnapshot {
+        val snapshot = exchange(ProbeRequest(stateFor = transport))?.snapshot
+            ?: throw ProtocolException("Invalid Host state")
+        if (snapshot.transport != transport || snapshot.uptimeSeconds < (previous ?: 0L)) {
+            throw ProtocolException("Inconsistent Host state")
+        }
+        previous = snapshot.uptimeSeconds
+        return snapshot
+    }
+}

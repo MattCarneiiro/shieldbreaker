@@ -22,6 +22,6 @@ if ($HostExecutable) {
     if ($LASTEXITCODE -ne 0) { throw 'Host build failed.' }
     $HostExecutable = Join-Path $project 'bin/Release/net10.0/ShieldBreaker.Host.exe'
 }
-Write-Host "On the paired tablet, tap Wi-Fi, enter $Address and tap Verify. Type host.exit here to stop."
+Write-Host "Choose Connect > Wi-Fi, enter $Address and tap Connect or Verify once. Type host.exit here to stop."
 & $HostExecutable --wifi $Address
 if ($LASTEXITCODE -ne 0) { throw 'Wi-Fi verification unavailable. Check the pairing and local address.' }

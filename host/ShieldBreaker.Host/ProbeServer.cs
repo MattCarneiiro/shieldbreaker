@@ -6,6 +6,8 @@ using System.Security.Authentication;
 
 namespace ShieldBreaker.Host;
 
+internal enum ConnectionState { Off, UsbDiagnostic, WaitingUsb, WaitingWifi, ConnectedUsb, ConnectedWifi }
+
 // A diagnostic endpoint. It has no reference to the console command dispatcher.
 internal sealed class ProbeServer : IAsyncDisposable
 {
@@ -14,14 +16,21 @@ internal sealed class ProbeServer : IAsyncDisposable
     private readonly bool wifi;
     private readonly TcpListener listener;
     private readonly ProbeProtocol protocol = new();
+    private readonly HostRuntime runtime;
     private readonly Pairing? pairing;
     private readonly CancellationTokenSource shutdown = new();
     private readonly Task loop;
+    private volatile ConnectionState state;
 
     internal int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
+    internal ConnectionState State => state;
+    private ConnectionState Listening => pairing is null ? ConnectionState.UsbDiagnostic :
+        wifi ? ConnectionState.WaitingWifi : ConnectionState.WaitingUsb;
 
-    public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null, IPAddress? wifiAddress = null)
+    public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null,
+        IPAddress? wifiAddress = null, HostRuntime? runtime = null)
     {
+        this.runtime = runtime ?? new HostRuntime(TimeProvider.System);
         wifi = wifiAddress is not null;
         if (wifi && (pairing is null || !IsPrivateAddress(wifiAddress!.ToString())))
             throw new ArgumentException("Wi-Fi requires pairing and a private IPv4 address.");
@@ -29,6 +38,7 @@ internal sealed class ProbeServer : IAsyncDisposable
         listener = new TcpListener(wifiAddress ?? IPAddress.Loopback, wifi ? WifiPort : port);
         listener.ExclusiveAddressUse = true;
         listener.Start(backlog: 4);
+        state = Listening;
         loop = ListenAsync(output, shutdown.Token);
     }
 
@@ -62,21 +72,7 @@ internal sealed class ProbeServer : IAsyncDisposable
                     if (!tls.IsMutuallyAuthenticated || !tls.IsEncrypted) continue;
                     stream = tls;
                 }
-                var header = new byte[4];
-                await stream.ReadExactlyAsync(header, deadline.Token);
-                int length = BinaryPrimitives.ReadInt32BigEndian(header);
-                if (length is < 1 or > ProbeProtocol.MaxBytes) continue;
-
-                var body = new byte[length];
-                await stream.ReadExactlyAsync(body, deadline.Token);
-                var reply = protocol.Respond(body, allowIdentify: !wifi);
-                if (reply is null) continue;
-
-                BinaryPrimitives.WriteInt32BigEndian(header, reply.Body.Length);
-                await stream.WriteAsync(header, deadline.Token);
-                await stream.WriteAsync(reply.Body, deadline.Token);
-                output.WriteLine(wifi ? "Paired Wi-Fi peer authenticated." :
-                    tls is null ? reply.LogMessage : "Paired USB peer authenticated.");
+                await ServeAsync(stream, output, deadline, tls is not null);
             }
             catch (AuthenticationException)
             {
@@ -97,6 +93,53 @@ internal sealed class ProbeServer : IAsyncDisposable
         }
     }
 
+    private async Task ServeAsync(Stream stream, TextWriter output, CancellationTokenSource deadline, bool authenticated)
+    {
+        var header = new byte[4];
+        bool inSession = false;
+        try
+        {
+            while (!deadline.IsCancellationRequested)
+            {
+                await stream.ReadExactlyAsync(header, deadline.Token);
+                int length = BinaryPrimitives.ReadInt32BigEndian(header);
+                if (length is < 1 or > ProbeProtocol.MaxBytes) return;
+                var body = new byte[length];
+                await stream.ReadExactlyAsync(body, deadline.Token);
+                HostSnapshot? snapshot = inSession
+                    ? new HostSnapshot(wifi, runtime.Uptime.Ticks / TimeSpan.TicksPerSecond)
+                    : null;
+                var reply = protocol.Respond(body, !wifi, authenticated, snapshot);
+                if (reply is null) return;
+
+                BinaryPrimitives.WriteInt32BigEndian(header, reply.Body.Length);
+                await stream.WriteAsync(header, deadline.Token);
+                await stream.WriteAsync(reply.Body, deadline.Token);
+                if (!reply.KeepOpen)
+                {
+                    output.WriteLine(wifi ? "Paired Wi-Fi peer authenticated." :
+                        authenticated ? "Paired USB peer authenticated." : reply.LogMessage);
+                    return;
+                }
+                if (!inSession)
+                {
+                    inSession = true;
+                    state = wifi ? ConnectionState.ConnectedWifi : ConnectionState.ConnectedUsb;
+                    output.WriteLine(reply.LogMessage);
+                }
+                deadline.CancelAfter(TimeSpan.FromSeconds(15));
+            }
+        }
+        finally
+        {
+            if (inSession)
+            {
+                state = Listening;
+                output.WriteLine("Paired session closed.");
+            }
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         shutdown.Cancel();
@@ -107,6 +150,7 @@ internal sealed class ProbeServer : IAsyncDisposable
         finally
         {
             listener.Stop();
+            state = ConnectionState.Off;
             shutdown.Dispose();
         }
     }

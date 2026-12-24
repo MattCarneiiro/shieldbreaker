@@ -27,7 +27,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not create the USB mapping.' }
 try {
     $mode = if ($Authenticated) { '--auth' } else { '--usb' }
     if ($Authenticated) {
-        Write-Host 'Tap Verify when the authenticated Host is ready. Type host.exit to finish.'
+        Write-Host 'Choose Connect > USB > Connect for a session or tap Verify for one check. Type host.exit to finish.'
     } else {
         Write-Host 'Tap Test USB in ShieldBreaker when the host is ready. Type host.exit to finish.'
     }

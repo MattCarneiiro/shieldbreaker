@@ -20,11 +20,31 @@ public class ConsoleSessionTests
         Assert.Equal("unused", input.ReadLine());
         Assert.Equal(
             "ShieldBreaker Host started.\n" +
-            "Commands: host.status, host.uptime, host.exit\n" +
-            "Unknown command. Commands: host.status, host.uptime, host.exit\n" +
+            "Commands: host.status, host.connection, host.uptime, host.exit\n" +
+            "Unknown command. Commands: host.status, host.connection, host.uptime, host.exit\n" +
             "Host is running.\n" +
             "ShieldBreaker Host stopped after 0s.\n",
             output.ToString());
+    }
+
+    [Fact]
+    public void ConnectionReadsTheCurrentListenerStateWithoutChangingHostStatus()
+    {
+        var runtime = new HostRuntime(clock);
+        var local = new CommandDispatcher(new HostCommands(runtime));
+        Assert.Equal("Connection: off.", local.Dispatch("host.connection").Message);
+        var state = ConnectionState.WaitingWifi;
+        var dispatcher = new CommandDispatcher(new HostCommands(runtime, () => state));
+        Assert.Equal("Connection: waiting on Wi-Fi.", dispatcher.Dispatch("host.connection").Message);
+        state = ConnectionState.ConnectedWifi;
+        Assert.Equal("Connection: connected via Wi-Fi.", dispatcher.Dispatch(" HOST.CONNECTION ").Message);
+        state = ConnectionState.ConnectedUsb;
+        Assert.Equal("Connection: connected via USB.", dispatcher.Dispatch("host.connection").Message);
+        state = ConnectionState.WaitingUsb;
+        Assert.Equal("Connection: waiting on USB.", dispatcher.Dispatch("host.connection").Message);
+        state = ConnectionState.UsbDiagnostic;
+        Assert.Equal("Connection: USB diagnostics only.", dispatcher.Dispatch("host.connection").Message);
+        Assert.Equal("Host is running.", dispatcher.Dispatch("host.status").Message);
     }
 
     [Fact]
