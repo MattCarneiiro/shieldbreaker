@@ -2,7 +2,17 @@
 
 ShieldBreaker starts with a local touch test. Tap the four shapes in any order. A check mark identifies each pad that has responded. Repeating a tap does not increase the count. Rotate the tablet to keep testing the same set, or press **Reset** to start over.
 
-The connection label stays **Disconnected**. The client sends no commands, requests no permissions and uses no network or USB transport. A completed test means the four controls received input in this session. It does not establish touchscreen health or PC connectivity.
+The touch test stays local. Use **Test USB** separately with the [Windows test launcher](../scripts/README.md). **Protocol v1 OK** means the Host acknowledged this request. **No USB reply** means no valid response arrived. The label reports the last attempt and resets when the Activity stops.
+
+**Identify** sends an [installation ID](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/InstallationIdentity.kt) to the local Host. A label such as **Device 1** identifies this installation during the current Host run. The app creates a random ID on first use and stores it privately outside backups. An update preserves it. Clearing app data or uninstalling removes it. **ID unavailable** means the app could not safely load or save the ID. The ordinary USB test never sends it.
+
+Android requires the INTERNET permission for TCP. The [probe](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/UsbProbe.kt) connects only to 127.0.0.1 on port 38471. Each [request](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ProbeRequest.kt) has a fresh ID. Gson checks the [v1 response](../contracts/README.md) in strict streaming mode. Use only a trusted development setup. Any process that receives the installation ID can copy it. Neither test authenticates a peer or sends pad commands.
+
+## Pairing
+
+**Pair USB → Prepare** creates a local signing key in Android Keystore. Complete [USB enrollment](../scripts/README.md) on Windows, then tap **Verify** with the authenticated listener running. [UsbPairing](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/UsbPairing.kt) checks the Host certificate against the enrolled fingerprint and supplies the client certificate. A successful response shows **Verified** for that attempt. **Not verified** covers missing credentials, a rejected peer, connection failure or a bad reply.
+
+The app never switches a failed Verify attempt to plaintext. **Test USB** and **Identify** remain separate diagnostics. The random installation ID grants no access. Confirming **Forget** removes the local pairing key and stored pins. The installation ID is independent.
 
 ## Build
 

@@ -4,7 +4,7 @@ ShieldBreaker aims to turn an NVIDIA SHIELD Tablet K1 into a customizable contro
 
 ## Current status
 
-The [Windows console host](host/README.md) runs locally. You can check its status and uptime. Tablet connectivity and desktop actions are still planned.
+The [Windows host](host/README.md) and [Android client](client/README.md) can check USB communication through a temporary [ADB reverse tunnel](scripts/README.md). The tablet can verify a reply from the host. Desktop actions and pairing are still planned.
 
 ## Planned features
 

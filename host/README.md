@@ -1,6 +1,6 @@
 # Windows host
 
-The first ShieldBreaker host runs in a local console. It reads one command per line. No tablet, network connection, administrator rights or credentials are required.
+The Windows host reads one local command per line. By default it opens no network listener. The optional [USB test](../scripts/README.md) starts it with `--usb` and binds TCP port 38471 only on IPv4 loopback.
 
 ## Run from the repository root
 
@@ -24,6 +24,12 @@ Try a scripted session in PowerShell.
 'host.status', 'host.uptime', 'host.exit' | dotnet run --project host/ShieldBreaker.Host
 ```
 
+## Pairing modes
+
+Use the [USB scripts](../scripts/README.md) on Windows. The Host accepts one enrolled tablet per Windows user. The `--pair` mode reads the public client fingerprint from standard input and prints the public Host fingerprint for the script. The `--auth` mode requires both certificates before it reads a protocol frame. The separate `--usb` diagnostic stays unauthenticated. Both listeners bind only to IPv4 loopback on TCP 38471.
+
+[PairingStore](ShieldBreaker.Host/Pairing.cs) keeps the Host key in Windows CNG. The public certificate and client fingerprint live in `%LOCALAPPDATA%\ShieldBreaker\USB\pairing.json`. Stop the authenticated Host before using `--forget` to remove this record and key. Never commit local pairing files.
+
 ## Build and test
 
 ```powershell
@@ -44,6 +50,8 @@ dotnet publish host/ShieldBreaker.Host -c Release -r win-x64 --self-contained tr
 3. Each [handler](ShieldBreaker.Host/Commands/ICommandHandler.cs) supplies a domain and a map of actions. The dispatcher builds its help and lookup table from the same registrations. Duplicate IDs fail during startup.
 4. [HostCommands](ShieldBreaker.Host/Commands/HostCommands.cs) returns a [result](ShieldBreaker.Host/Commands/CommandResult.cs). The session prints any message and honors the exit flag.
 
-This console trusts local input only. It accepts exact command IDs, never shell commands. Future remote sessions need their own authentication, authorization and command exposure rules before dispatch. Keep `host.exit` local.
+The [USB probe server](ShieldBreaker.Host/UsbProbeServer.cs) reads one length-prefixed message per connection with a three-second deadline. [ProbeProtocol](ShieldBreaker.Host/ProbeProtocol.cs) checks the [v1 contract](../contracts/README.md) and answers a valid `hello` or `identify` with the matching acknowledgement and request ID. Invalid messages get no reply. The listener has no access to the command dispatcher. Keep `host.exit` local.
+
+Each listener keeps up to 64 installation IDs in memory. New IDs get sequential device numbers. Existing IDs retain their numbers even when the list is full. Further new IDs get no reply. Closing the Host discards the list. A device number grants no permissions.
 
 [Project overview](../README.md)
