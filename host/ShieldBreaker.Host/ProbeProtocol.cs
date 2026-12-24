@@ -8,14 +8,15 @@ internal sealed class ProbeProtocol
     private const int MaxDevices = 64;
     // Used only by the server's sequential accept loop. No persistent trust state.
     private readonly Dictionary<Guid, int> devices = new();
-    internal sealed record Reply(byte[] Body, string LogMessage);
+    internal sealed record Reply(byte[] Body, string LogMessage, bool KeepOpen = false);
     private static readonly JsonDocumentOptions Options = new()
     {
         AllowDuplicateProperties = false,
         MaxDepth = 1
     };
 
-    internal Reply? Respond(ReadOnlyMemory<byte> message, bool allowIdentify = true)
+    internal Reply? Respond(ReadOnlyMemory<byte> message, bool allowIdentify = true,
+        bool authenticated = false, bool inSession = false)
     {
         if (message.Length is < 1 or > MaxBytes) return null;
         try
@@ -33,6 +34,13 @@ internal sealed class ProbeProtocol
             }
 
             int fields = root.EnumerateObject().Count();
+            if (authenticated && fields == 3 && type.ValueEquals("heartbeat"))
+            {
+                return new Reply(
+                    JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "heartbeat_ack", requestId }),
+                    "Paired session opened.", KeepOpen: true);
+            }
+            if (inSession) return null;
             if (fields == 3 && type.ValueEquals("hello"))
             {
                 return new Reply(

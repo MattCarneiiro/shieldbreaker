@@ -4,11 +4,10 @@ ShieldBreaker aims to turn an NVIDIA SHIELD Tablet K1 into a customizable contro
 
 ## Current status
 
-The [Windows Host](host/README.md) and [Android client](client/README.md) support [USB pairing and connection checks](scripts/README.md). After pairing, you can verify a reply over USB or Wi-Fi. Desktop actions remain planned.
+After [pairing over USB](scripts/README.md), tap **Connect** on the [tablet](client/README.md) and select USB or Wi-Fi. If the [Windows Host](host/README.md) restarts, the tablet reconnects while the app stays open. Desktop actions remain planned.
 
 ## Planned features
 
-- Connect the tablet to Windows over USB or Wi-Fi.
 - Customize buttons and pages to launch apps, run macros, and control media.
 - Check Git status, run tests, and view logs from the tablet.
 - Monitor AI agent sessions and respond to approval requests.
