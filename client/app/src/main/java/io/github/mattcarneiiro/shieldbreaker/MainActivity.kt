@@ -15,7 +15,7 @@ import android.widget.TextView
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
-    private val tested = mutableSetOf<Pad>()
+    private val counts = mutableMapOf<Pad, Int>()
     private lateinit var buttons: Map<Pad, PadButton>
     private lateinit var progress: ProgressBar
     private lateinit var label: TextView
@@ -47,26 +47,27 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.verify).setOnClickListener { checkConnection(Action.VERIFY) }
         findViewById<Button>(R.id.pair).setOnClickListener { pairingDialog() }
 
-        val restored = savedInstanceState?.getStringArray(STATE_PADS).orEmpty()
-        Pad.entries.filterTo(tested) { it.name in restored }
-
         progress = findViewById(R.id.progress)
         progress.max = Pad.entries.size
         label = findViewById(R.id.progress_label)
         reset = findViewById(R.id.reset)
         reset.setOnClickListener {
-            tested.clear()
+            counts.clear()
             render()
         }
         buttons = Pad.entries.associateWith { pad ->
-            findViewById<PadButton>(pad.viewId).apply {
-                bind(pad)
-                setOnClickListener {
-                    if (tested.add(pad)) render()
-                }
-            }
+            val saved = savedInstanceState?.getInt(pad.actionId) ?: 0
+            if (saved > 0) counts[pad] = saved
+            findViewById<PadButton>(pad.viewId).apply { bind(pad, ::activatePad) }
         }
         render()
+    }
+
+    private fun activatePad(pad: Pad) {
+        val previous = counts[pad] ?: 0
+        if (previous == Int.MAX_VALUE) return
+        counts[pad] = previous + 1
+        if (previous == 0) render() else buttons.getValue(pad).showCount(previous + 1)
     }
 
     private enum class Action { HELLO, IDENTIFY, PREPARE, VERIFY, FORGET, WIFI }
@@ -260,25 +261,24 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
-        buttons.forEach { (pad, button) -> button.showTested(pad in tested) }
-        progress.progress = tested.size
-        label.text = if (tested.size == buttons.size) {
+        buttons.forEach { (pad, button) -> button.showCount(counts[pad] ?: 0) }
+        progress.progress = counts.size
+        label.text = if (counts.size == buttons.size) {
             getString(R.string.complete)
         } else {
-            getString(R.string.progress, tested.size, buttons.size)
+            getString(R.string.progress, counts.size, buttons.size)
         }
-        reset.isEnabled = tested.isNotEmpty()
+        reset.isEnabled = counts.isNotEmpty()
         reset.alpha = if (reset.isEnabled) 1f else 0.5f
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putStringArray(STATE_PADS, tested.map { it.name }.toTypedArray())
+        counts.forEach { (pad, count) -> outState.putInt(pad.actionId, count) }
         outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
         super.onSaveInstanceState(outState)
     }
 
     private companion object {
-        const val STATE_PADS = "tested_pads"
         const val STATE_FULLSCREEN = "fullscreen"
     }
 }

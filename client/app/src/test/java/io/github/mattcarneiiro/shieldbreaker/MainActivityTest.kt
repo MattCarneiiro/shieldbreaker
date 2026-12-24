@@ -148,17 +148,18 @@ class MainActivityTest {
     }
 
     @Test
-    fun startsDisconnectedAndCountsEachPadOnce() {
+    fun repeatedClicksAdvanceThePadButOnlyCountOnceTowardProgress() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val reset = activity.findViewById<View>(R.id.reset)
             val pad = activity.findViewById<PadButton>(R.id.triangle)
             assertFalse(reset.isEnabled)
             assertEquals("Disconnected", activity.findViewById<TextView>(R.id.connection).text)
-            assertEquals("Triangle pad, untested", pad.contentDescription)
+            assertEquals("Triangle pad, 0 taps", pad.contentDescription)
             repeat(3) { pad.performClick() }
             assertEquals(1, activity.findViewById<ProgressBar>(R.id.progress).progress)
-            assertEquals("Triangle pad, tested", pad.contentDescription)
+            assertEquals("Triangle pad, 3 taps", pad.contentDescription)
+            assertEquals("Circle pad, 0 taps", activity.findViewById<PadButton>(R.id.circle).contentDescription)
             assertTrue(reset.isEnabled)
         }
     }
@@ -172,9 +173,13 @@ class MainActivityTest {
             pads.forEach { it.performClick() }
             assertTrue(pads.all { it.isActivated })
             assertEquals("All pads tested", label.text)
+            pads.first().performClick()
+            assertEquals("Triangle pad, 2 taps", pads.first().contentDescription)
+            assertEquals("All pads tested", label.text)
             assertEquals("Disconnected", activity.findViewById<TextView>(R.id.connection).text)
             activity.findViewById<View>(R.id.reset).performClick()
             assertTrue(pads.none { it.isActivated })
+            assertTrue(pads.all { it.contentDescription.endsWith("0 taps") })
             assertEquals("Pads tested · 0/4", label.text)
         }
     }
@@ -185,7 +190,7 @@ class MainActivityTest {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val panel = controller.get().findViewById<LinearLayout>(R.id.test_panel)
             assertEquals(LinearLayout.VERTICAL, panel.orientation)
-            controller.get().findViewById<View>(R.id.square).performClick()
+            repeat(3) { controller.get().findViewById<View>(R.id.square).performClick() }
             controller.saveInstanceState(saved)
         }
         RuntimeEnvironment.setQualifiers("w960dp-h600dp-land-xhdpi")
@@ -193,6 +198,7 @@ class MainActivityTest {
             val rotated = controller.get()
             assertEquals(LinearLayout.HORIZONTAL, rotated.findViewById<LinearLayout>(R.id.test_panel).orientation)
             assertTrue(rotated.findViewById<View>(R.id.square).isActivated)
+            assertEquals("Square pad, 3 taps", rotated.findViewById<View>(R.id.square).contentDescription)
             assertFalse(rotated.findViewById<View>(R.id.triangle).isActivated)
             assertEquals("Pads tested · 1/4", rotated.findViewById<TextView>(R.id.progress_label).text)
         }
