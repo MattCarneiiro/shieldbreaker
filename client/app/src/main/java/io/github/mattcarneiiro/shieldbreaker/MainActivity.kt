@@ -9,7 +9,6 @@ import android.widget.RadioGroup
 import android.widget.EditText
 import java.net.InetAddress
 import android.os.Bundle
-import android.content.res.ColorStateList
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -21,7 +20,7 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var label: TextView
     private lateinit var reset: Button
-    private lateinit var connection: TextView
+    private lateinit var indicator: ConnectionIndicator
     private lateinit var connectionButtons: List<Button>
     private var activeProbe: ProbeConnection? = null
     private var session: ReconnectSession? = null
@@ -32,7 +31,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        connection = findViewById(R.id.connection)
+        indicator = ConnectionIndicator(findViewById(R.id.connection), findViewById(R.id.check_result))
+        indicator.reset()
         connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)
             .map { findViewById(it) }
         connect = findViewById(R.id.wifi)
@@ -104,6 +104,7 @@ class MainActivity : Activity() {
 
     private fun startSession(address: InetAddress?) {
         if (session != null || activeProbe != null) return
+        val transport = if (address == null) R.string.usb else R.string.wifi
         lateinit var owner: ReconnectSession
         owner = ReconnectSession(
             attempt = { probe, ready ->
@@ -117,12 +118,8 @@ class MainActivity : Activity() {
             notify = { state ->
                 runOnUiThread {
                     if (session !== owner) return@runOnUiThread
-                    when (state) {
-                        ReconnectSession.State.CONNECTING -> showStatus(getString(R.string.connecting), R.color.secondary)
-                        ReconnectSession.State.CONNECTED -> showStatus(getString(R.string.connected), R.color.lime)
-                        ReconnectSession.State.RETRYING -> showStatus(getString(R.string.retrying), R.color.amber)
-                        ReconnectSession.State.REJECTED -> disconnect(R.string.rejected)
-                    }
+                    if (state == ReconnectSession.State.REJECTED) releaseSession()
+                    indicator.session(state, transport)
                 }
             }
         )
@@ -132,13 +129,17 @@ class MainActivity : Activity() {
         owner.start()
     }
 
-    private fun disconnect(status: Int = R.string.disconnected) {
+    private fun disconnect() {
+        releaseSession()
+        indicator.reset()
+    }
+
+    private fun releaseSession() {
         val previous = session
         session = null
         previous?.close()
         connect.setText(R.string.connect)
         connectionButtons.forEach { it.isEnabled = true }
-        showStatus(getString(status), R.color.amber)
     }
 
     private fun wifiNetwork(): android.net.Network {
@@ -172,7 +173,7 @@ class MainActivity : Activity() {
         activeProbe = probe
         connectionButtons.forEach { it.isEnabled = false }
         val checking = if (action == Action.WIFI) R.string.wifi_checking else R.string.checking
-        showStatus(getString(checking), R.color.secondary)
+        indicator.check(getString(checking), R.color.secondary)
         thread(name = "Connection test") {
             val message = try {
                 probe.use { perform(action, it, address) }
@@ -234,12 +235,7 @@ class MainActivity : Activity() {
         if (activeProbe !== probe) return
         activeProbe = null
         connectionButtons.forEach { it.isEnabled = true }
-        showStatus(message, color)
-    }
-
-    private fun showStatus(message: String, color: Int) {
-        connection.text = message
-        connection.compoundDrawableTintList = ColorStateList.valueOf(getColor(color))
+        indicator.check(message, color)
     }
 
     override fun onStop() {

@@ -9,7 +9,7 @@
 
         <LinearLayout
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center_vertical" android:paddingTop="14dp" android:paddingBottom="14dp">
+            android:gravity="center_vertical" android:paddingTop="9dp" android:paddingBottom="9dp">
             <TextView
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:drawableStart="@drawable/ic_launcher" android:drawablePadding="10dp"

@@ -8,6 +8,12 @@ The touch test stays local. Use **Test USB** separately with the [Windows test l
 
 Android requires INTERNET for TCP. The [probe](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ProbeConnection.kt) uses 127.0.0.1 on port 38471 for USB. Each [request](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ProbeRequest.kt) has a fresh ID. Gson checks the [v1 response](../contracts/README.md) in strict streaming mode. Use only a trusted development setup. Any process that receives the installation ID can copy it. Neither diagnostic authenticates a peer or sends pad commands.
 
+## Read the connection state
+
+The header shows the live session and its transport, for example **USB · Connected** or **Wi-Fi · Reconnecting…**. **Check pairing** means attempts have stopped. **Disconnect** or leaving the Activity resets the header to **Disconnected**.
+
+Single checks and pairing steps display their results under the buttons. **Verified** with **Disconnected** means the check succeeded and its socket closed. The next session clears the result. The [indicator](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ConnectionIndicator.kt) uses text as well as color.
+
 ## Stay connected
 
 After USB enrollment, start the matching [authenticated listener](../scripts/README.md). Tap **Connect**, choose **USB** or **Wi-Fi**, enter the PC's private IPv4 address for Wi-Fi and tap **Connect**. **Connected** means the paired Host acknowledged the first heartbeat.
