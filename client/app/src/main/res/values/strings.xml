@@ -5,6 +5,15 @@
     <string name="identify">Identify</string>
     <string name="pair">Pair USB</string>
     <string name="verify">Verify</string>
+    <string name="wifi">Wi-Fi</string>
+    <string name="wifi_title">Verify over Wi-Fi</string>
+    <string name="wifi_info">Enter the private IPv4 address shown by your paired Windows Host.</string>
+    <string name="wifi_hint">PC address</string>
+    <string name="wifi_invalid">Use a private IPv4 address, such as 192.168.1.10.</string>
+    <string name="wifi_checking">Checking Wi-Fi…</string>
+    <string name="wifi_verified">Wi-Fi verified</string>
+    <string name="wifi_failed">Wi-Fi not verified</string>
+    <string name="wifi_unavailable">Wi-Fi unavailable</string>
     <string name="pair_info">Prepare this tablet, then run Pair-USB on your trusted PC. Verify checks both devices. Forget removes this tablet’s local key and trust.</string>
     <string name="prepare">Prepare</string>
     <string name="forget">Forget</string>

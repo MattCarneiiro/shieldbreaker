@@ -7,9 +7,11 @@ using System.Security.Authentication;
 namespace ShieldBreaker.Host;
 
 // A diagnostic endpoint. It has no reference to the console command dispatcher.
-internal sealed class UsbProbeServer : IAsyncDisposable
+internal sealed class ProbeServer : IAsyncDisposable
 {
     internal const int DefaultPort = 38471;
+    internal const int WifiPort = 38472;
+    private readonly bool wifi;
     private readonly TcpListener listener;
     private readonly ProbeProtocol protocol = new();
     private readonly Pairing? pairing;
@@ -18,13 +20,21 @@ internal sealed class UsbProbeServer : IAsyncDisposable
 
     internal int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
 
-    public UsbProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null)
+    public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null, IPAddress? wifiAddress = null)
     {
+        wifi = wifiAddress is not null;
+        if (wifi && (pairing is null || !IsPrivateAddress(wifiAddress!.ToString())))
+            throw new ArgumentException("Wi-Fi requires pairing and a private IPv4 address.");
         this.pairing = pairing;
-        listener = new TcpListener(IPAddress.Loopback, port);
+        listener = new TcpListener(wifiAddress ?? IPAddress.Loopback, wifi ? WifiPort : port);
+        listener.ExclusiveAddressUse = true;
         listener.Start(backlog: 4);
         loop = ListenAsync(output, shutdown.Token);
     }
+
+    internal static bool IsPrivateAddress(string input) =>
+        IPAddress.TryParse(input, out var address) && address.ToString() == input &&
+        address.GetAddressBytes() is [10, _, _, _] or [172, >= 16 and <= 31, _, _] or [192, 168, _, _];
 
     private async Task ListenAsync(TextWriter output, CancellationToken stop)
     {
@@ -59,13 +69,14 @@ internal sealed class UsbProbeServer : IAsyncDisposable
 
                 var body = new byte[length];
                 await stream.ReadExactlyAsync(body, deadline.Token);
-                var reply = protocol.Respond(body);
+                var reply = protocol.Respond(body, allowIdentify: !wifi);
                 if (reply is null) continue;
 
                 BinaryPrimitives.WriteInt32BigEndian(header, reply.Body.Length);
                 await stream.WriteAsync(header, deadline.Token);
                 await stream.WriteAsync(reply.Body, deadline.Token);
-                output.WriteLine(tls is null ? reply.LogMessage : "Paired USB peer authenticated.");
+                output.WriteLine(wifi ? "Paired Wi-Fi peer authenticated." :
+                    tls is null ? reply.LogMessage : "Paired USB peer authenticated.");
             }
             catch (AuthenticationException)
             {

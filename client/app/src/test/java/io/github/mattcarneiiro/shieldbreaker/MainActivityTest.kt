@@ -19,6 +19,22 @@ import org.robolectric.annotation.Config
 @Config(sdk = [24, 35], qualifiers = "w600dp-h960dp-port-xhdpi")
 class MainActivityTest {
     @Test
+    fun refusesLoopbackInWifiDialogWithoutStartingAProbe() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            activity.findViewById<View>(R.id.wifi).performClick()
+            val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+            val input = dialog.findViewById<android.widget.EditText>(android.R.id.edit)
+            input.setText("127.0.0.1")
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
+            assertTrue(dialog.isShowing)
+            assertEquals(activity.getString(R.string.wifi_invalid), input.error.toString())
+            assertEquals("Disconnected", activity.findViewById<TextView>(R.id.connection).text)
+            dialog.dismiss()
+        }
+    }
+
+    @Test
     fun startsDisconnectedAndCountsEachPadOnce() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()

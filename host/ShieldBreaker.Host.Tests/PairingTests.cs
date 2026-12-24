@@ -53,7 +53,7 @@ public class PairingTests
             using var loaded = store.Load();
             Assert.Equal(hostPin, loaded.HostPin);
             using var log = new StringWriter();
-            await using (var server = new UsbProbeServer(log, 0, loaded))
+            await using (var server = new ProbeServer(log, 0, loaded))
             {
                 Assert.False(await Verify(server.Port, null, hostPin));
                 Assert.False(await Verify(server.Port, stranger, hostPin));

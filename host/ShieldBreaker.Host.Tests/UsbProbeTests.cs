@@ -11,7 +11,7 @@ public class UsbProbeTests
     [Fact]
     public async Task RepliesToFragmentedProbesAndPreservesEachId()
     {
-        await using var server = new UsbProbeServer(TextWriter.Null, 0);
+        await using var server = new ProbeServer(TextWriter.Null, 0);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         foreach (var id in new[] { Guid.NewGuid(), Guid.NewGuid() })
         {
@@ -41,7 +41,7 @@ public class UsbProbeTests
     public async Task RejectsConsoleInputAndSurvivesAnInterruptedRequest()
     {
         using var output = new StringWriter();
-        await using var server = new UsbProbeServer(output, 0);
+        await using var server = new ProbeServer(output, 0);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using (var partial = new TcpClient())
         {
@@ -98,7 +98,7 @@ public class UsbProbeTests
     [InlineData(int.MaxValue)]
     public async Task RejectsInvalidLengthsWithoutWaitingForBody(int length)
     {
-        await using var server = new UsbProbeServer(TextWriter.Null, 0);
+        await using var server = new ProbeServer(TextWriter.Null, 0);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, server.Port, timeout.Token);
@@ -112,11 +112,11 @@ public class UsbProbeTests
     [Fact]
     public async Task ShutdownCancelsPendingReadAndReleasesPort()
     {
-        var server = new UsbProbeServer(TextWriter.Null, 0);
+        var server = new ProbeServer(TextWriter.Null, 0);
         int port = server.Port;
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, port);
         await server.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2));
-        await using var next = new UsbProbeServer(TextWriter.Null, port);
+        await using var next = new ProbeServer(TextWriter.Null, port);
     }
 }

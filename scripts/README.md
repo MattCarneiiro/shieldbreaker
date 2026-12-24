@@ -17,6 +17,18 @@ Use one trusted Windows PC and one USB-connected tablet with debugging already a
 
 If setup was interrupted, reconnect the same tablet and repeat the enrollment command. A different saved peer is refused. To replace a pairing, stop the Host, run `dotnet run --project host/ShieldBreaker.Host -- --forget` on Windows and confirm **Pair USB → Forget** on Android. This deletes each local pairing key. Prepare and pair again on the intended devices.
 
+## Verify over Wi-Fi
+
+Complete USB pairing once, exit the USB Host and connect the tablet to a trusted Wi-Fi network that can reach the PC. The PC can use Ethernet. From the repository root, run
+
+```powershell
+.\scripts\Start-WifiTest.ps1
+```
+
+If the PC has multiple private addresses, pass the intended one with `-Address`. Use `-HostExecutable` for a standalone Host. Wait for **Authenticated Wi-Fi ready**, tap **Wi-Fi** on the tablet, enter the displayed PC address and tap **Verify**. Expect **Wi-Fi verified** and one **Paired Wi-Fi peer authenticated.** message. Type `host.exit` to stop listening.
+
+The Wi-Fi check uses TCP 38472. It requires neither ADB nor a USB cable after enrollment. The launcher leaves firewall rules unchanged. If verification fails, check the selected network, routing, client isolation, the Windows inbound policy and the existing pairing. The app does not retry automatically.
+
 ## Check an unauthenticated USB round trip
 
 Use one USB-connected, authorized Android device running the [debug client](../client/README.md), Android Platform Tools with `adb` on the path and a Windows PC with the .NET 10 SDK. From the repository root, run

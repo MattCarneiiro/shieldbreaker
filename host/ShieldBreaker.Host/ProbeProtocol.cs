@@ -15,7 +15,7 @@ internal sealed class ProbeProtocol
         MaxDepth = 1
     };
 
-    internal Reply? Respond(ReadOnlyMemory<byte> message)
+    internal Reply? Respond(ReadOnlyMemory<byte> message, bool allowIdentify = true)
     {
         if (message.Length is < 1 or > MaxBytes) return null;
         try
@@ -40,7 +40,7 @@ internal sealed class ProbeProtocol
                     "Protocol v1 hello acknowledged.");
             }
 
-            if (fields != 4 || !type.ValueEquals("identify") ||
+            if (!allowIdentify || fields != 4 || !type.ValueEquals("identify") ||
                 !TryReadId(root, "installationId", out var installationId) || installationId == requestId)
             {
                 return null;
