@@ -41,7 +41,8 @@ class TabletLayoutTest {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
-            activity.findViewById<View>(R.id.triangle).performClick()
+            repeat(3) { activity.findViewById<View>(R.id.triangle).performClick() }
+            activity.findViewById<View>(R.id.cross).performClick()
             val header = root.findViewById<TextView>(R.id.connection)
             val indicator = ConnectionIndicator(header, root.findViewById(R.id.check_result))
             if (name.endsWith("-bars")) root.findViewById<View>(R.id.fullscreen).performClick()

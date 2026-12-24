@@ -42,7 +42,7 @@
     <string name="passed">Protocol v1 OK</string>
     <string name="failed">No USB reply</string>
     <string name="title">Touch test</string>
-    <string name="instructions">Tap each pad once. No PC required.</string>
+    <string name="instructions">Tap a pad to count. Try all four.</string>
     <string name="progress">Pads tested · %1$d/%2$d</string>
     <string name="complete">All pads tested</string>
     <string name="reset">Reset</string>
@@ -50,6 +50,10 @@
     <string name="circle">Circle</string>
     <string name="square">Square</string>
     <string name="cross">Cross</string>
-    <string name="pad_ready">%1$s pad, untested</string>
-    <string name="pad_done">%1$s pad, tested</string>
+    <string name="pad_count">%1$s pad, %2$s</string>
+    <string name="pad_zero">0 taps</string>
+    <plurals name="pad_taps">
+        <item quantity="one">%1$d tap</item>
+        <item quantity="other">%1$d taps</item>
+    </plurals>
 </resources>
