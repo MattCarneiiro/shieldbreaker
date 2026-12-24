@@ -4,7 +4,7 @@ ShieldBreaker aims to turn an NVIDIA SHIELD Tablet K1 into a customizable contro
 
 ## Current status
 
-After [pairing over USB](scripts/README.md), tap **Connect** on the [tablet](client/README.md) and select USB or Wi-Fi. If the [Windows Host](host/README.md) restarts, the tablet reconnects while the app stays open. Desktop actions remain planned.
+After [pairing over USB](scripts/README.md), tap **Connect** on the [tablet](client/README.md) and select USB or Wi-Fi. The tablet shows how long the [Windows Host](host/README.md) has been running. If the Host restarts, the tablet reconnects while the app stays open and displays the new uptime. Desktop actions remain planned.
 
 ## Planned features
 

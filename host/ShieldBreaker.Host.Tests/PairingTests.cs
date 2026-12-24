@@ -75,7 +75,7 @@ public class PairingTests
     }
 
     [Fact]
-    public void OnlyAuthenticatedHeartbeatsCanExtendASession()
+    public void OnlyAuthenticatedHeartbeatsCanOpenASession()
     {
         byte[] Fixture(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name + ".json"));
         var protocol = new ProbeProtocol();
@@ -88,7 +88,38 @@ public class PairingTests
             System.Text.Json.Nodes.JsonNode.Parse(Fixture("heartbeat_ack")),
             System.Text.Json.Nodes.JsonNode.Parse(reply.Body)));
         foreach (string type in new[] { "identify", "hello", "heartbeat_ack" })
-            Assert.Null(protocol.Respond(Fixture(type), authenticated: true, inSession: true));
+            Assert.Null(protocol.Respond(Fixture(type), authenticated: true, session: new HostSnapshot(false, 42)));
+    }
+
+    [Fact]
+    public void StateRequiresAnAuthenticatedSessionAndCannotWriteHostFields()
+    {
+        var protocol = new ProbeProtocol();
+        byte[] Fixture(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name + ".json"));
+        var request = Fixture("state");
+        var snapshot = new HostSnapshot(false, 42);
+        Assert.Null(protocol.Respond(request));
+        Assert.Null(protocol.Respond(request, authenticated: true));
+        Assert.Null(protocol.Respond(request, session: snapshot));
+        Assert.Null(protocol.Respond(Fixture("state_ack"), authenticated: true, session: snapshot));
+        var json = System.Text.Encoding.UTF8.GetString(request);
+        foreach (var extra in new[] { "transport", "uptimeSeconds", "type", "action" })
+        {
+            var invalid = json.Replace("{", "{\"" + extra + "\":\"usb\",");
+            Assert.Null(protocol.Respond(System.Text.Encoding.UTF8.GetBytes(invalid),
+                authenticated: true, session: snapshot));
+        }
+        var reply = protocol.Respond(request, authenticated: true, session: snapshot);
+        Assert.NotNull(reply);
+        Assert.True(reply.KeepOpen);
+        Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(
+            System.Text.Json.Nodes.JsonNode.Parse(Fixture("state_ack")),
+            System.Text.Json.Nodes.JsonNode.Parse(reply.Body)));
+        var wifi = protocol.Respond(request, false, true, new HostSnapshot(true, 0));
+        Assert.NotNull(wifi);
+        using var body = JsonDocument.Parse(wifi.Body);
+        Assert.Equal("wifi", body.RootElement.GetProperty("transport").GetString());
+        Assert.Equal(0, body.RootElement.GetProperty("uptimeSeconds").GetInt64());
     }
 
     [Fact]
@@ -116,6 +147,42 @@ public class PairingTests
         }
         Assert.Equal(2, log.ToString().Split("Paired session opened.").Length - 1);
         Assert.Equal(2, log.ToString().Split("Paired session closed.").Length - 1);
+    }
+
+    [Fact]
+    public async Task StateReadsTheSharedHostClockAndRefreshesOnANewSession()
+    {
+        using var peer = NewCertificate();
+        using var pairing = new Pairing(NewCertificate(), peer.GetCertHashString(HashAlgorithmName.SHA256));
+        var clock = new SessionClock();
+        var runtime = new HostRuntime(clock);
+        clock.Advance(42);
+        using var log = new StringWriter();
+        await using (var server = new ProbeServer(log, 0, pairing, runtime: runtime))
+        {
+            var samples = new List<long>();
+            Assert.True(await Verify(server.Port, peer, pairing.HostPin, 3, () =>
+            {
+                if (samples.Count == 1) clock.Advance(5);
+                return Task.CompletedTask;
+            }, samples));
+            Assert.Equal(new long[] { 42, 47 }, samples);
+        }
+        await using (var restarted = new ProbeServer(log, 0, pairing, runtime: new HostRuntime(clock)))
+        {
+            var samples = new List<long>();
+            Assert.True(await Verify(restarted.Port, peer, pairing.HostPin, 2, samples: samples));
+            Assert.Equal(0, Assert.Single(samples));
+        }
+        Assert.Equal(4, log.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Length);
+    }
+
+    private sealed class SessionClock : TimeProvider
+    {
+        private long seconds;
+        public override long TimestampFrequency => 1;
+        public override long GetTimestamp() => Interlocked.Read(ref seconds);
+        public void Advance(long delta) => Interlocked.Add(ref seconds, delta);
     }
 
     [Fact]
@@ -158,7 +225,7 @@ public class PairingTests
     }
 
     private static async Task<bool> Verify(int port, X509Certificate2? cert, string expected, int heartbeats = 0,
-        Func<Task>? afterReply = null)
+        Func<Task>? afterReply = null, List<long>? samples = null)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var tcp = new TcpClient();
@@ -178,6 +245,7 @@ public class PairingTests
             var type = heartbeats == 0 ? "hello" : "heartbeat";
             for (int i = 0; i < Math.Max(1, heartbeats); i++)
             {
+                if (i > 0 && samples is not null) type = "state";
                 var id = Guid.NewGuid();
                 var message = JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type, requestId = id });
                 var header = new byte[4];
@@ -192,6 +260,11 @@ public class PairingTests
                 using var ack = JsonDocument.Parse(body);
                 if (!tls.IsMutuallyAuthenticated || ack.RootElement.GetProperty("requestId").GetGuid() != id
                     || ack.RootElement.GetProperty("type").GetString() != type + "_ack") return false;
+                if (type == "state")
+                {
+                    Assert.Equal("usb", ack.RootElement.GetProperty("transport").GetString());
+                    samples!.Add(ack.RootElement.GetProperty("uptimeSeconds").GetInt64());
+                }
                 if (afterReply is not null) await afterReply().WaitAsync(timeout.Token);
             }
             return true;

@@ -36,18 +36,17 @@ class TabletLayoutTest {
             activity.findViewById<View>(R.id.triangle).performClick()
             val header = root.findViewById<TextView>(R.id.connection)
             val indicator = ConnectionIndicator(header, root.findViewById(R.id.check_result))
-            if (name == "landscape") {
-                indicator.session(ReconnectSession.State.RETRYING, R.string.wifi)
-                root.findViewById<TextView>(R.id.wifi).setText(R.string.disconnect)
-            } else {
-                indicator.check("Wi-Fi verified", R.color.lime)
-            }
+            val wifi = name == "landscape"
+            indicator.session(ReconnectSession.State.CONNECTED, if (wifi) R.string.wifi else R.string.usb)
+            indicator.snapshot(HostSnapshot(if (wifi) Transport.WIFI else Transport.USB, 754))
+            root.findViewById<TextView>(R.id.wifi).setText(R.string.disconnect)
             root.measure(
                 View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
             )
             root.layout(0, 0, width, height)
             assertEquals(1, header.lineCount)
+            assertEquals(1, root.findViewById<TextView>(R.id.check_result).lineCount)
             val panel = root.findViewById<LinearLayout>(R.id.test_panel)
             assertEquals(if (width > height) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL, panel.orientation)
             val contentHeight = root.getChildAt(0).height

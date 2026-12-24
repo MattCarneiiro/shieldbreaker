@@ -26,17 +26,23 @@ Use [USB enrollment](../scripts/README.md) to pin one certificate at each endpoi
 
 ## Authenticated Wi-Fi
 
-The [Wi-Fi listener](../scripts/README.md) reuses both enrolled certificate pins, TLS 1.2 and the length prefix on TCP 38472. It supports hello and heartbeat. Enrollment and installation ID messages stay off the Wi-Fi path.
+The [Wi-Fi listener](../scripts/README.md) reuses both enrolled certificate pins, TLS 1.2 and the length prefix on TCP 38472. It supports hello, heartbeat and in-session state requests. Enrollment and installation ID messages stay off the Wi-Fi path.
 
 ## Version 1 · Heartbeat
 
-On either authenticated transport, the client can start with a [heartbeat](v1/heartbeat.json). The Host replies with [heartbeat_ack](v1/heartbeat_ack.json) and the same requestId. Only heartbeat requests may follow on this connection. Use the [schema](v1/heartbeat.schema.json) and the same framing, strict JSON and fresh request ID rules as hello. The plaintext USB listener rejects heartbeats.
+On either authenticated transport, the client can start with a [heartbeat](v1/heartbeat.json). The Host replies with [heartbeat_ack](v1/heartbeat_ack.json) and the same requestId. Heartbeat and state requests may follow on this connection. Use the [schema](v1/heartbeat.schema.json) and the same framing, strict JSON and fresh request ID rules as hello. The plaintext USB listener rejects both message types.
 
-The client waits five seconds after each matching reply before sending the next request. It allows three seconds to read a reply and keeps only one request outstanding. The Host allows 15 seconds after each reply for the next exchange. Reconnecting requires a new mutually authenticated connection and a fresh heartbeat. A heartbeat grants no authority to execute actions.
+The client allows three seconds to read a reply and keeps only one request outstanding. The Host allows 15 seconds after each reply for the next exchange. Reconnecting requires a new mutually authenticated connection and a fresh heartbeat. A heartbeat grants no authority to execute actions.
+
+## Version 1 · Host state
+
+Client 0.9.0 sends [state](v1/state.json) immediately after the opening heartbeat acknowledgement. It waits five seconds after each [state_ack](v1/state_ack.json) before requesting the next sample. These requests also keep the session alive. A state request cannot open a session or set a value. The Host continues to support heartbeat-only clients. Use the matching Host build with client 0.9.0 because an older Host closes the socket on an unknown request.
+
+The [schema](v1/state.schema.json) defines a complete snapshot. The Host supplies the listener transport (`usb` or `wifi`) and whole seconds since this Host process started. The maximum is TimeSpan.MaxValue in whole seconds. Use a plain unsigned decimal integer token. The client checks the outstanding request ID, message direction, transport and nondecreasing uptime on each socket. A fresh connection starts a new sequence. No timestamps, addresses, pairing material, device IDs or action requests are part of this exchange.
 
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All six examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All eight examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -45,6 +51,8 @@ Test-Json -Path v1/identify.json -SchemaFile v1/identity.schema.json
 Test-Json -Path v1/identify_ack.json -SchemaFile v1/identity.schema.json
 Test-Json -Path v1/heartbeat.json -SchemaFile v1/heartbeat.schema.json
 Test-Json -Path v1/heartbeat_ack.json -SchemaFile v1/heartbeat.schema.json
+Test-Json -Path v1/state.json -SchemaFile v1/state.schema.json
+Test-Json -Path v1/state_ack.json -SchemaFile v1/state.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

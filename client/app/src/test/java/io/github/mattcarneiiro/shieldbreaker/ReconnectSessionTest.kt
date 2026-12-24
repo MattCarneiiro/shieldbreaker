@@ -77,9 +77,11 @@ class ReconnectSessionTest {
             ProtocolException("wrong id"), java.security.KeyStoreException("missing"))) {
             val rejected = CountDownLatch(1)
             val retries = AtomicInteger()
+            val expected = if (failure is ProtocolException) ReconnectSession.State.INVALID_REPLY
+                else ReconnectSession.State.REJECTED
             ReconnectSession(
                 attempt = { _, _ -> throw failure },
-                notify = { if (it == ReconnectSession.State.REJECTED) rejected.countDown() },
+                notify = { if (it == expected) rejected.countDown() },
                 pause = { retries.incrementAndGet() }
             ).use {
                 it.start()

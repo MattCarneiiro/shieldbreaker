@@ -19,6 +19,34 @@ import org.robolectric.annotation.Config
 @Config(sdk = [24, 35], qualifiers = "w600dp-h960dp-port-xhdpi")
 class MainActivityTest {
     @Test
+    fun uptimeBelongsOnlyToTheCurrentLiveSession() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val header = activity.findViewById<TextView>(R.id.connection)
+            val result = activity.findViewById<TextView>(R.id.check_result)
+            val indicator = ConnectionIndicator(header, result)
+            for (state in listOf(ReconnectSession.State.RETRYING, ReconnectSession.State.REJECTED,
+                ReconnectSession.State.INVALID_REPLY)) {
+                indicator.session(ReconnectSession.State.CONNECTED, R.string.usb)
+                indicator.snapshot(HostSnapshot(Transport.USB, 90061))
+                assertEquals("Host uptime · 1d 1h 1m 1s", result.text)
+                assertEquals("USB · Connected", header.text)
+                assertEquals(View.ACCESSIBILITY_LIVE_REGION_NONE, result.accessibilityLiveRegion)
+                indicator.session(state, R.string.usb)
+                assertEquals(View.INVISIBLE, result.visibility)
+                assertEquals("", result.text)
+            }
+            assertEquals("USB · Invalid reply", header.text)
+            indicator.session(ReconnectSession.State.CONNECTED, R.string.wifi)
+            indicator.snapshot(HostSnapshot(Transport.WIFI, 0))
+            assertEquals("Host uptime · 0d 0h 0m 0s", result.text)
+            controller.pause().stop()
+            assertEquals("", result.text)
+            assertEquals("Disconnected", header.text)
+        }
+    }
+
+    @Test
     fun oneShotResultsNeverBecomeLiveSessionState() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()

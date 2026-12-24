@@ -35,6 +35,10 @@ Run either authenticated launcher. Type `host.connection` before connecting. The
 
 Start a session with **Connect**. The header should show the chosen transport and **Connected**. Type `host.connection` again to confirm the same transport. Tap **Disconnect**, wait for **Paired session closed.** and check that the Host returns to waiting.
 
+## Check synchronized uptime
+
+Use matching builds. After connecting, compare **Host uptime** on the tablet with `host.uptime` in the console. Wait through another five-second refresh. The tablet reports the most recent received sample, so the values can differ by several seconds. After the restart below, check that the old sample disappears during reconnection and the new Host starts with a fresh uptime. Disconnect and confirm that the sample clears.
+
 ## Check automatic reconnection
 
 1. Start either authenticated launcher above. Tap **Connect**, select the matching transport, enter the displayed address for Wi-Fi and tap **Connect**. Wait for **Connected** and **Paired session opened.**

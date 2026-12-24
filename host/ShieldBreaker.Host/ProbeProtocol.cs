@@ -2,6 +2,8 @@ using System.Text.Json;
 
 namespace ShieldBreaker.Host;
 
+internal readonly record struct HostSnapshot(bool Wifi, long UptimeSeconds);
+
 internal sealed class ProbeProtocol
 {
     internal const int MaxBytes = 1024;
@@ -16,7 +18,7 @@ internal sealed class ProbeProtocol
     };
 
     internal Reply? Respond(ReadOnlyMemory<byte> message, bool allowIdentify = true,
-        bool authenticated = false, bool inSession = false)
+        bool authenticated = false, HostSnapshot? session = null)
     {
         if (message.Length is < 1 or > MaxBytes) return null;
         try
@@ -40,7 +42,18 @@ internal sealed class ProbeProtocol
                     JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "heartbeat_ack", requestId }),
                     "Paired session opened.", KeepOpen: true);
             }
-            if (inSession) return null;
+            if (session is { } snapshot)
+            {
+                if (!authenticated || fields != 3 || !type.ValueEquals("state")) return null;
+                return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    version = 1,
+                    type = "state_ack",
+                    requestId,
+                    transport = snapshot.Wifi ? "wifi" : "usb",
+                    uptimeSeconds = snapshot.UptimeSeconds
+                }), string.Empty, KeepOpen: true);
+            }
             if (fields == 3 && type.ValueEquals("hello"))
             {
                 return new Reply(
