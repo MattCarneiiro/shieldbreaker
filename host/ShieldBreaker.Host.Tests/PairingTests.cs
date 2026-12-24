@@ -58,8 +58,10 @@ public class PairingTests
                 Assert.False(await Verify(server.Port, null, hostPin));
                 Assert.False(await Verify(server.Port, stranger, hostPin));
                 Assert.False(await Verify(server.Port, peer, new string('0', 64)));
+                Assert.Equal(ConnectionState.WaitingUsb, server.State);
                 Assert.True(await Verify(server.Port, peer, hostPin));
                 Assert.True(await Verify(server.Port, peer, hostPin));
+                Assert.Equal(ConnectionState.WaitingUsb, server.State);
             }
             Assert.Equal(2, log.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Length);
             Assert.DoesNotContain(pin, log.ToString());
@@ -90,6 +92,17 @@ public class PairingTests
     }
 
     [Fact]
+    public async Task DiagnosticsNeverAdvertiseAPairedSession()
+    {
+        var server = new ProbeServer(TextWriter.Null, 0);
+        await using (server)
+        {
+            Assert.Equal(ConnectionState.UsbDiagnostic, server.State);
+        }
+        Assert.Equal(ConnectionState.Off, server.State);
+    }
+
+    [Fact]
     public async Task MultipleHeartbeatsShareOneSocketAndANewConnectionCanTakeOver()
     {
         using var peer = NewCertificate();
@@ -98,6 +111,7 @@ public class PairingTests
         await using (var server = new ProbeServer(log, 0, pairing))
         {
             Assert.True(await Verify(server.Port, peer, pairing.HostPin, heartbeats: 3));
+            await WaitForState(server, ConnectionState.WaitingUsb);
             Assert.True(await Verify(server.Port, peer, pairing.HostPin, heartbeats: 2));
         }
         Assert.Equal(2, log.ToString().Split("Paired session opened.").Length - 1);
@@ -123,8 +137,11 @@ public class PairingTests
             await using (server)
             {
                 await connected.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await WaitForState(server, ConnectionState.ConnectedUsb);
             }
+            Assert.Equal(ConnectionState.Off, server.State);
             await using var restarted = new ProbeServer(TextWriter.Null, port, pairing);
+            Assert.Equal(ConnectionState.WaitingUsb, restarted.State);
             Assert.True(await Verify(port, peer, pairing.HostPin, 1));
         }
         finally
@@ -132,6 +149,12 @@ public class PairingTests
             release.TrySetResult();
             await client;
         }
+    }
+
+    private static async Task WaitForState(ProbeServer server, ConnectionState expected)
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        while (server.State != expected) await Task.Delay(10, deadline.Token);
     }
 
     private static async Task<bool> Verify(int port, X509Certificate2? cert, string expected, int heartbeats = 0,

@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,11 +34,20 @@ class TabletLayoutTest {
             val activity = controller.get()
             val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
             activity.findViewById<View>(R.id.triangle).performClick()
+            val header = root.findViewById<TextView>(R.id.connection)
+            val indicator = ConnectionIndicator(header, root.findViewById(R.id.check_result))
+            if (name == "landscape") {
+                indicator.session(ReconnectSession.State.RETRYING, R.string.wifi)
+                root.findViewById<TextView>(R.id.wifi).setText(R.string.disconnect)
+            } else {
+                indicator.check("Wi-Fi verified", R.color.lime)
+            }
             root.measure(
                 View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
             )
             root.layout(0, 0, width, height)
+            assertEquals(1, header.lineCount)
             val panel = root.findViewById<LinearLayout>(R.id.test_panel)
             assertEquals(if (width > height) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL, panel.orientation)
             val contentHeight = root.getChildAt(0).height

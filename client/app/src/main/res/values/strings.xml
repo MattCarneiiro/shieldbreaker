@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">ShieldBreaker</string>
     <string name="disconnected">Disconnected</string>
+    <string name="session_status">%1$s · %2$s</string>
     <string name="test_usb">Test USB</string>
     <string name="identify">Identify</string>
     <string name="pair">Pair USB</string>

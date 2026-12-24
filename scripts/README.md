@@ -29,6 +29,12 @@ If the PC has multiple private addresses, pass the intended one with `-Address`.
 
 The Wi-Fi check uses TCP 38472. It requires neither ADB nor a USB cable after enrollment. The launcher leaves firewall rules unchanged. If verification fails, check the selected network, routing, client isolation, the Windows inbound policy and the existing pairing.
 
+## Compare connection states
+
+Run either authenticated launcher. Type `host.connection` before connecting. The Host should be waiting on the selected transport. Run **Verify once** from the tablet. Check for the result under the buttons while the header remains **Disconnected** and the Host keeps waiting.
+
+Start a session with **Connect**. The header should show the chosen transport and **Connected**. Type `host.connection` again to confirm the same transport. Tap **Disconnect**, wait for **Paired session closed.** and check that the Host returns to waiting.
+
 ## Check automatic reconnection
 
 1. Start either authenticated launcher above. Tap **Connect**, select the matching transport, enter the displayed address for Wi-Fi and tap **Connect**. Wait for **Connected** and **Paired session opened.**

@@ -6,6 +6,8 @@ using System.Security.Authentication;
 
 namespace ShieldBreaker.Host;
 
+internal enum ConnectionState { Off, UsbDiagnostic, WaitingUsb, WaitingWifi, ConnectedUsb, ConnectedWifi }
+
 // A diagnostic endpoint. It has no reference to the console command dispatcher.
 internal sealed class ProbeServer : IAsyncDisposable
 {
@@ -17,8 +19,12 @@ internal sealed class ProbeServer : IAsyncDisposable
     private readonly Pairing? pairing;
     private readonly CancellationTokenSource shutdown = new();
     private readonly Task loop;
+    private volatile ConnectionState state;
 
     internal int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
+    internal ConnectionState State => state;
+    private ConnectionState Listening => pairing is null ? ConnectionState.UsbDiagnostic :
+        wifi ? ConnectionState.WaitingWifi : ConnectionState.WaitingUsb;
 
     public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null, IPAddress? wifiAddress = null)
     {
@@ -29,6 +35,7 @@ internal sealed class ProbeServer : IAsyncDisposable
         listener = new TcpListener(wifiAddress ?? IPAddress.Loopback, wifi ? WifiPort : port);
         listener.ExclusiveAddressUse = true;
         listener.Start(backlog: 4);
+        state = Listening;
         loop = ListenAsync(output, shutdown.Token);
     }
 
@@ -108,14 +115,22 @@ internal sealed class ProbeServer : IAsyncDisposable
                         authenticated ? "Paired USB peer authenticated." : reply.LogMessage);
                     return;
                 }
-                if (!inSession) output.WriteLine(reply.LogMessage);
-                inSession = true;
+                if (!inSession)
+                {
+                    inSession = true;
+                    state = wifi ? ConnectionState.ConnectedWifi : ConnectionState.ConnectedUsb;
+                    output.WriteLine(reply.LogMessage);
+                }
                 deadline.CancelAfter(TimeSpan.FromSeconds(15));
             }
         }
         finally
         {
-            if (inSession) output.WriteLine("Paired session closed.");
+            if (inSession)
+            {
+                state = Listening;
+                output.WriteLine("Paired session closed.");
+            }
         }
     }
 
@@ -129,6 +144,7 @@ internal sealed class ProbeServer : IAsyncDisposable
         finally
         {
             listener.Stop();
+            state = ConnectionState.Off;
             shutdown.Dispose();
         }
     }

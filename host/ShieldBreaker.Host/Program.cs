@@ -17,8 +17,6 @@ else if (args is not ([] or ["--usb"] or ["--pair"] or ["--auth"] or ["--forget"
 }
 
 var runtime = new HostRuntime(TimeProvider.System);
-var dispatcher = new CommandDispatcher(new HostCommands(runtime));
-var session = new ConsoleSession(dispatcher, runtime);
 
 try
 {
@@ -54,6 +52,8 @@ try
             : pairing is null ? $"USB test ready on 127.0.0.1:{server.Port}."
             : $"Authenticated USB ready on 127.0.0.1:{server.Port}.");
     }
+    var commands = new HostCommands(runtime, () => server?.State ?? ConnectionState.Off);
+    var session = new ConsoleSession(new CommandDispatcher(commands), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
 }

@@ -19,6 +19,54 @@ import org.robolectric.annotation.Config
 @Config(sdk = [24, 35], qualifiers = "w600dp-h960dp-port-xhdpi")
 class MainActivityTest {
     @Test
+    fun oneShotResultsNeverBecomeLiveSessionState() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val header = activity.findViewById<TextView>(R.id.connection)
+            val result = activity.findViewById<TextView>(R.id.check_result)
+            val indicator = ConnectionIndicator(header, result)
+            for (label in listOf("Verified", "Wi-Fi verified", "No USB reply", "Device 1")) {
+                indicator.check(label, R.color.secondary)
+                assertEquals("Disconnected", header.text)
+                assertEquals(View.VISIBLE, result.visibility)
+                assertEquals(label, result.text)
+            }
+            indicator.session(ReconnectSession.State.CONNECTING, R.string.usb)
+            assertEquals("USB · Connecting…", header.text)
+            assertEquals(View.INVISIBLE, result.visibility)
+            assertEquals("", result.text)
+            indicator.check("Verified", R.color.lime)
+            controller.pause().stop()
+            assertEquals(View.INVISIBLE, result.visibility)
+            assertEquals("", result.text)
+            assertEquals("Disconnected", header.text)
+        }
+    }
+
+    @Test
+    fun sessionLabelsIncludeTransportDuringLossRecoveryAndRejection() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val header = activity.findViewById<TextView>(R.id.connection)
+            val indicator = ConnectionIndicator(header, activity.findViewById(R.id.check_result))
+            for ((transport, name) in listOf(R.string.usb to "USB", R.string.wifi to "Wi-Fi")) {
+                for ((state, label) in listOf(
+                    ReconnectSession.State.CONNECTING to "Connecting…",
+                    ReconnectSession.State.CONNECTED to "Connected",
+                    ReconnectSession.State.RETRYING to "Reconnecting…",
+                    ReconnectSession.State.CONNECTED to "Connected",
+                    ReconnectSession.State.REJECTED to "Check pairing"
+                )) {
+                    indicator.session(state, transport)
+                    assertEquals("$name · $label", header.text)
+                }
+                indicator.reset()
+                assertEquals("Disconnected", header.text)
+            }
+        }
+    }
+
+    @Test
     fun stoppingTheActivityEndsTheSessionAndIgnoresLateUpdates() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()

@@ -13,6 +13,7 @@ dotnet run --project host/ShieldBreaker.Host
 | Command | Effect |
 | --- | --- |
 | `host.status` | Confirm that the command loop responds. |
+| `host.connection` | Read the current listener and paired session state. |
 | `host.uptime` | Show the time since this Host runtime started. |
 | `host.exit` | Stop reading, print elapsed seconds and exit normally. |
 
@@ -23,6 +24,12 @@ Try a scripted session in PowerShell.
 ```powershell
 'host.status', 'host.uptime', 'host.exit' | dotnet run --project host/ShieldBreaker.Host
 ```
+
+## Read the connection state
+
+Type `host.connection` at any time. The default console reports **off**. The plaintext test listener reports **USB diagnostics only**. An authenticated listener reports **waiting on USB** or **waiting on Wi-Fi** until the Host writes its first authenticated heartbeat acknowledgement. It then reports **connected via USB** or **connected via Wi-Fi** until the session ends. A single verification leaves it waiting.
+
+This local command reads the listener's last observed state without sending traffic. A silent link failure may take up to the next session deadline to detect. The Host cannot tell whether a disconnected tablet plans to retry.
 
 ## Pairing modes
 
