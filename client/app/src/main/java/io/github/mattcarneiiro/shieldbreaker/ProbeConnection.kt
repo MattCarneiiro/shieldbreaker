@@ -2,6 +2,7 @@ package io.github.mattcarneiiro.shieldbreaker
 
 import java.io.Closeable
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.ByteBuffer
@@ -10,18 +11,27 @@ import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
-/** One short diagnostic exchange over an existing adb reverse mapping. */
-internal class UsbProbe(private val port: Int = 38471) : Closeable {
+/** One connection per attempt. Only the loopback path permits plaintext. */
+internal class ProbeConnection(private val port: Int = 38471) : Closeable {
     private val socket = Socket()
 
-    fun exchange(request: ProbeRequest, tls: SSLSocketFactory? = null): ProbeReply? {
+    fun exchange(request: ProbeRequest, tls: SSLSocketFactory? = null): ProbeReply? =
+        send(request, InetSocketAddress("127.0.0.1", port), tls)
+
+    fun verifyWifi(host: InetAddress, tls: SSLSocketFactory, bind: (Socket) -> Unit): ProbeReply? {
+        require(WifiTarget.parse(host.hostAddress.orEmpty()) != null)
+        bind(socket)
+        return send(ProbeRequest(), InetSocketAddress(host, 38472), tls)
+    }
+
+    private fun send(request: ProbeRequest, target: InetSocketAddress, tls: SSLSocketFactory?): ProbeReply? {
         val body = request.encode()
         val frame = ByteBuffer.allocate(4 + body.size).putInt(body.size).put(body).array()
         return try {
             socket.use { raw ->
-                raw.connect(InetSocketAddress("127.0.0.1", port), 1500)
+                raw.connect(target, if (target.address.isLoopbackAddress) 1500 else 3000)
                 val connection = if (tls == null) raw else {
-                    val secure = tls.createSocket(raw, "localhost", port, true) as SSLSocket
+                    val secure = tls.createSocket(raw, target.address.hostAddress, target.port, true) as SSLSocket
                     secure.enabledProtocols = arrayOf("TLSv1.2")
                     secure.soTimeout = 6000
                     secure.startHandshake()

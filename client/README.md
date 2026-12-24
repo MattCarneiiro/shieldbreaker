@@ -6,7 +6,13 @@ The touch test stays local. Use **Test USB** separately with the [Windows test l
 
 **Identify** sends an [installation ID](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/InstallationIdentity.kt) to the local Host. A label such as **Device 1** identifies this installation during the current Host run. The app creates a random ID on first use and stores it privately outside backups. An update preserves it. Clearing app data or uninstalling removes it. **ID unavailable** means the app could not safely load or save the ID. The ordinary USB test never sends it.
 
-Android requires the INTERNET permission for TCP. The [probe](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/UsbProbe.kt) connects only to 127.0.0.1 on port 38471. Each [request](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ProbeRequest.kt) has a fresh ID. Gson checks the [v1 response](../contracts/README.md) in strict streaming mode. Use only a trusted development setup. Any process that receives the installation ID can copy it. Neither test authenticates a peer or sends pad commands.
+Android requires INTERNET for TCP. The [probe](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ProbeConnection.kt) uses 127.0.0.1 on port 38471 for USB. Each [request](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ProbeRequest.kt) has a fresh ID. Gson checks the [v1 response](../contracts/README.md) in strict streaming mode. Use only a trusted development setup. Any process that receives the installation ID can copy it. Neither diagnostic authenticates a peer or sends pad commands.
+
+## Wi-Fi
+
+After USB enrollment, start the [Wi-Fi listener](../scripts/README.md) on Windows. Tap **Wi-Fi**, enter its private IPv4 address and tap **Verify**. The app uses ACCESS_NETWORK_STATE to select the active Wi-Fi network and binds only this socket to it. VPN and non-Wi-Fi routes are refused. The address stays in memory while the screen is open.
+
+**Wi-Fi verified** confirms one authenticated exchange. **Wi-Fi unavailable** indicates that the app could not select a suitable network. **Wi-Fi not verified** includes missing keys, unreachable peers, certificate failures and invalid replies. The app never falls back to USB or plaintext.
 
 ## Pairing
 

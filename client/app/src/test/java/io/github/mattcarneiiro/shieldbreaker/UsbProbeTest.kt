@@ -21,7 +21,7 @@ class UsbProbeTest {
     private fun exchange(reply: (String) -> ByteArray): Boolean {
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
             server.soTimeout = 4000
-            val probe = UsbProbe(server.localPort)
+            val probe = ProbeConnection(server.localPort)
             val task = FutureTask { probe.exchange(ProbeRequest()) != null }
             Thread(task).start()
             server.accept().use { peer ->

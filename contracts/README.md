@@ -24,6 +24,10 @@ Read one request and one reply per connection. Close without a reply on invalid 
 
 Use [USB enrollment](../scripts/README.md) to pin one certificate at each endpoint over a trusted ADB connection. Enrollment uses no application protocol frames. The authenticated listener requires mutual TLS 1.2 before accepting a framed v1 request. **Verify** sends a fresh hello over that connection and checks its acknowledgement. A failed TLS handshake ends the attempt. Neither a device number nor an earlier successful diagnostic authorizes a connection.
 
+## Authenticated Wi-Fi
+
+The [Wi-Fi listener](../scripts/README.md) reuses both enrolled certificate pins, TLS 1.2, the length prefix and the v1 hello exchange on TCP 38472. Only `hello` and its matching `hello_ack` are supported on this path. Enrollment and installation ID messages stay off the Wi-Fi path.
+
 ## Offline check
 
 From this directory in PowerShell 7.5 or later, run the following checks. All four examples should return true. Changing version to 2 should return false.

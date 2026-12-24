@@ -1,12 +1,18 @@
+using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json;
 using ShieldBreaker.Host;
 using ShieldBreaker.Host.Commands;
 
-if (args is not ([] or ["--usb"] or ["--pair"] or ["--auth"] or ["--forget"]))
+IPAddress? wifi = null;
+if (args is ["--wifi", var localAddress] && ProbeServer.IsPrivateAddress(localAddress))
 {
-    Console.Error.WriteLine("Usage: ShieldBreaker.Host [--usb | --pair | --auth | --forget]");
+    wifi = IPAddress.Parse(localAddress);
+}
+else if (args is not ([] or ["--usb"] or ["--pair"] or ["--auth"] or ["--forget"]))
+{
+    Console.Error.WriteLine("Usage: ShieldBreaker.Host [--usb | --pair | --auth | --forget | --wifi <private PC IPv4>]");
     return 2;
 }
 
@@ -17,9 +23,9 @@ var session = new ConsoleSession(dispatcher, runtime);
 try
 {
     Pairing? identity = null;
-    using var pairingLock = args is ["--pair"] or ["--auth"] or ["--forget"]
-        ? AcquirePairingLock() : null;
-    if (args is ["--pair"] or ["--auth"] or ["--forget"])
+    bool needsStore = wifi is not null || args is ["--pair"] or ["--auth"] or ["--forget"];
+    using var pairingLock = needsStore ? AcquirePairingLock() : null;
+    if (needsStore)
     {
         if (!OperatingSystem.IsWindows()) return 2;
         var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -40,18 +46,20 @@ try
         identity = store.Load();
     }
     using var pairing = identity;
-    await using var usb = args.Length == 1 ? new UsbProbeServer(Console.Out, pairing: pairing) : null;
-    if (usb is not null)
+    await using var server = args.Length == 0 ? null :
+        new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi);
+    if (server is not null)
     {
-        Console.WriteLine(pairing is null ? $"USB test ready on 127.0.0.1:{usb.Port}."
-            : $"Authenticated USB ready on 127.0.0.1:{usb.Port}.");
+        Console.WriteLine(wifi is not null ? $"Authenticated Wi-Fi ready on {wifi}:{server.Port}."
+            : pairing is null ? $"USB test ready on 127.0.0.1:{server.Port}."
+            : $"Authenticated USB ready on 127.0.0.1:{server.Port}.");
     }
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
 }
 catch (SocketException ex)
 {
-    Console.Error.WriteLine($"USB test unavailable: {ex.SocketErrorCode}.");
+    Console.Error.WriteLine($"Connection test unavailable: {ex.SocketErrorCode}.");
     return 1;
 }
 catch (IOException)

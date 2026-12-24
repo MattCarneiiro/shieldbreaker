@@ -43,7 +43,7 @@ class TabletLayoutTest {
             val contentHeight = root.getChildAt(0).height
             assertTrue("Content height $contentHeight exceeds $height", contentHeight <= height)
             val minSize = 48 * activity.resources.displayMetrics.density
-            for (id in listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify)) {
+            for (id in listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)) {
                 val button = root.findViewById<View>(id)
                 assertTrue(button.width >= minSize && button.height >= minSize)
             }
