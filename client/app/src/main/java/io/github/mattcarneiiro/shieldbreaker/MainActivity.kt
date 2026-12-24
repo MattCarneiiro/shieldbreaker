@@ -113,12 +113,17 @@ class MainActivity : Activity() {
                 } catch (error: java.io.IOException) {
                     throw java.security.KeyStoreException("Pairing unavailable", error)
                 }
-                probe.maintain(address, factory, { wifiNetwork().bindSocket(it) }, ready)
+                probe.maintain(address, factory, { wifiNetwork().bindSocket(it) }, ready) { snapshot ->
+                    runOnUiThread {
+                        if (session === owner) indicator.snapshot(snapshot)
+                    }
+                }
             },
             notify = { state ->
                 runOnUiThread {
                     if (session !== owner) return@runOnUiThread
-                    if (state == ReconnectSession.State.REJECTED) releaseSession()
+                    if (state == ReconnectSession.State.REJECTED || state == ReconnectSession.State.INVALID_REPLY)
+                        releaseSession()
                     indicator.session(state, transport)
                 }
             }

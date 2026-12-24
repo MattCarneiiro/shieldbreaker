@@ -16,7 +16,9 @@ Single checks and pairing steps display their results under the buttons. **Verif
 
 ## Stay connected
 
-After USB enrollment, start the matching [authenticated listener](../scripts/README.md). Tap **Connect**, choose **USB** or **Wi-Fi**, enter the PC's private IPv4 address for Wi-Fi and tap **Connect**. **Connected** means the paired Host acknowledged the first heartbeat.
+After USB enrollment, start the matching [authenticated listener](../scripts/README.md). Tap **Connect**, choose **USB** or **Wi-Fi**, enter the PC's private IPv4 address for Wi-Fi and tap **Connect**. **Connected** means the app received a valid Host snapshot after the opening heartbeat.
+
+**Host uptime** shows the latest sample sent by the Windows Host. It refreshes about every five seconds. [HostStateSync](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/HostStateSync.kt) checks each reply against the active transport and the previous sample on that connection. The app clears the value when it detects a lost session. **Invalid reply** stops retries. Check that the Host and client builds match.
 
 The [session](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ReconnectSession.kt) checks the link every five seconds. **Reconnecting…** means it will retry the same destination after 1, 2, 4, 8, 16 and then 30 seconds between attempts. A valid acknowledgement resets the delay. **Check pairing** ends the session. Check both the pairing and the Host version before trying again. **Disconnect** or leaving the screen stops retries. Open **Connect** again after the Activity restarts.
 

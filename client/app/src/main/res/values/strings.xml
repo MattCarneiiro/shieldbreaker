@@ -2,6 +2,7 @@
     <string name="app_name">ShieldBreaker</string>
     <string name="disconnected">Disconnected</string>
     <string name="session_status">%1$s · %2$s</string>
+    <string name="host_uptime">Host uptime · %1$dd %2$dh %3$dm %4$ds</string>
     <string name="test_usb">Test USB</string>
     <string name="identify">Identify</string>
     <string name="pair">Pair USB</string>
@@ -17,6 +18,7 @@
     <string name="connected">Connected</string>
     <string name="retrying">Reconnecting…</string>
     <string name="rejected">Check pairing</string>
+    <string name="invalid_reply">Invalid reply</string>
     <string name="wifi_hint">PC address</string>
     <string name="wifi_invalid">Use a private IPv4 address, such as 192.168.1.10.</string>
     <string name="wifi_checking">Checking Wi-Fi…</string>

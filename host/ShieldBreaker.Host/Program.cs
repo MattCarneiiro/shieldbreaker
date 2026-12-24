@@ -45,7 +45,7 @@ try
     }
     using var pairing = identity;
     await using var server = args.Length == 0 ? null :
-        new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi);
+        new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime);
     if (server is not null)
     {
         Console.WriteLine(wifi is not null ? $"Authenticated Wi-Fi ready on {wifi}:{server.Port}."

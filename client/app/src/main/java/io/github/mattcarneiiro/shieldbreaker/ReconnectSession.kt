@@ -17,7 +17,7 @@ internal class ReconnectSession(
     private val notify: (State) -> Unit,
     private val pause: (Long) -> Unit = { Thread.sleep(it) }
 ) : Closeable {
-    enum class State { CONNECTING, CONNECTED, RETRYING, REJECTED }
+    enum class State { CONNECTING, CONNECTED, RETRYING, REJECTED, INVALID_REPLY }
     private val worker = Thread(::run, "Paired connection")
     @Volatile private var stopped = false
     @Volatile private var active: ProbeConnection? = null
@@ -54,6 +54,8 @@ internal class ReconnectSession(
             }
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
+        } catch (_: ProtocolException) {
+            if (!stopped) notify(State.INVALID_REPLY)
         } catch (_: Exception) {
             if (!stopped) notify(State.REJECTED)
         }

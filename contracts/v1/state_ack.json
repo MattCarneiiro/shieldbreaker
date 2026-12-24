@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "type": "state_ack",
+  "requestId": "38c89ce2-377d-42b7-9366-a343c359c061",
+  "transport": "usb",
+  "uptimeSeconds": 42
+}

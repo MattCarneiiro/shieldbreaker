@@ -16,6 +16,7 @@ internal sealed class ProbeServer : IAsyncDisposable
     private readonly bool wifi;
     private readonly TcpListener listener;
     private readonly ProbeProtocol protocol = new();
+    private readonly HostRuntime runtime;
     private readonly Pairing? pairing;
     private readonly CancellationTokenSource shutdown = new();
     private readonly Task loop;
@@ -26,8 +27,10 @@ internal sealed class ProbeServer : IAsyncDisposable
     private ConnectionState Listening => pairing is null ? ConnectionState.UsbDiagnostic :
         wifi ? ConnectionState.WaitingWifi : ConnectionState.WaitingUsb;
 
-    public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null, IPAddress? wifiAddress = null)
+    public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null,
+        IPAddress? wifiAddress = null, HostRuntime? runtime = null)
     {
+        this.runtime = runtime ?? new HostRuntime(TimeProvider.System);
         wifi = wifiAddress is not null;
         if (wifi && (pairing is null || !IsPrivateAddress(wifiAddress!.ToString())))
             throw new ArgumentException("Wi-Fi requires pairing and a private IPv4 address.");
@@ -103,7 +106,10 @@ internal sealed class ProbeServer : IAsyncDisposable
                 if (length is < 1 or > ProbeProtocol.MaxBytes) return;
                 var body = new byte[length];
                 await stream.ReadExactlyAsync(body, deadline.Token);
-                var reply = protocol.Respond(body, !wifi, authenticated, inSession);
+                HostSnapshot? snapshot = inSession
+                    ? new HostSnapshot(wifi, runtime.Uptime.Ticks / TimeSpan.TicksPerSecond)
+                    : null;
+                var reply = protocol.Respond(body, !wifi, authenticated, snapshot);
                 if (reply is null) return;
 
                 BinaryPrimitives.WriteInt32BigEndian(header, reply.Body.Length);

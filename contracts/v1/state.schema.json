@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 paired Host state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["state", "state_ack"] },
+    "requestId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "transport": { "enum": ["usb", "wifi"] },
+    "uptimeSeconds": { "type": "integer", "minimum": 0, "maximum": 922337203685 }
+  },
+  "if": { "properties": { "type": { "const": "state_ack" } } },
+  "then": { "required": ["transport", "uptimeSeconds"] },
+  "else": { "maxProperties": 3 }
+}
