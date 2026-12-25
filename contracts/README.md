@@ -53,9 +53,15 @@ Client 0.12.0 sends [execute](v1/execute.json) only after the first successful s
 
 The sequential listener retains IDs across reconnects, including denied requests. Restarting the Host clears the ID set, grants and counter. A reply can be lost after execution. The client never retries an action or transfers pending work to another socket. Check the PC before making another request if the outcome is unknown.
 
+## Version 1 · Execution feedback
+
+Client 0.13.0 opts in by adding `"feedback": "counter"` to [execute](v1/execute_feedback.json). Upgrade the Host first. An older Host rejects the extra field before execution. A 0.12.0 client still receives the original five-field acknowledgement from the updated Host.
+
+For an opted-in action, a successful [execute_ack](v1/execute_feedback_ack.json) must include `counterValue`. The Host captures it while applying the action. The client requires an unsigned decimal integer token in the signed 64-bit range. Increment yields a positive value and reset yields zero. All other statuses omit the value. The action ID and request ID must still match. A malformed reply leaves the outcome unknown. Never retry automatically or display arbitrary console output.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All ten examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All twelve examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -68,6 +74,8 @@ Test-Json -Path v1/state.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/state_ack.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_feedback_ack.json -SchemaFile v1/execute.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

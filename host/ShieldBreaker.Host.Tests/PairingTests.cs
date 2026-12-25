@@ -229,7 +229,7 @@ public class PairingTests
         var id = Guid.NewGuid();
         Assert.True(await Verify(server.Port, peer, pairing.HostPin, 2, execute: id, status: "executed"));
         Assert.True(await Verify(server.Port, peer, pairing.HostPin, 2, execute: id, status: "duplicate"));
-        Assert.Equal("Counter: 2", actions.TryRun("counter.increment"));
+        Assert.Equal(2L, actions.TryRun("counter.increment")?.CounterValue);
     }
 
     private static async Task WaitForState(ProbeServer server, ConnectionState expected)

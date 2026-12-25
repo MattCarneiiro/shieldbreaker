@@ -10,13 +10,16 @@ class RemoteActionsTest {
     private val id = UUID.fromString("abbbf18d-c313-4c48-95d2-0964ba9a8392")
     private val request = ProbeRequest(id, action = RemoteAction.INCREMENT)
     private fun fixture(name: String) = requireNotNull(javaClass.getResource("/$name.json")).readText()
-    private val ack = fixture("execute_ack")
+    private val ack = fixture("execute_feedback_ack")
 
     @Test
     fun sharedExamplesMatchOnlyOneRequestAndAction() {
-        assertEquals(fixture("execute").filterNot(Char::isWhitespace), request.encode().decodeToString())
-        for (status in ActionStatus.entries) {
-            assertEquals(status, request.decode(ack.replace("executed", status.wireName).toByteArray())?.status)
+        assertEquals(fixture("execute_feedback").filterNot(Char::isWhitespace), request.encode().decodeToString())
+        assertEquals(ActionFeedback(ActionStatus.EXECUTED, 2), request.decode(ack.toByteArray())?.feedback)
+        for (status in ActionStatus.entries.filter { it != ActionStatus.EXECUTED }) {
+            val denied = fixture("execute_ack").replace("executed", status.wireName)
+            assertEquals(ActionFeedback(status), request.decode(denied.toByteArray())?.feedback)
+            assertNull(request.decode(ack.replace("executed", status.wireName).toByteArray()))
         }
         assertNull(ProbeRequest(action = RemoteAction.INCREMENT).decode(ack.toByteArray()))
         assertNull(ProbeRequest(id, action = RemoteAction.RESET).decode(ack.toByteArray()))
@@ -24,6 +27,20 @@ class RemoteActionsTest {
         assertThrows(IllegalArgumentException::class.java) {
             ProbeRequest(heartbeat = true, action = RemoteAction.RESET)
         }
+    }
+
+    @Test
+    fun valueMustMatchTheActionAndUseUnsignedIntegerSpelling() {
+        val reset = ProbeRequest(id, action = RemoteAction.RESET)
+        val clear = ack.replace("counter.increment", "counter.reset")
+        assertNull(reset.decode(clear.toByteArray()))
+        assertEquals(0L, reset.decode(clear.replace(": 2", ": 0").toByteArray())?.feedback?.counterValue)
+        assertNull(request.decode(fixture("execute_ack").toByteArray()))
+        assertEquals(Long.MAX_VALUE, request.decode(ack.replace(": 2", ": ${Long.MAX_VALUE}").toByteArray())?.feedback?.counterValue)
+        for (value in listOf("0", "-1", "1.0", "1e2", "9223372036854775808", "\"1\"", "null", "false")) {
+            assertNull(request.decode(ack.replace(": 2", ": $value").toByteArray()))
+        }
+        assertNull(request.decode(ack.replace("{", "{\"counterValue\":2,").toByteArray()))
     }
 
     @Test

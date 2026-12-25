@@ -36,7 +36,7 @@ public class RemoteActionTests
         Send(protocol, request, "duplicate");
         var id = JsonNode.Parse(request)!["requestId"]!.GetValue<Guid>();
         Send(protocol, Request(id, "counter.reset"), "duplicate");
-        Assert.Equal("Counter: 2", registry.TryRun("counter.increment"));
+        Assert.Equal(2L, registry.TryRun("counter.increment")?.CounterValue);
     }
 
     [Theory]
@@ -74,7 +74,59 @@ public class RemoteActionTests
         })
             Assert.Null(protocol.Respond(System.Text.Encoding.UTF8.GetBytes(invalid), authenticated: true,
                 session: new HostSnapshot(false, 3)));
-        Assert.Equal("Counter: 1", registry.TryRun("counter.increment"));
+        Assert.Equal(1L, registry.TryRun("counter.increment")?.CounterValue);
+    }
+
+    [Fact]
+    public void FeedbackIsTheResultOfThisRequestEvenIfTheConsoleRunsNext()
+    {
+        var protocol = new ProbeProtocol(registry);
+        registry.SetAllowed("counter.increment", true);
+        registry.SetAllowed("counter.reset", true);
+        registry.TryRun("counter.increment");
+        var request = Fixture("execute_feedback");
+        var reply = Send(protocol, request, "executed");
+        registry.TryRun("counter.increment");
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(Fixture("execute_feedback_ack")), JsonNode.Parse(reply.Body)));
+        var duplicate = Send(protocol, request, "duplicate");
+        Assert.Null(JsonNode.Parse(duplicate.Body)!["counterValue"]);
+        var reset = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            version = 1, type = "execute", requestId = Guid.NewGuid(), actionId = "counter.reset", feedback = "counter"
+        });
+        var cleared = Send(protocol, reset, "executed", wifi: true);
+        Assert.Equal(0L, JsonNode.Parse(cleared.Body)!["counterValue"]!.GetValue<long>());
+    }
+
+    [Fact]
+    public void FeedbackCannotDiscloseOutputOrBypassTheGrant()
+    {
+        var request = Fixture("execute_feedback");
+        var protocol = new ProbeProtocol(registry);
+        var denied = Send(protocol, request, "denied");
+        Assert.Null(JsonNode.Parse(denied.Body)!["counterValue"]);
+        var custom = new ActionRegistry(new ActionDefinition("counter.increment", "Test.",
+            () => new ActionOutcome("console-only", 42)));
+        custom.SetAllowed("counter.increment", true);
+        var reply = Send(new ProbeProtocol(custom), request, "executed");
+        Assert.DoesNotContain("console-only", System.Text.Encoding.UTF8.GetString(reply.Body));
+        Assert.Equal(42L, JsonNode.Parse(reply.Body)!["counterValue"]!.GetValue<long>());
+    }
+
+    [Theory]
+    [InlineData("\"output\"")]
+    [InlineData("true")]
+    [InlineData("null")]
+    [InlineData("\"counter\",\"counterValue\":1")]
+    public void InvalidFeedbackIsRejectedBeforeExecution(string value)
+    {
+        var protocol = new ProbeProtocol(registry);
+        registry.SetAllowed("counter.increment", true);
+        var input = System.Text.Encoding.UTF8.GetString(Fixture("execute_feedback")).Replace("\"counter\"", value);
+        Assert.Null(protocol.Respond(System.Text.Encoding.UTF8.GetBytes(input), authenticated: true,
+            session: new HostSnapshot(false, 1)));
+        var reply = Send(protocol, Fixture("execute_feedback"), "executed");
+        Assert.Equal(1L, JsonNode.Parse(reply.Body)!["counterValue"]!.GetValue<long>());
     }
 
     [Fact]
@@ -87,7 +139,8 @@ public class RemoteActionTests
             Send(protocol, Request(Guid.NewGuid()), "denied");
         registry.SetAllowed("counter.increment", true);
         Send(protocol, first, "duplicate");
-        Send(protocol, Request(Guid.NewGuid()), "limit");
-        Assert.Equal("Counter: 1", registry.TryRun("counter.increment"));
+        var limit = Send(protocol, Fixture("execute_feedback"), "limit");
+        Assert.Null(JsonNode.Parse(limit.Body)!["counterValue"]);
+        Assert.Equal(1L, registry.TryRun("counter.increment")?.CounterValue);
     }
 }

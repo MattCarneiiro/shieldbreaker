@@ -13,6 +13,12 @@ internal enum class ActionStatus(val wireName: String) {
     EXECUTED("executed"), DENIED("denied"), DUPLICATE("duplicate"), LIMIT("limit")
 }
 
+internal data class ActionFeedback(val status: ActionStatus, val counterValue: Long? = null) {
+    init {
+        require((status == ActionStatus.EXECUTED) == (counterValue != null))
+    }
+}
+
 /** One socket owns this queue. A new connection never inherits work from the old one. */
 internal class RemoteActions : Closeable {
     private val queue = ArrayBlockingQueue<RemoteAction>(1)
@@ -28,12 +34,12 @@ internal class RemoteActions : Closeable {
     }
 
     // Only the connection worker touches the stream, including during state refreshes.
-    fun processNext(waitNanos: Long, exchange: (ProbeRequest) -> ProbeReply?): ActionStatus? {
+    fun processNext(waitNanos: Long, exchange: (ProbeRequest) -> ProbeReply?): ActionFeedback? {
         val action = queue.poll(waitNanos, TimeUnit.NANOSECONDS) ?: return null
-        val status = exchange(ProbeRequest(action = action))?.status
+        val feedback = exchange(ProbeRequest(action = action))?.feedback
             ?: throw ProtocolException("Invalid action acknowledgement")
         synchronized(this) { busy = false }
-        return status
+        return feedback
     }
 
     @Synchronized

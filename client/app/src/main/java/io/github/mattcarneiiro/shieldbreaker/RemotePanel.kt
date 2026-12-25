@@ -1,12 +1,18 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.Activity
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
 
 /** Main-thread controls for the current socket only. Local pads remain independent. */
-internal class RemotePanel(activity: Activity) {
+internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null) {
     private val diagnostics = activity.findViewById<View>(R.id.diagnostics)
     private val pairing = activity.findViewById<View>(R.id.pairing_controls)
     private val controls = activity.findViewById<View>(R.id.remote_controls)
@@ -17,16 +23,17 @@ internal class RemotePanel(activity: Activity) {
     )
     private var current: RemoteActions? = null
     private var pending: RemoteAction? = null
-    private var uncertain = false
+    private var uncertain = unresolved
+    val unresolvedAction: RemoteAction? get() = pending ?: uncertain
 
     init {
         buttons.forEach { (action, button) ->
             button.setOnClickListener {
                 if (pending == null && current?.submit(action) == true) {
                     pending = action
-                    uncertain = false
+                    uncertain = null
                     enable(false)
-                    result.setText(R.string.pc_pending)
+                    show(text(R.string.pc_pending), label(action), R.drawable.action_wait)
                 }
             }
         }
@@ -39,33 +46,54 @@ internal class RemotePanel(activity: Activity) {
         pairing.visibility = View.GONE
         controls.visibility = View.VISIBLE
         result.visibility = View.VISIBLE
-        if (!uncertain) result.setText(R.string.pc_ready)
+        if (uncertain == null) show(text(R.string.pc_ready), text(R.string.pc_hint))
         enable(true)
     }
 
-    fun complete(status: ActionStatus) {
-        val label = buttons[pending]?.text ?: return
-        val message = when (status) {
-            ActionStatus.EXECUTED -> R.string.pc_executed
-            ActionStatus.DENIED -> R.string.pc_denied
-            ActionStatus.DUPLICATE -> R.string.pc_duplicate
-            ActionStatus.LIMIT -> R.string.pc_limit
+    fun complete(feedback: ActionFeedback) {
+        val action = pending ?: return
+        when (feedback.status) {
+            ActionStatus.EXECUTED -> {
+                val detail = if (action == RemoteAction.RESET) R.string.pc_cleared else R.string.pc_incremented
+                show(text(R.string.pc_value, requireNotNull(feedback.counterValue)), text(detail),
+                    R.drawable.action_done, R.color.lime)
+            }
+            ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)), text(R.string.pc_grant, action.id))
+            ActionStatus.DUPLICATE -> warn(text(R.string.pc_duplicate, label(action)), text(R.string.pc_check))
+            ActionStatus.LIMIT -> warn(text(R.string.pc_limit), text(R.string.pc_restart))
         }
-        result.text = result.context.getString(message, label)
         pending = null
         enable(true)
     }
 
     fun detach() {
         current = null
-        if (pending != null) uncertain = true
+        uncertain = unresolvedAction
         pending = null
         enable(false)
         controls.visibility = View.GONE
         diagnostics.visibility = View.VISIBLE
         pairing.visibility = View.VISIBLE
-        result.visibility = if (uncertain) View.VISIBLE else View.GONE
-        if (uncertain) result.setText(R.string.pc_unknown)
+        result.visibility = if (uncertain != null) View.VISIBLE else View.GONE
+        uncertain?.let { warn(text(R.string.pc_unknown, label(it)), text(R.string.pc_check)) }
+    }
+
+    private fun text(id: Int, vararg args: Any) = result.context.getString(id, *args)
+
+    private fun label(action: RemoteAction) =
+        text(if (action == RemoteAction.RESET) R.string.pc_reset else R.string.pc_add)
+
+    private fun warn(title: String, detail: String) =
+        show(title, detail, R.drawable.action_attention, R.color.amber)
+
+    private fun show(title: String, detail: String, icon: Int = 0, color: Int = R.color.primary) {
+        result.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+        result.text = SpannableString("$title\n$detail").apply {
+            val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            setSpan(StyleSpan(Typeface.BOLD), 0, title.length, flags)
+            setSpan(RelativeSizeSpan(1.25f), 0, title.length, flags)
+            setSpan(ForegroundColorSpan(result.context.getColor(color)), 0, title.length, flags)
+        }
     }
 
     private fun enable(enabled: Boolean) {

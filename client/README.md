@@ -6,14 +6,26 @@ Hold and release a pad to count once. Drag well outside its bounds before releas
 
 ## Control the PC counter
 
-Use client 0.12.0 and the matching [Host](../host/README.md#try-action-permissions). After pairing, start the authenticated Host and [stay connected](#stay-connected). The diagnostic buttons give way to two controls. The four shapes still count local taps.
+Update the [Host](../host/README.md#try-action-permissions) before using client 0.13.0. After pairing, start the authenticated Host and [stay connected](#stay-connected). The diagnostic buttons give way to two controls. The four shapes still count local taps.
 
 1. Tap **PC counter +1**. The PC blocks the request until you type `action.allow counter.increment` in its console.
-2. Tap again. Look for **Done** on the tablet and `Counter: 1` on a fresh Host.
+2. Tap again. On a fresh Host, look for **PC counter · 1** on the tablet and `Counter: 1` on the PC.
 3. **Reset PC counter** requires `action.allow counter.reset`. The **Reset** next to the local progress bar only clears pad counts.
 4. Type `action.revoke counter.increment` to block further increments immediately. Use **Disconnect** to return to diagnostics.
 
-Both controls pause while waiting for a reply. If the connection drops during a request, check the Host console before tapping again. Reconnection never resends an action. Leaving or rotating the screen ends the session.
+## Read the result
+
+Both controls pause while waiting for a reply. The result below the buttons describes the last tap. Changes made later at the PC only appear after another successful tablet action.
+
+| Message | What to do |
+| --- | --- |
+| PC counter | Read the value after the action. A successful reset shows zero. |
+| Blocked | Run the displayed grant command in the Host console if you want to allow that action. |
+| Result unknown | Check the Host console before tapping again. The PC may have already run the action. |
+| Duplicate | The Host skipped a repeated request. Check the original outcome on the PC. |
+| Action limit reached | Restart the Host and grant the actions you need again. |
+
+Reconnection never resends an action. Leaving or rotating the screen ends the session. If Android restores a pending action after rotation, the tablet shows the uncertainty warning without sending another request.
 
 ## Fullscreen
 

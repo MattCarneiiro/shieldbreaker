@@ -14,9 +14,21 @@
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
     "actionId": { "enum": ["counter.increment", "counter.reset"] },
-    "status": { "enum": ["executed", "denied", "duplicate", "limit"] }
+    "status": { "enum": ["executed", "denied", "duplicate", "limit"] },
+    "feedback": { "const": "counter" },
+    "counterValue": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 }
   },
   "if": { "properties": { "type": { "const": "execute_ack" } } },
-  "then": { "required": ["status"] },
-  "else": { "maxProperties": 4 }
+  "then": {
+    "required": ["status"],
+    "properties": { "feedback": false },
+    "if": { "required": ["counterValue"] },
+    "then": {
+      "properties": { "status": { "const": "executed" } },
+      "if": { "properties": { "actionId": { "const": "counter.reset" } } },
+      "then": { "properties": { "counterValue": { "const": 0 } } },
+      "else": { "properties": { "counterValue": { "minimum": 1 } } }
+    }
+  },
+  "else": { "properties": { "status": false, "counterValue": false } }
 }

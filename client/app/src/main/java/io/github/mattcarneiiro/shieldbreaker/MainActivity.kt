@@ -37,7 +37,8 @@ class MainActivity : Activity() {
 
         indicator = ConnectionIndicator(findViewById(R.id.connection), findViewById(R.id.check_result))
         indicator.reset()
-        remote = RemotePanel(this)
+        val unresolved = savedInstanceState?.getString(STATE_UNRESOLVED)
+        remote = RemotePanel(this, RemoteAction.entries.firstOrNull { it.id == unresolved })
         connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)
             .map { findViewById(it) }
         connect = findViewById(R.id.wifi)
@@ -121,7 +122,7 @@ class MainActivity : Activity() {
                 }
                 probe.maintain(address, factory, { wifiNetwork().bindSocket(it) }, ready,
                     onActions = { actions -> runOnUiThread { if (session === owner) remote.attach(actions) } },
-                    onResult = { status -> runOnUiThread { if (session === owner) remote.complete(status) } }
+                    onResult = { feedback -> runOnUiThread { if (session === owner) remote.complete(feedback) } }
                 ) { snapshot ->
                     runOnUiThread {
                         if (session === owner) indicator.snapshot(snapshot)
@@ -282,10 +283,12 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         counts.forEach { (pad, count) -> outState.putInt(pad.actionId, count) }
         outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
+        outState.putString(STATE_UNRESOLVED, remote.unresolvedAction?.id)
         super.onSaveInstanceState(outState)
     }
 
     private companion object {
         const val STATE_FULLSCREEN = "fullscreen"
+        const val STATE_UNRESOLVED = "unresolved_action"
     }
 }

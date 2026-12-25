@@ -8,7 +8,7 @@ The tablet opens in [fullscreen](client/README.md#fullscreen). Tap the icon in t
 
 After [pairing over USB](scripts/README.md), tap **Connect** on the [tablet](client/README.md) and select USB or Wi-Fi. The tablet shows how long the [Windows Host](host/README.md) has been running. If the Host restarts, the tablet reconnects while the app stays open and displays the new uptime.
 
-Try your first [remote action](client/README.md#control-the-pc-counter). Type `action.allow counter.increment` in the authenticated Host console, then tap **PC counter +1** on the tablet. The Host prints the new value. Reset has its own permission. Both permissions expire when the Host exits.
+Try your first [remote action](client/README.md#control-the-pc-counter). Type `action.allow counter.increment` in the authenticated Host console, then tap **PC counter +1** on the tablet. The tablet shows the value returned by the PC. If the action is blocked, it shows which permission to grant. Reset has its own permission. Both permissions expire when the Host exits.
 
 ## Planned features
 

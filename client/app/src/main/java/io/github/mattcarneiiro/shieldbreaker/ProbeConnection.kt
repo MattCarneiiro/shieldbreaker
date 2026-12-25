@@ -34,7 +34,7 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
 
     fun maintain(host: InetAddress?, tls: SSLSocketFactory, bindWifi: (Socket) -> Unit,
                  ready: () -> Unit, onActions: (RemoteActions) -> Unit,
-                 onResult: (ActionStatus) -> Unit, onSnapshot: (HostSnapshot) -> Unit) {
+                 onResult: (ActionFeedback) -> Unit, onSnapshot: (HostSnapshot) -> Unit) {
         val target = if (host == null) {
             InetSocketAddress("127.0.0.1", port)
         } else {
@@ -56,8 +56,8 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                     while (!socket.isClosed) {
                         val wait = nextRefresh - System.nanoTime()
                         if (wait <= 0) break
-                        val status = actions.processNext(wait) { stream.roundTrip(it) } ?: break
-                        onResult(status)
+                        val feedback = actions.processNext(wait) { stream.roundTrip(it) } ?: break
+                        onResult(feedback)
                     }
                     if (!socket.isClosed) onSnapshot(sync.refresh { stream.roundTrip(it) })
                 }

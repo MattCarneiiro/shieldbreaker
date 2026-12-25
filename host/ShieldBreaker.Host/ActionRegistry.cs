@@ -2,7 +2,12 @@ using System.Text.RegularExpressions;
 
 namespace ShieldBreaker.Host;
 
-internal sealed record ActionDefinition(string Id, string Description, Func<string> Run);
+internal sealed record ActionOutcome(string Message, long? CounterValue = null)
+{
+    public static ActionOutcome Counter(long value) => new($"Counter: {value}", value);
+}
+
+internal sealed record ActionDefinition(string Id, string Description, Func<ActionOutcome> Run);
 internal sealed record ActionStatus(string Id, string Description, bool Allowed);
 
 // Only the Host supplies definitions and callbacks. Only the console changes grants.
@@ -51,7 +56,7 @@ internal sealed class ActionRegistry
         return true;
     }
 
-    public string? TryRun(string id)
+    public ActionOutcome? TryRun(string id)
     {
         // Order revocation and execution together. Only short in-memory callbacks run here.
         lock (gate)
@@ -62,11 +67,11 @@ internal sealed class ActionRegistry
     {
         long count = 0;
         return new ActionRegistry(
-            new ActionDefinition("counter.increment", "Add one to the Host test counter.", () => $"Counter: {++count}"),
+            new ActionDefinition("counter.increment", "Add one to the Host test counter.", () => ActionOutcome.Counter(++count)),
             new ActionDefinition("counter.reset", "Clear the Host test counter.", () =>
             {
                 count = 0;
-                return "Counter: 0";
+                return ActionOutcome.Counter(0);
             }));
     }
 }
