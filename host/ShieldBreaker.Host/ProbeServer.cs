@@ -8,14 +8,14 @@ namespace ShieldBreaker.Host;
 
 internal enum ConnectionState { Off, UsbDiagnostic, WaitingUsb, WaitingWifi, ConnectedUsb, ConnectedWifi }
 
-// A diagnostic endpoint. It has no reference to the console command dispatcher.
+// Only authenticated sessions have access to the counter registry, never the console.
 internal sealed class ProbeServer : IAsyncDisposable
 {
     internal const int DefaultPort = 38471;
     internal const int WifiPort = 38472;
     private readonly bool wifi;
     private readonly TcpListener listener;
-    private readonly ProbeProtocol protocol = new();
+    private readonly ProbeProtocol protocol;
     private readonly HostRuntime runtime;
     private readonly Pairing? pairing;
     private readonly CancellationTokenSource shutdown = new();
@@ -28,13 +28,14 @@ internal sealed class ProbeServer : IAsyncDisposable
         wifi ? ConnectionState.WaitingWifi : ConnectionState.WaitingUsb;
 
     public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null,
-        IPAddress? wifiAddress = null, HostRuntime? runtime = null)
+        IPAddress? wifiAddress = null, HostRuntime? runtime = null, ActionRegistry? actions = null)
     {
         this.runtime = runtime ?? new HostRuntime(TimeProvider.System);
         wifi = wifiAddress is not null;
         if (wifi && (pairing is null || !IsPrivateAddress(wifiAddress!.ToString())))
             throw new ArgumentException("Wi-Fi requires pairing and a private IPv4 address.");
         this.pairing = pairing;
+        protocol = new ProbeProtocol(pairing is null ? null : actions);
         listener = new TcpListener(wifiAddress ?? IPAddress.Loopback, wifi ? WifiPort : port);
         listener.ExclusiveAddressUse = true;
         listener.Start(backlog: 4);
@@ -111,6 +112,7 @@ internal sealed class ProbeServer : IAsyncDisposable
                     : null;
                 var reply = protocol.Respond(body, !wifi, authenticated, snapshot);
                 if (reply is null) return;
+                if (inSession && reply.LogMessage.Length > 0) output.WriteLine(reply.LogMessage);
 
                 BinaryPrimitives.WriteInt32BigEndian(header, reply.Body.Length);
                 await stream.WriteAsync(header, deadline.Token);

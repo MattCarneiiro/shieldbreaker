@@ -19,6 +19,42 @@ import org.robolectric.annotation.Config
 @Config(sdk = [24, 35], qualifiers = "w600dp-h960dp-port-xhdpi")
 class MainActivityTest {
     @Test
+    fun remoteControlsAreIndependentOfLocalPadsAndNeverReplayAnUncertainTap() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val panel = RemotePanel(activity)
+            val add = activity.findViewById<View>(R.id.increment_pc)
+            val reset = activity.findViewById<View>(R.id.reset_pc_counter)
+            val result = activity.findViewById<TextView>(R.id.action_result)
+            assertFalse(add.isEnabled)
+            val actions = RemoteActions()
+            panel.attach(actions)
+            activity.findViewById<View>(R.id.triangle).performClick()
+            assertTrue(add.performClick())
+            assertFalse(reset.isEnabled)
+            val status = actions.processNext(0) {
+                assertTrue(it.encode().decodeToString().contains("counter.increment"))
+                ProbeReply(status = ActionStatus.DENIED)
+            }
+            panel.complete(requireNotNull(status))
+            assertTrue(result.text.startsWith("Blocked"))
+            assertTrue(reset.performClick())
+            panel.complete(requireNotNull(actions.processNext(0) {
+                assertTrue(it.encode().decodeToString().contains("counter.reset"))
+                ProbeReply(status = ActionStatus.EXECUTED)
+            }))
+            assertTrue(result.text.startsWith("Done"))
+            assertEquals(1, activity.findViewById<ProgressBar>(R.id.progress).progress)
+            add.performClick()
+            actions.close()
+            panel.detach()
+            assertFalse(add.isEnabled)
+            panel.attach(RemoteActions())
+            assertTrue(result.text.startsWith("Result unknown"))
+        }
+    }
+
+    @Test
     fun uptimeBelongsOnlyToTheCurrentLiveSession() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()

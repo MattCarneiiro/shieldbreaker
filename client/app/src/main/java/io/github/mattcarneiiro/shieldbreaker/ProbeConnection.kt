@@ -33,7 +33,8 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
         }
 
     fun maintain(host: InetAddress?, tls: SSLSocketFactory, bindWifi: (Socket) -> Unit,
-                 ready: () -> Unit, onSnapshot: (HostSnapshot) -> Unit) {
+                 ready: () -> Unit, onActions: (RemoteActions) -> Unit,
+                 onResult: (ActionStatus) -> Unit, onSnapshot: (HostSnapshot) -> Unit) {
         val target = if (host == null) {
             InetSocketAddress("127.0.0.1", port)
         } else {
@@ -45,13 +46,21 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
             if (stream.roundTrip(ProbeRequest(heartbeat = true)) == null)
                 throw ProtocolException("Unexpected heartbeat response")
             val sync = HostStateSync(if (host == null) Transport.USB else Transport.WIFI)
-            var first = true
-            while (!socket.isClosed) {
-                val snapshot = sync.refresh { stream.roundTrip(it) }
-                if (first) ready()
-                first = false
-                onSnapshot(snapshot)
-                Thread.sleep(5000)
+            RemoteActions().use { actions ->
+                val first = sync.refresh { stream.roundTrip(it) }
+                ready()
+                onActions(actions)
+                onSnapshot(first)
+                while (!socket.isClosed) {
+                    val nextRefresh = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                    while (!socket.isClosed) {
+                        val wait = nextRefresh - System.nanoTime()
+                        if (wait <= 0) break
+                        val status = actions.processNext(wait) { stream.roundTrip(it) } ?: break
+                        onResult(status)
+                    }
+                    if (!socket.isClosed) onSnapshot(sync.refresh { stream.roundTrip(it) })
+                }
             }
         }
     }

@@ -4,12 +4,14 @@ namespace ShieldBreaker.Host;
 
 internal readonly record struct HostSnapshot(bool Wifi, long UptimeSeconds);
 
-internal sealed class ProbeProtocol
+internal sealed class ProbeProtocol(ActionRegistry? actions = null)
 {
     internal const int MaxBytes = 1024;
     private const int MaxDevices = 64;
     // Used only by the server's sequential accept loop. No persistent trust state.
     private readonly Dictionary<Guid, int> devices = new();
+    internal const int MaxActionRequests = 4096;
+    private readonly HashSet<Guid> requests = new();
     internal sealed record Reply(byte[] Body, string LogMessage, bool KeepOpen = false);
     private static readonly JsonDocumentOptions Options = new()
     {
@@ -40,11 +42,16 @@ internal sealed class ProbeProtocol
             {
                 return new Reply(
                     JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "heartbeat_ack", requestId }),
-                    "Paired session opened.", KeepOpen: true);
+                    session.HasValue ? string.Empty : "Paired session opened.", KeepOpen: true);
             }
             if (session is { } snapshot)
             {
-                if (!authenticated || fields != 3 || !type.ValueEquals("state")) return null;
+                if (!authenticated) return null;
+                if (fields == 4 && type.ValueEquals("execute") && actions is not null &&
+                    root.TryGetProperty("actionId", out var action) && action.ValueKind == JsonValueKind.String &&
+                    action.GetString() is string actionId && actionId is "counter.increment" or "counter.reset")
+                    return Execute(actions, requestId, actionId);
+                if (fields != 3 || !type.ValueEquals("state")) return null;
                 return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
                 {
                     version = 1,
@@ -87,6 +94,25 @@ internal sealed class ProbeProtocol
             // Decoding a JSON string can fail on invalid UTF-8 or unpaired surrogates.
             return null;
         }
+    }
+
+    private Reply Execute(ActionRegistry registry, Guid requestId, string actionId)
+    {
+        // One sequential listener owns this set across reconnects. Never evict an old ID.
+        string status;
+        string? result = null;
+        if (requests.Contains(requestId)) status = "duplicate";
+        else if (requests.Count >= MaxActionRequests) status = "limit";
+        else
+        {
+            requests.Add(requestId);
+            result = registry.TryRun(actionId);
+            status = result is null ? "denied" : "executed";
+        }
+        return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            version = 1, type = "execute_ack", requestId, actionId, status
+        }), $"Tablet {actionId}: {result ?? status}", KeepOpen: true);
     }
 
     private static bool TryReadId(JsonElement root, string key, out Guid id)

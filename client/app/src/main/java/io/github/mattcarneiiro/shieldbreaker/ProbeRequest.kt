@@ -8,28 +8,34 @@ import java.io.StringReader
 import java.nio.ByteBuffer
 import java.util.UUID
 
-internal data class ProbeReply(val deviceNumber: Int? = null, val snapshot: HostSnapshot? = null)
+internal data class ProbeReply(val deviceNumber: Int? = null, val snapshot: HostSnapshot? = null,
+                               val status: ActionStatus? = null)
 
 /** The ordinary hello request never carries an installation identifier. */
 internal class ProbeRequest(
     private val id: UUID = UUID.randomUUID(),
     private val installationId: UUID? = null,
     private val heartbeat: Boolean = false,
-    private val stateFor: Transport? = null
+    private val stateFor: Transport? = null,
+    private val action: RemoteAction? = null
 ) {
     init {
         require(!heartbeat || installationId == null)
         require(stateFor == null || (!heartbeat && installationId == null))
+        require(action == null || (!heartbeat && installationId == null && stateFor == null))
     }
 
     private val type = when {
+        action != null -> "execute"
         stateFor != null -> "state"
         heartbeat -> "heartbeat"
         installationId != null -> "identify"
         else -> "hello"
     }
 
-    fun encode(): ByteArray = if (installationId == null) {
+    fun encode(): ByteArray = if (action != null) {
+        """{"version":1,"type":"execute","requestId":"$id","actionId":"${action.id}"}""".toByteArray()
+    } else if (installationId == null) {
         """{"version":1,"type":"$type","requestId":"$id"}""".toByteArray()
     } else {
         """{"version":1,"type":"identify","requestId":"$id","installationId":"$installationId"}""".toByteArray()
@@ -40,6 +46,7 @@ internal class ProbeRequest(
         val expected = type + "_ack"
         var number: Int? = null
         var uptime: Long? = null
+        var status: ActionStatus? = null
         return try {
             val text = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
             if (text.startsWith('\uFEFF')) return null
@@ -55,6 +62,13 @@ internal class ProbeRequest(
                         "version" -> reader.peek() == JsonToken.NUMBER && reader.nextString() == "1"
                         "type" -> reader.peek() == JsonToken.STRING && reader.nextString() == expected
                         "requestId" -> reader.peek() == JsonToken.STRING && reader.nextString() == id.toString()
+                        "actionId" -> action != null && reader.peek() == JsonToken.STRING && reader.nextString() == action.id
+                        "status" -> {
+                            if (action == null || reader.peek() != JsonToken.STRING) return null
+                            val value = reader.nextString()
+                            status = ActionStatus.entries.firstOrNull { it.wireName == value } ?: return null
+                            true
+                        }
                         "transport" -> stateFor != null && reader.peek() == JsonToken.STRING &&
                             reader.nextString() == stateFor.wireName
                         "uptimeSeconds" -> {
@@ -76,12 +90,12 @@ internal class ProbeRequest(
                 }
                 reader.endObject()
                 val fieldCount = when {
-                    stateFor != null -> 5
+                    stateFor != null || action != null -> 5
                     installationId != null -> 4
                     else -> 3
                 }
                 if (seen.size != fieldCount || reader.peek() != JsonToken.END_DOCUMENT) return null
-                ProbeReply(number, stateFor?.let { HostSnapshot(it, uptime ?: return null) })
+                ProbeReply(number, stateFor?.let { HostSnapshot(it, uptime ?: return null) }, status)
             }
         } catch (_: IOException) {
             null // Invalid UTF-8, malformed JSON or incomplete input.

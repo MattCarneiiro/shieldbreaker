@@ -5,7 +5,7 @@ namespace ShieldBreaker.Host;
 internal sealed record ActionDefinition(string Id, string Description, Func<string> Run);
 internal sealed record ActionStatus(string Id, string Description, bool Allowed);
 
-// Owned by the local console. Only the Host supplies definitions and callbacks.
+// Only the Host supplies definitions and callbacks. Only the console changes grants.
 internal sealed class ActionRegistry
 {
     private readonly Dictionary<string, ActionDefinition> catalog = new(StringComparer.Ordinal);
@@ -31,19 +31,32 @@ internal sealed class ActionRegistry
         }
     }
 
-    public IEnumerable<ActionStatus> List() =>
-        catalog.Values.Select(entry => new ActionStatus(entry.Id, entry.Description, allowed.Contains(entry.Id)));
+    private readonly Lock gate = new();
+
+    public IEnumerable<ActionStatus> List()
+    {
+        lock (gate)
+            return catalog.Values.Select(entry =>
+                new ActionStatus(entry.Id, entry.Description, allowed.Contains(entry.Id))).ToArray();
+    }
 
     public bool SetAllowed(string id, bool enabled)
     {
         if (!catalog.ContainsKey(id)) return false;
-        if (enabled) allowed.Add(id);
-        else allowed.Remove(id);
+        lock (gate)
+        {
+            if (enabled) allowed.Add(id);
+            else allowed.Remove(id);
+        }
         return true;
     }
 
-    public string? TryRun(string id) =>
-        allowed.Contains(id) && catalog.TryGetValue(id, out var entry) ? entry.Run() : null;
+    public string? TryRun(string id)
+    {
+        // Order revocation and execution together. Only short in-memory callbacks run here.
+        lock (gate)
+            return allowed.Contains(id) && catalog.TryGetValue(id, out var entry) ? entry.Run() : null;
+    }
 
     public static ActionRegistry CreateDemo()
     {

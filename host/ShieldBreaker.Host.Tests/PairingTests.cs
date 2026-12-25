@@ -218,6 +218,20 @@ public class PairingTests
         }
     }
 
+    [Fact]
+    public async Task ARepeatedRequestOnANewTlsConnectionCannotRunAgain()
+    {
+        using var peer = NewCertificate();
+        using var pairing = new Pairing(NewCertificate(), peer.GetCertHashString(HashAlgorithmName.SHA256));
+        var actions = ActionRegistry.CreateDemo();
+        actions.SetAllowed("counter.increment", true);
+        await using var server = new ProbeServer(TextWriter.Null, 0, pairing, actions: actions);
+        var id = Guid.NewGuid();
+        Assert.True(await Verify(server.Port, peer, pairing.HostPin, 2, execute: id, status: "executed"));
+        Assert.True(await Verify(server.Port, peer, pairing.HostPin, 2, execute: id, status: "duplicate"));
+        Assert.Equal("Counter: 2", actions.TryRun("counter.increment"));
+    }
+
     private static async Task WaitForState(ProbeServer server, ConnectionState expected)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(3));
@@ -225,7 +239,7 @@ public class PairingTests
     }
 
     private static async Task<bool> Verify(int port, X509Certificate2? cert, string expected, int heartbeats = 0,
-        Func<Task>? afterReply = null, List<long>? samples = null)
+        Func<Task>? afterReply = null, List<long>? samples = null, Guid? execute = null, string? status = null)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var tcp = new TcpClient();
@@ -246,8 +260,11 @@ public class PairingTests
             for (int i = 0; i < Math.Max(1, heartbeats); i++)
             {
                 if (i > 0 && samples is not null) type = "state";
-                var id = Guid.NewGuid();
-                var message = JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type, requestId = id });
+                if (i > 0 && execute.HasValue) type = "execute";
+                var id = type == "execute" ? execute!.Value : Guid.NewGuid();
+                var message = type == "execute"
+                    ? JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type, requestId = id, actionId = "counter.increment" })
+                    : JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type, requestId = id });
                 var header = new byte[4];
                 BinaryPrimitives.WriteInt32BigEndian(header, message.Length);
                 await tls.WriteAsync(header, timeout.Token);
@@ -260,6 +277,7 @@ public class PairingTests
                 using var ack = JsonDocument.Parse(body);
                 if (!tls.IsMutuallyAuthenticated || ack.RootElement.GetProperty("requestId").GetGuid() != id
                     || ack.RootElement.GetProperty("type").GetString() != type + "_ack") return false;
+                if (type == "execute") Assert.Equal(status, ack.RootElement.GetProperty("status").GetString());
                 if (type == "state")
                 {
                     Assert.Equal("usb", ack.RootElement.GetProperty("transport").GetString());
