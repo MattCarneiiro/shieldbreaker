@@ -19,7 +19,7 @@ internal sealed class ActionCommands : ICommandHandler
             string id = entry.Id;
             routes[$"allow {id}"] = () => SetPermission(id, true);
             routes[$"revoke {id}"] = () => SetPermission(id, false);
-            routes[$"test {id}"] = () => new CommandResult(registry.TryRun(id) ?? $"Blocked: {id}.");
+            routes[$"test {id}"] = () => new CommandResult(registry.TryRun(id)?.Message ?? $"Blocked: {id}.");
         }
         Actions = routes;
 

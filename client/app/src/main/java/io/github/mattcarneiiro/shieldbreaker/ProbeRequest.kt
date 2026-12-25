@@ -9,7 +9,7 @@ import java.nio.ByteBuffer
 import java.util.UUID
 
 internal data class ProbeReply(val deviceNumber: Int? = null, val snapshot: HostSnapshot? = null,
-                               val status: ActionStatus? = null)
+                               val feedback: ActionFeedback? = null)
 
 /** The ordinary hello request never carries an installation identifier. */
 internal class ProbeRequest(
@@ -34,7 +34,7 @@ internal class ProbeRequest(
     }
 
     fun encode(): ByteArray = if (action != null) {
-        """{"version":1,"type":"execute","requestId":"$id","actionId":"${action.id}"}""".toByteArray()
+        """{"version":1,"type":"execute","requestId":"$id","actionId":"${action.id}","feedback":"counter"}""".toByteArray()
     } else if (installationId == null) {
         """{"version":1,"type":"$type","requestId":"$id"}""".toByteArray()
     } else {
@@ -47,6 +47,7 @@ internal class ProbeRequest(
         var number: Int? = null
         var uptime: Long? = null
         var status: ActionStatus? = null
+        var counter: Long? = null
         return try {
             val text = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
             if (text.startsWith('\uFEFF')) return null
@@ -67,6 +68,15 @@ internal class ProbeRequest(
                             if (action == null || reader.peek() != JsonToken.STRING) return null
                             val value = reader.nextString()
                             status = ActionStatus.entries.firstOrNull { it.wireName == value } ?: return null
+                            true
+                        }
+                        "counterValue" -> {
+                            if (action == null || reader.peek() != JsonToken.NUMBER) return null
+                            val token = reader.nextString()
+                            val value = token.toLongOrNull() ?: return null
+                            if (value.toString() != token || value < 0L) return null
+                            if ((action == RemoteAction.RESET) != (value == 0L)) return null
+                            counter = value
                             true
                         }
                         "transport" -> stateFor != null && reader.peek() == JsonToken.STRING &&
@@ -90,12 +100,18 @@ internal class ProbeRequest(
                 }
                 reader.endObject()
                 val fieldCount = when {
+                    action != null && status == ActionStatus.EXECUTED -> 6
                     stateFor != null || action != null -> 5
                     installationId != null -> 4
                     else -> 3
                 }
                 if (seen.size != fieldCount || reader.peek() != JsonToken.END_DOCUMENT) return null
-                ProbeReply(number, stateFor?.let { HostSnapshot(it, uptime ?: return null) }, status)
+                val feedback = if (action == null) null else {
+                    val outcome = status ?: return null
+                    if ((outcome == ActionStatus.EXECUTED) != (counter != null)) return null
+                    ActionFeedback(outcome, counter)
+                }
+                ProbeReply(number, stateFor?.let { HostSnapshot(it, uptime ?: return null) }, feedback)
             }
         } catch (_: IOException) {
             null // Invalid UTF-8, malformed JSON or incomplete input.

@@ -31,26 +31,60 @@ class MainActivityTest {
             panel.attach(actions)
             activity.findViewById<View>(R.id.triangle).performClick()
             assertTrue(add.performClick())
+            assertTrue(result.text.startsWith("Waiting"))
             assertFalse(reset.isEnabled)
             val status = actions.processNext(0) {
                 assertTrue(it.encode().decodeToString().contains("counter.increment"))
-                ProbeReply(status = ActionStatus.DENIED)
+                ProbeReply(feedback = ActionFeedback(ActionStatus.DENIED))
             }
             panel.complete(requireNotNull(status))
             assertTrue(result.text.startsWith("Blocked"))
+            assertTrue(result.text.contains("action.allow counter.increment"))
             assertTrue(reset.performClick())
             panel.complete(requireNotNull(actions.processNext(0) {
                 assertTrue(it.encode().decodeToString().contains("counter.reset"))
-                ProbeReply(status = ActionStatus.EXECUTED)
+                ProbeReply(feedback = ActionFeedback(ActionStatus.EXECUTED, 0))
             }))
-            assertTrue(result.text.startsWith("Done"))
+            assertTrue(result.text.startsWith("PC counter · 0"))
             assertEquals(1, activity.findViewById<ProgressBar>(R.id.progress).progress)
             add.performClick()
+            assertFalse(result.text.contains("PC counter · 0"))
             actions.close()
             panel.detach()
             assertFalse(add.isEnabled)
             panel.attach(RemoteActions())
             assertTrue(result.text.startsWith("Result unknown"))
+            assertEquals(RemoteAction.INCREMENT, panel.unresolvedAction)
+            val restored = RemotePanel(activity, panel.unresolvedAction)
+            assertTrue(result.text.startsWith("Result unknown"))
+            val fresh = RemoteActions()
+            restored.attach(fresh)
+            assertEquals(null, fresh.processNext(0) { error("Unexpected retry") })
+            assertTrue(add.performClick())
+            restored.complete(ActionFeedback(ActionStatus.EXECUTED, 42))
+            assertTrue(result.text.startsWith("PC counter · 42"))
+            assertEquals(null, restored.unresolvedAction)
+        }
+    }
+
+    @Test
+    fun warningsAndUptimeNeverReplaceEachOther() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val result = activity.findViewById<TextView>(R.id.action_result)
+            val indicator = ConnectionIndicator(activity.findViewById(R.id.connection), activity.findViewById(R.id.check_result))
+            for ((status, title) in listOf(ActionStatus.DUPLICATE to "Duplicate", ActionStatus.LIMIT to "Action limit")) {
+                val panel = RemotePanel(activity)
+                panel.attach(RemoteActions())
+                activity.findViewById<View>(R.id.increment_pc).performClick()
+                panel.complete(ActionFeedback(status))
+                indicator.snapshot(HostSnapshot(Transport.USB, 75))
+                assertTrue(result.text.startsWith(title))
+                assertFalse(result.text.contains("PC counter ·"))
+                assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, result.accessibilityLiveRegion)
+                panel.detach()
+                assertEquals(View.GONE, result.visibility)
+            }
         }
     }
 

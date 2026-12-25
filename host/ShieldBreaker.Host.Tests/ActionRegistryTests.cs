@@ -9,14 +9,14 @@ public class ActionRegistryTests
     public void OnlyAnExplicitGrantAllowsTheCallbackUntilRevocation()
     {
         int calls = 0;
-        var registry = new ActionRegistry(new ActionDefinition("sample.count", "Count calls.", () => $"{++calls}"));
+        var registry = new ActionRegistry(new ActionDefinition("sample.count", "Count calls.", () => new ActionOutcome($"{++calls}")));
 
         Assert.Null(registry.TryRun("sample.count"));
         Assert.True(registry.SetAllowed("sample.count", true));
         Assert.True(registry.SetAllowed("sample.count", true));
         Assert.True(Assert.Single(registry.List()).Allowed);
         Assert.Equal(0, calls);
-        Assert.Equal("1", registry.TryRun("sample.count"));
+        Assert.Equal("1", registry.TryRun("sample.count")?.Message);
         Assert.True(registry.SetAllowed("sample.count", false));
         Assert.True(registry.SetAllowed("sample.count", false));
         Assert.Null(registry.TryRun("sample.count"));
@@ -37,19 +37,19 @@ public class ActionRegistryTests
     [InlineData("")]
     public void InvalidOrReservedIdsCannotBeRegisteredGrantedOrRun(string id)
     {
-        Assert.Throws<ArgumentException>(() => new ActionRegistry(new ActionDefinition(id, "Test.", () => "ok")));
+        Assert.Throws<ArgumentException>(() => new ActionRegistry(new ActionDefinition(id, "Test.", () => new ActionOutcome("ok"))));
         var registry = ActionRegistry.CreateDemo();
         registry.SetAllowed("counter.increment", true);
         Assert.False(registry.SetAllowed(id, true));
         Assert.Null(registry.TryRun(id));
-        Assert.Equal("Counter: 1", registry.TryRun("counter.increment"));
+        Assert.Equal(1L, registry.TryRun("counter.increment")?.CounterValue);
     }
 
     [Fact]
     public void DuplicateRegistrationsFailAtStartup()
     {
-        var entry = new ActionDefinition("sample.count", "Count calls.", () => "ok");
-        Assert.Throws<InvalidOperationException>(() => new ActionRegistry(entry, entry with { Run = () => "replacement" }));
+        var entry = new ActionDefinition("sample.count", "Count calls.", () => new ActionOutcome("ok"));
+        Assert.Throws<InvalidOperationException>(() => new ActionRegistry(entry, entry with { Run = () => new ActionOutcome("replacement") }));
     }
 
     [Fact]
@@ -60,11 +60,11 @@ public class ActionRegistryTests
         Assert.False(first.SetAllowed("counter.unknown", true));
         Assert.Null(first.TryRun("counter.unknown"));
         first.SetAllowed("counter.increment", true);
-        Assert.Equal("Counter: 1", first.TryRun("counter.increment"));
+        Assert.Equal(1L, first.TryRun("counter.increment")?.CounterValue);
         Assert.Null(second.TryRun("counter.increment"));
         second.SetAllowed("counter.increment", true);
-        Assert.Equal("Counter: 1", second.TryRun("counter.increment"));
-        Assert.Equal("Counter: 2", first.TryRun("counter.increment"));
+        Assert.Equal(1L, second.TryRun("counter.increment")?.CounterValue);
+        Assert.Equal(2L, first.TryRun("counter.increment")?.CounterValue);
     }
 
     [Fact]

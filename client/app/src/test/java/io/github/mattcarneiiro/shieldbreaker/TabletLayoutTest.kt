@@ -55,7 +55,11 @@ class TabletLayoutTest {
             if (connected) {
                 indicator.session(ReconnectSession.State.CONNECTED, if (wifi) R.string.wifi else R.string.usb)
                 indicator.snapshot(HostSnapshot(if (wifi) Transport.WIFI else Transport.USB, 754))
-                RemotePanel(activity).attach(RemoteActions())
+                val remote = RemotePanel(activity)
+                remote.attach(RemoteActions())
+                root.findViewById<View>(R.id.increment_pc).performClick()
+                remote.complete(if (name.endsWith("-bars")) ActionFeedback(ActionStatus.DENIED)
+                    else ActionFeedback(ActionStatus.EXECUTED, 2))
                 root.findViewById<TextView>(R.id.wifi).setText(R.string.disconnect)
             }
             root.measure(
@@ -64,6 +68,11 @@ class TabletLayoutTest {
             )
             root.layout(0, 0, width, height)
             assertEquals(1, header.lineCount)
+            if (connected) {
+                val feedback = root.findViewById<TextView>(R.id.action_result)
+                assertTrue(feedback.lineCount in 2..3)
+                assertTrue(feedback.layout.height <= feedback.height - feedback.paddingTop - feedback.paddingBottom)
+            }
             assertEquals(1, root.findViewById<TextView>(R.id.check_result).lineCount)
             val panel = root.findViewById<LinearLayout>(R.id.test_panel)
             assertEquals(if (width > height) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL, panel.orientation)

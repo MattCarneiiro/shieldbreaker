@@ -47,10 +47,15 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
             if (session is { } snapshot)
             {
                 if (!authenticated) return null;
-                if (fields == 4 && type.ValueEquals("execute") && actions is not null &&
+                if (type.ValueEquals("execute") && actions is not null &&
                     root.TryGetProperty("actionId", out var action) && action.ValueKind == JsonValueKind.String &&
                     action.GetString() is string actionId && actionId is "counter.increment" or "counter.reset")
-                    return Execute(actions, requestId, actionId);
+                {
+                    bool wantsCounter = root.TryGetProperty("feedback", out var feedback);
+                    if (fields != (wantsCounter ? 5 : 4) || wantsCounter &&
+                        (feedback.ValueKind != JsonValueKind.String || !feedback.ValueEquals("counter"))) return null;
+                    return Execute(actions, requestId, actionId, wantsCounter);
+                }
                 if (fields != 3 || !type.ValueEquals("state")) return null;
                 return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
                 {
@@ -96,11 +101,11 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
         }
     }
 
-    private Reply Execute(ActionRegistry registry, Guid requestId, string actionId)
+    private Reply Execute(ActionRegistry registry, Guid requestId, string actionId, bool wantsCounter)
     {
         // One sequential listener owns this set across reconnects. Never evict an old ID.
         string status;
-        string? result = null;
+        ActionOutcome? result = null;
         if (requests.Contains(requestId)) status = "duplicate";
         else if (requests.Count >= MaxActionRequests) status = "limit";
         else
@@ -109,10 +114,11 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
             result = registry.TryRun(actionId);
             status = result is null ? "denied" : "executed";
         }
-        return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
-        {
-            version = 1, type = "execute_ack", requestId, actionId, status
-        }), $"Tablet {actionId}: {result ?? status}", KeepOpen: true);
+        // Older clients reject extra fields. Console output stays on the Host.
+        byte[] body = wantsCounter && result?.CounterValue is long counterValue
+            ? JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "execute_ack", requestId, actionId, status, counterValue })
+            : JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "execute_ack", requestId, actionId, status });
+        return new Reply(body, $"Tablet {actionId}: {result?.Message ?? status}", KeepOpen: true);
     }
 
     private static bool TryReadId(JsonElement root, string key, out Guid id)
