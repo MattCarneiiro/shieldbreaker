@@ -4,6 +4,17 @@ ShieldBreaker starts with a local touch test. Each pad has its own counter. Tap 
 
 Hold and release a pad to count once. Drag well outside its bounds before releasing to cancel. You can also focus a pad and press Enter or use an accessibility click. Rotation preserves the counts. **Reset** clears all four counters and the progress bar.
 
+## Control the PC counter
+
+Use client 0.12.0 and the matching [Host](../host/README.md#try-action-permissions). After pairing, start the authenticated Host and [stay connected](#stay-connected). The diagnostic buttons give way to two controls. The four shapes still count local taps.
+
+1. Tap **PC counter +1**. The PC blocks the request until you type `action.allow counter.increment` in its console.
+2. Tap again. Look for **Done** on the tablet and `Counter: 1` on a fresh Host.
+3. **Reset PC counter** requires `action.allow counter.reset`. The **Reset** next to the local progress bar only clears pad counts.
+4. Type `action.revoke counter.increment` to block further increments immediately. Use **Disconnect** to return to diagnostics.
+
+Both controls pause while waiting for a reply. If the connection drops during a request, check the Host console before tapping again. Reconnection never resends an action. Leaving or rotating the screen ends the session.
+
 ## Fullscreen
 
 The panel opens in fullscreen. Swipe inward from a system bar edge to reveal the Android controls temporarily. To keep them visible, tap **Exit fullscreen** in the upper-right corner. Tap **Enter fullscreen** to hide them again.

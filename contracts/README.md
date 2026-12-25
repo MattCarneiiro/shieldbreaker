@@ -26,7 +26,7 @@ Use [USB enrollment](../scripts/README.md) to pin one certificate at each endpoi
 
 ## Authenticated Wi-Fi
 
-The [Wi-Fi listener](../scripts/README.md) reuses both enrolled certificate pins, TLS 1.2 and the length prefix on TCP 38472. It supports hello, heartbeat and in-session state requests. Enrollment and installation ID messages stay off the Wi-Fi path.
+The [Wi-Fi listener](../scripts/README.md) reuses both enrolled certificate pins, TLS 1.2 and the length prefix on TCP 38472. It supports hello, heartbeat and in-session state and counter requests. Enrollment and installation ID messages stay off the Wi-Fi path.
 
 ## Version 1 · Heartbeat
 
@@ -40,9 +40,22 @@ Client 0.9.0 sends [state](v1/state.json) immediately after the opening heartbea
 
 The [schema](v1/state.schema.json) defines a complete snapshot. The Host supplies the listener transport (`usb` or `wifi`) and whole seconds since this Host process started. The maximum is TimeSpan.MaxValue in whole seconds. Use a plain unsigned decimal integer token. The client checks the outstanding request ID, message direction, transport and nondecreasing uptime on each socket. A fresh connection starts a new sequence. No timestamps, addresses, pairing material, device IDs or action requests are part of this exchange.
 
+## Version 1 · Paired counter actions
+
+Client 0.12.0 sends [execute](v1/execute.json) only after the first successful state exchange on a paired socket. The Host requires a mutually authenticated session opened by heartbeat. The [schema](v1/execute.schema.json) accepts only `counter.increment` and `counter.reset`. No arguments, command text or grant changes are supported. Invalid frames close the connection. A valid request receives [execute_ack](v1/execute_ack.json) with the same request ID and action ID.
+
+| Status | Meaning |
+| --- | --- |
+| `executed` | The Host ran the callback and logged its result locally. |
+| `denied` | The action lacked a grant when the Host checked it. |
+| `duplicate` | This listener already handled this request ID. The original outcome is unspecified. |
+| `limit` | The listener has recorded 4,096 unique action requests. Further new actions are blocked until restart. |
+
+The sequential listener retains IDs across reconnects, including denied requests. Restarting the Host clears the ID set, grants and counter. A reply can be lost after execution. The client never retries an action or transfers pending work to another socket. Check the PC before making another request if the outcome is unknown.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All eight examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All ten examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -53,6 +66,8 @@ Test-Json -Path v1/heartbeat.json -SchemaFile v1/heartbeat.schema.json
 Test-Json -Path v1/heartbeat_ack.json -SchemaFile v1/heartbeat.schema.json
 Test-Json -Path v1/state.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/state_ack.json -SchemaFile v1/state.schema.json
+Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

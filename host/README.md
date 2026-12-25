@@ -43,7 +43,9 @@ host.exit
 
 The first test is blocked. After approval the counter reaches 1. Reset is still blocked, so the next increment reaches 2. Revoking the permission leaves both actions blocked. To try reset, allow `counter.reset` separately and test it before exiting.
 
-Each Host process starts with its own [registry](ShieldBreaker.Host/ActionRegistry.cs), both actions blocked and a counter of zero. The console accepts only the listed command lines. Anyone who controls the Host's standard input can change these permissions. The tablet cannot request actions or grant permissions over USB or Wi-Fi.
+Each Host process starts with its own [registry](ShieldBreaker.Host/ActionRegistry.cs), both actions blocked and a counter of zero. Anyone who controls the Host's standard input can change these permissions.
+
+In `--auth` and `--wifi` mode, granting either counter action also makes it available to the paired tablet in a live session. Use the [tablet controls](../client/README.md#control-the-pc-counter) to run the action and watch the console for the result. A disconnect preserves the grant until you revoke it or exit. The tablet cannot change permissions. The plaintext test listener has no registry.
 
 ## Read the connection state
 
@@ -63,7 +65,7 @@ Use the [USB scripts](../scripts/README.md) on Windows. The Host accepts one enr
 
 ## Wi-Fi verification
 
-Start the [Wi-Fi launcher](../scripts/README.md) or run the Host with `--wifi <private PC IPv4>`. This mode requires the existing USB pairing and binds only the selected local address on TCP 38472. It rejects wildcard, public and loopback addresses. Only a v1 hello or heartbeat can start an exchange after mutual TLS. The listener cannot enroll devices, discover peers or execute commands.
+Start the [Wi-Fi launcher](../scripts/README.md) or run the Host with `--wifi <private PC IPv4>`. This mode requires the existing USB pairing and binds only the selected local address on TCP 38472. It rejects wildcard, public and loopback addresses. Only a v1 hello or heartbeat can start an exchange after mutual TLS. The listener cannot enroll devices, discover peers or forward console commands.
 
 ## Build and test
 
@@ -85,7 +87,7 @@ dotnet publish host/ShieldBreaker.Host -c Release -r win-x64 --self-contained tr
 3. Each [handler](ShieldBreaker.Host/Commands/ICommandHandler.cs) supplies a domain and a map of actions. The dispatcher builds its help and lookup table from the same registrations. Duplicate IDs fail during startup.
 4. [HostCommands](ShieldBreaker.Host/Commands/HostCommands.cs) returns a [result](ShieldBreaker.Host/Commands/CommandResult.cs). The session prints any message and honors the exit flag.
 
-The [probe server](ShieldBreaker.Host/ProbeServer.cs) handles one connection at a time. The first exchange has three seconds for plaintext USB or eight seconds including TLS. [ProbeProtocol](ShieldBreaker.Host/ProbeProtocol.cs) checks the [v1 contract](../contracts/README.md) and returns a matching acknowledgement. A paired heartbeat opens the session. Further heartbeats or state requests keep it open. Each reply allows 15 seconds for the next exchange. Invalid messages get no reply. Stop a session with **Disconnect** before running other checks. The listener has no access to the command dispatcher. Keep `host.exit` local.
+The [probe server](ShieldBreaker.Host/ProbeServer.cs) handles one connection at a time. The first exchange has three seconds for plaintext USB or eight seconds including TLS. [ProbeProtocol](ShieldBreaker.Host/ProbeProtocol.cs) checks the [v1 contract](../contracts/README.md) and returns a matching acknowledgement. A paired heartbeat opens the session. Further heartbeats, state requests and counter requests keep it open. Each reply allows 15 seconds for the next exchange. Invalid messages get no reply. Stop a session with **Disconnect** before running other checks. The listener has no access to the command dispatcher. Keep `host.exit` local.
 
 Each listener keeps up to 64 installation IDs in memory. New IDs get sequential device numbers. Existing IDs retain their numbers even when the list is full. Further new IDs get no reply. Closing the Host discards the list. A device number grants no permissions.
 

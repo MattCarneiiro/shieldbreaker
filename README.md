@@ -6,9 +6,9 @@ ShieldBreaker aims to turn an NVIDIA SHIELD Tablet K1 into a customizable contro
 
 The tablet opens in [fullscreen](client/README.md#fullscreen). Tap the icon in the upper-right corner to show or hide the Android system bars. Each of the four pads counts your taps locally. You can try them without a PC.
 
-After [pairing over USB](scripts/README.md), tap **Connect** on the [tablet](client/README.md) and select USB or Wi-Fi. The tablet shows how long the [Windows Host](host/README.md) has been running. If the Host restarts, the tablet reconnects while the app stays open and displays the new uptime. Desktop actions remain planned.
+After [pairing over USB](scripts/README.md), tap **Connect** on the [tablet](client/README.md) and select USB or Wi-Fi. The tablet shows how long the [Windows Host](host/README.md) has been running. If the Host restarts, the tablet reconnects while the app stays open and displays the new uptime.
 
-On Windows, you can [try action permissions](host/README.md#try-action-permissions) with a temporary counter. The Host blocks both actions until you allow them individually. The tablet pads still work locally.
+Try your first [remote action](client/README.md#control-the-pc-counter). Type `action.allow counter.increment` in the authenticated Host console, then tap **PC counter +1** on the tablet. The Host prints the new value. Reset has its own permission. Both permissions expire when the Host exits.
 
 ## Planned features
 

@@ -11,6 +11,15 @@
     <string name="verify">Verify</string>
     <string name="wifi">Wi-Fi</string>
     <string name="connect">Connect</string>
+    <string name="increment_pc">PC counter +1</string>
+    <string name="reset_pc_counter">Reset PC counter</string>
+    <string name="pc_ready">Allow each action in the Host console.</string>
+    <string name="pc_pending">Waiting for the PC…</string>
+    <string name="pc_executed">Done · %1$s</string>
+    <string name="pc_denied">Blocked by the PC · %1$s</string>
+    <string name="pc_duplicate">Duplicate request · Check the Host console.</string>
+    <string name="pc_limit">Action limit reached · Restart the Host.</string>
+    <string name="pc_unknown">Result unknown · Check the PC before trying again.</string>
     <string name="disconnect">Disconnect</string>
     <string name="usb">USB</string>
     <string name="connect_title">Paired connection</string>

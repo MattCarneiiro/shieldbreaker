@@ -44,8 +44,9 @@ try
         identity = store.Load();
     }
     using var pairing = identity;
+    var registry = ActionRegistry.CreateDemo();
     await using var server = args.Length == 0 ? null :
-        new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime);
+        new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry);
     if (server is not null)
     {
         Console.WriteLine(wifi is not null ? $"Authenticated Wi-Fi ready on {wifi}:{server.Port}."
@@ -53,7 +54,9 @@ try
             : $"Authenticated USB ready on 127.0.0.1:{server.Port}.");
     }
     var commands = new HostCommands(runtime, () => server?.State ?? ConnectionState.Off);
-    var actions = new ActionCommands(ActionRegistry.CreateDemo());
+    if (pairing is not null)
+        Console.WriteLine("Allowed counter actions are available to the paired tablet. Both start blocked.");
+    var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, actions), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;

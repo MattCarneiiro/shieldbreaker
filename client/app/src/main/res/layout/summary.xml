@@ -30,6 +30,7 @@
         android:progressTint="@color/lime" android:progressBackgroundTint="@color/divider"
         android:importantForAccessibility="no" />
     <LinearLayout
+        android:id="@+id/diagnostics"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="14dp" android:orientation="horizontal"
         style="?android:attr/buttonBarStyle">
@@ -51,6 +52,7 @@
             android:backgroundTint="@color/divider" android:textColor="@color/primary" />
     </LinearLayout>
     <LinearLayout
+        android:id="@+id/pairing_controls"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp" android:orientation="horizontal"
         style="?android:attr/buttonBarStyle">
@@ -69,6 +71,30 @@
             android:background="@drawable/probe_button"
             android:backgroundTint="@color/lime" android:textColor="@color/canvas" />
     </LinearLayout>
+    <LinearLayout
+        android:id="@+id/remote_controls" android:visibility="gone"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:orientation="horizontal">
+        <Button
+            android:id="@+id/increment_pc" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp"
+            android:layout_marginEnd="4dp" android:text="@string/increment_pc"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:background="@drawable/probe_button"
+            android:backgroundTint="@color/lime" android:textColor="@color/canvas" />
+        <Button
+            android:id="@+id/reset_pc_counter" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp"
+            android:layout_marginStart="4dp" android:text="@string/reset_pc_counter"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:background="@drawable/probe_button"
+            android:backgroundTint="@color/divider" android:textColor="@color/primary" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/action_result" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:visibility="gone" android:gravity="center_vertical" android:minHeight="56dp"
+        android:accessibilityLiveRegion="polite" android:textSize="16sp" android:textColor="@color/primary" />
     <TextView
         android:id="@+id/check_result" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="8dp"

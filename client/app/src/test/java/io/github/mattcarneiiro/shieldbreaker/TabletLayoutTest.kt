@@ -38,6 +38,11 @@ class TabletLayoutTest {
     fun landscapeWithBars() = render(1920, 1056, "landscape-bars")
 
     private fun render(width: Int, height: Int, name: String) {
+        render(width, height, name, true)
+        render(width, height, "local-$name", false)
+    }
+
+    private fun render(width: Int, height: Int, name: String, connected: Boolean) {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
@@ -47,9 +52,12 @@ class TabletLayoutTest {
             val indicator = ConnectionIndicator(header, root.findViewById(R.id.check_result))
             if (name.endsWith("-bars")) root.findViewById<View>(R.id.fullscreen).performClick()
             val wifi = width > height
-            indicator.session(ReconnectSession.State.CONNECTED, if (wifi) R.string.wifi else R.string.usb)
-            indicator.snapshot(HostSnapshot(if (wifi) Transport.WIFI else Transport.USB, 754))
-            root.findViewById<TextView>(R.id.wifi).setText(R.string.disconnect)
+            if (connected) {
+                indicator.session(ReconnectSession.State.CONNECTED, if (wifi) R.string.wifi else R.string.usb)
+                indicator.snapshot(HostSnapshot(if (wifi) Transport.WIFI else Transport.USB, 754))
+                RemotePanel(activity).attach(RemoteActions())
+                root.findViewById<TextView>(R.id.wifi).setText(R.string.disconnect)
+            }
             root.measure(
                 View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
@@ -62,8 +70,11 @@ class TabletLayoutTest {
             val contentHeight = root.getChildAt(0).height
             assertTrue("Content height $contentHeight exceeds $height", contentHeight <= height)
             val minSize = 48 * activity.resources.displayMetrics.density
-            for (id in listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi, R.id.fullscreen)) {
+            val controls = if (connected) listOf(R.id.increment_pc, R.id.reset_pc_counter)
+                else listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify)
+            for (id in controls + listOf(R.id.wifi, R.id.fullscreen)) {
                 val button = root.findViewById<View>(id)
+                if (button is TextView) assertEquals(1, button.lineCount)
                 assertTrue(button.width >= minSize && button.height >= minSize)
                 val bounds = android.graphics.Rect()
                 assertTrue(button.getGlobalVisibleRect(bounds))

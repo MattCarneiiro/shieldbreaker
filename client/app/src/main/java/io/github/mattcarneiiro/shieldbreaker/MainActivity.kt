@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     private lateinit var label: TextView
     private lateinit var reset: Button
     private lateinit var indicator: ConnectionIndicator
+    private lateinit var remote: RemotePanel
     private lateinit var fullscreen: Fullscreen
     private lateinit var connectionButtons: List<Button>
     private var activeProbe: ProbeConnection? = null
@@ -36,6 +37,7 @@ class MainActivity : Activity() {
 
         indicator = ConnectionIndicator(findViewById(R.id.connection), findViewById(R.id.check_result))
         indicator.reset()
+        remote = RemotePanel(this)
         connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)
             .map { findViewById(it) }
         connect = findViewById(R.id.wifi)
@@ -117,7 +119,10 @@ class MainActivity : Activity() {
                 } catch (error: java.io.IOException) {
                     throw java.security.KeyStoreException("Pairing unavailable", error)
                 }
-                probe.maintain(address, factory, { wifiNetwork().bindSocket(it) }, ready) { snapshot ->
+                probe.maintain(address, factory, { wifiNetwork().bindSocket(it) }, ready,
+                    onActions = { actions -> runOnUiThread { if (session === owner) remote.attach(actions) } },
+                    onResult = { status -> runOnUiThread { if (session === owner) remote.complete(status) } }
+                ) { snapshot ->
                     runOnUiThread {
                         if (session === owner) indicator.snapshot(snapshot)
                     }
@@ -126,6 +131,7 @@ class MainActivity : Activity() {
             notify = { state ->
                 runOnUiThread {
                     if (session !== owner) return@runOnUiThread
+                    if (state == ReconnectSession.State.RETRYING) remote.detach()
                     if (state == ReconnectSession.State.REJECTED || state == ReconnectSession.State.INVALID_REPLY)
                         releaseSession()
                     indicator.session(state, transport)
@@ -146,6 +152,7 @@ class MainActivity : Activity() {
     private fun releaseSession() {
         val previous = session
         session = null
+        remote.detach()
         previous?.close()
         connect.setText(R.string.connect)
         connectionButtons.forEach { it.isEnabled = true }
