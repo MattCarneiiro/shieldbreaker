@@ -1,5 +1,15 @@
 <resources>
     <string name="app_name">ShieldBreaker</string>
+    <string name="deck_title">Control deck</string>
+    <string name="tools_title">USB tools</string>
+    <string name="tools_hint">Pair your tablet, verify the connection or run a USB check.</string>
+    <string name="tools_busy">Disconnect before running a USB check or changing pairing.</string>
+    <string name="tools_caption">Pair and verify</string>
+    <string name="deck_locked">Connect to use</string>
+    <string name="deck_wait">Waiting for the PC…</string>
+    <string name="deck_increment">Add one on Windows</string>
+    <string name="deck_reset">Set the value to zero</string>
+    <string name="tile_accessibility">%1$s, %2$s</string>
     <string name="enter_fullscreen">Enter fullscreen</string>
     <string name="exit_fullscreen">Exit fullscreen</string>
     <string name="disconnected">Disconnected</string>

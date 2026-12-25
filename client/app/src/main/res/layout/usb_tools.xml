@@ -1,0 +1,55 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:layout_weight="1" android:gravity="center_vertical"
+    android:paddingBottom="16dp">
+    <TextView
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/tools_title" android:letterSpacing="-0.035" android:textStyle="bold"
+        android:textSize="@dimen/title_size" android:textColor="@color/primary" />
+    <TextView
+        android:id="@+id/tools_hint" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:layout_marginBottom="12dp"
+        android:text="@string/tools_hint" android:textSize="17sp" android:textColor="@color/secondary" />
+    <LinearLayout
+        android:id="@+id/diagnostics"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:orientation="horizontal"
+        style="?android:attr/buttonBarStyle">
+        <Button
+            android:id="@+id/test_usb"
+            style="?android:attr/buttonBarButtonStyle"
+            android:background="@drawable/probe_button"
+            android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1"
+            android:layout_marginEnd="4dp" android:text="@string/test_usb"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:backgroundTint="@color/divider" android:textColor="@color/primary" />
+        <Button
+            android:id="@+id/identify"
+            style="?android:attr/buttonBarButtonStyle"
+            android:background="@drawable/probe_button"
+            android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1"
+            android:layout_marginStart="4dp" android:text="@string/identify"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:backgroundTint="@color/divider" android:textColor="@color/primary" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/pairing_controls"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:orientation="horizontal"
+        style="?android:attr/buttonBarStyle">
+        <Button
+            android:id="@+id/pair" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp"
+            android:layout_marginEnd="4dp" android:text="@string/pair"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:background="@drawable/probe_button"
+            android:backgroundTint="@color/divider" android:textColor="@color/primary" />
+        <Button
+            android:id="@+id/verify" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp"
+            android:layout_marginStart="4dp" android:text="@string/verify"
+            android:textAllCaps="false" android:textSize="16sp"
+            android:background="@drawable/probe_button"
+            android:backgroundTint="@color/lime" android:textColor="@color/canvas" />
+    </LinearLayout>
+</LinearLayout>

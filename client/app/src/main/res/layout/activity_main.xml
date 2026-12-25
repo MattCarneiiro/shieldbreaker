@@ -1,4 +1,5 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/panel_scroll"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:fitsSystemWindows="true" android:fillViewport="true">
 
@@ -31,8 +32,9 @@
             <Button
                 android:id="@+id/wifi" style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content" android:layout_height="48dp"
-                android:layout_marginEnd="8dp" android:minWidth="72dp" android:textAllCaps="false"
-                android:text="@string/connect" android:textColor="@color/lime" android:textSize="16sp" />
+                android:layout_marginEnd="14dp" android:minWidth="96dp" android:textAllCaps="false"
+                android:background="@drawable/probe_button" android:backgroundTint="@color/lime"
+                android:text="@string/connect" android:textColor="@color/canvas" android:textSize="16sp" />
             <View android:layout_width="1dp" android:layout_height="24dp"
                 android:background="@color/divider" />
             <ImageButton
@@ -45,6 +47,24 @@
         <View android:layout_width="match_parent" android:layout_height="1dp"
             android:background="@color/divider" />
 
-        <include android:id="@+id/test_panel" layout="@layout/test_panel" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="60dp" android:gravity="center_vertical">
+            <TextView android:id="@+id/deck_title"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/primary" android:textSize="26sp" android:textStyle="bold"
+                android:letterSpacing="-0.025" android:text="@string/deck_title" />
+            <Button android:id="@+id/back_to_deck" style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content" android:layout_height="48dp" android:visibility="gone"
+                android:drawableStart="@drawable/deck_back" android:drawablePadding="8dp"
+                android:textAllCaps="false" android:textColor="@color/lime" android:textSize="16sp"
+                android:text="@string/deck_title" />
+            <TextView android:id="@+id/check_result" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:gravity="end"
+                android:visibility="invisible" android:accessibilityLiveRegion="polite"
+                android:textSize="15sp" android:textColor="@color/secondary" />
+        </LinearLayout>
+        <include android:id="@+id/deck" layout="@layout/deck" />
+        <include android:id="@+id/tools" layout="@layout/usb_tools" android:visibility="gone" />
+        <include android:id="@+id/test_panel" layout="@layout/test_panel" android:visibility="gone" />
     </LinearLayout>
 </ScrollView>
