@@ -25,6 +25,26 @@ Try a scripted session in PowerShell.
 'host.status', 'host.uptime', 'host.exit' | dotnet run --project host/ShieldBreaker.Host
 ```
 
+## Try action permissions
+
+Run the Host without arguments. At the prompt, try these lines in order.
+
+```text
+action.list
+action.test counter.increment
+action.allow counter.increment
+action.test counter.increment
+action.test counter.reset
+action.test counter.increment
+action.revoke counter.increment
+action.list
+host.exit
+```
+
+The first test is blocked. After approval the counter reaches 1. Reset is still blocked, so the next increment reaches 2. Revoking the permission leaves both actions blocked. To try reset, allow `counter.reset` separately and test it before exiting.
+
+Each Host process starts with its own [registry](ShieldBreaker.Host/ActionRegistry.cs), both actions blocked and a counter of zero. The console accepts only the listed command lines. Anyone who controls the Host's standard input can change these permissions. The tablet cannot request actions or grant permissions over USB or Wi-Fi.
+
 ## Read the connection state
 
 Type `host.connection` at any time. The default console reports **off**. The plaintext test listener reports **USB diagnostics only**. An authenticated listener reports **waiting on USB** or **waiting on Wi-Fi** until the Host writes its first authenticated heartbeat acknowledgement. It then reports **connected via USB** or **connected via Wi-Fi** until the session ends. A single verification leaves it waiting.
