@@ -8,6 +8,8 @@ The tablet opens in [fullscreen](client/README.md#fullscreen). Tap the icon in t
 
 After [pairing over USB](scripts/README.md), tap **Connect** on the [tablet](client/README.md) and select USB or Wi-Fi. The tablet shows how long the [Windows Host](host/README.md) has been running. If the Host restarts, the tablet reconnects while the app stays open and displays the new uptime. Desktop actions remain planned.
 
+On Windows, you can [try action permissions](host/README.md#try-action-permissions) with a temporary counter. The Host blocks both actions until you allow them individually. The tablet pads still work locally.
+
 ## Planned features
 
 - Customize buttons and pages to launch apps, run macros, and control media.

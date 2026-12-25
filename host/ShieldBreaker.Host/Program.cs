@@ -53,7 +53,8 @@ try
             : $"Authenticated USB ready on 127.0.0.1:{server.Port}.");
     }
     var commands = new HostCommands(runtime, () => server?.State ?? ConnectionState.Off);
-    var session = new ConsoleSession(new CommandDispatcher(commands), runtime);
+    var actions = new ActionCommands(ActionRegistry.CreateDemo());
+    var session = new ConsoleSession(new CommandDispatcher(commands, actions), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
 }
