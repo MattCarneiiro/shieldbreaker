@@ -1,0 +1,28 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_weight="1" android:minHeight="374dp" android:orientation="vertical" android:paddingBottom="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:minHeight="138dp" android:baselineAligned="false">
+        <io.github.mattcarneiiro.shieldbreaker.LauncherTile
+            android:id="@+id/increment_pc" style="@style/LauncherTile" />
+        <io.github.mattcarneiiro.shieldbreaker.LauncherTile
+            android:id="@+id/reset_pc_counter" style="@style/LauncherTile" android:layout_marginStart="14dp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:minHeight="138dp" android:layout_marginTop="14dp"
+        android:baselineAligned="false">
+        <io.github.mattcarneiiro.shieldbreaker.LauncherTile
+            android:id="@+id/open_touch" style="@style/LauncherTile" />
+        <io.github.mattcarneiiro.shieldbreaker.LauncherTile
+            android:id="@+id/open_tools" style="@style/LauncherTile" android:layout_marginStart="14dp" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/action_result" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="14dp"
+        android:visibility="gone" android:gravity="center_vertical" android:minHeight="56dp"
+        android:background="@drawable/action_feedback" android:drawablePadding="12dp"
+        android:paddingStart="12dp" android:paddingEnd="12dp"
+        android:paddingTop="5dp" android:paddingBottom="5dp" android:lineSpacingExtra="2dp"
+        android:includeFontPadding="false"
+        android:accessibilityLiveRegion="polite" android:textSize="14sp" android:textColor="@color/secondary" />
+</LinearLayout>

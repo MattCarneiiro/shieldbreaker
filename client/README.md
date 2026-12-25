@@ -1,12 +1,29 @@
 # Android client
 
-ShieldBreaker starts with a local touch test. Each pad has its own counter. Tap Triangle three times and it shows **3 taps**. The progress bar still reads **Pads tested · 1/4** because you have tried one of the four shapes. A check mark appears on the first tap.
+## Control deck
+
+ShieldBreaker 0.14.0 opens on a grid of four shortcuts. Your Android home screen stays unchanged.
+
+| Shortcut | What it does |
+| --- | --- |
+| PC counter +1 | Ask the paired Host to add one. |
+| Reset PC counter | Ask the paired Host to clear its counter. |
+| Touch test | Try the four local pads and check your progress. |
+| USB tools | Pair or verify the tablet, test USB or identify this installation. |
+
+The two PC shortcuts stay locked until a paired session is ready. The Host still checks each permission. While connected, disconnect before running a USB diagnostic or changing pairing.
+
+Tap **Control deck** or use Android Back from either tool to return. Switching tools keeps the session and latest result. Rotation restores the selected screen and local counts, and ends the live connection. A fresh launch starts disconnected on the deck. The four shortcuts are fixed in this version.
+
+## Touch test
+
+Choose **Touch test**. Each pad has its own counter. Tap Triangle three times and it shows **3 taps**. The progress bar still reads **Pads tested · 1/4** because you have tried one of the four shapes. A check mark appears on the first tap.
 
 Hold and release a pad to count once. Drag well outside its bounds before releasing to cancel. You can also focus a pad and press Enter or use an accessibility click. Rotation preserves the counts. **Reset** clears all four counters and the progress bar.
 
 ## Control the PC counter
 
-Update the [Host](../host/README.md#try-action-permissions) before using client 0.13.0. After pairing, start the authenticated Host and [stay connected](#stay-connected). The diagnostic buttons give way to two controls. The four shapes still count local taps.
+Use the [Host](../host/README.md#try-action-permissions) with execution feedback support. After pairing, start the authenticated Host and [stay connected](#stay-connected). Return to the Control deck to use the counter.
 
 1. Tap **PC counter +1**. The PC blocks the request until you type `action.allow counter.increment` in its console.
 2. Tap again. On a fresh Host, look for **PC counter · 1** on the tablet and `Counter: 1` on the PC.
@@ -45,7 +62,7 @@ Android requires INTERNET for TCP. The [probe](app/src/main/java/io/github/mattc
 
 The header shows the live session and its transport, for example **USB · Connected** or **Wi-Fi · Reconnecting…**. **Check pairing** means attempts have stopped. **Disconnect** or leaving the Activity resets the header to **Disconnected**.
 
-Single checks and pairing steps display their results under the buttons. **Verified** with **Disconnected** means the check succeeded and its socket closed. The next session clears the result. The [indicator](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ConnectionIndicator.kt) uses text as well as color.
+Single checks and pairing steps display their results just below the header. **Verified** with **Disconnected** means the check succeeded and its socket closed. The next session clears the result. The [indicator](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ConnectionIndicator.kt) uses text as well as color.
 
 ## Stay connected
 
@@ -82,6 +99,7 @@ On macOS or Linux use `./gradlew`. The debug APK is written to `app/build/output
 
 ## Code map
 
+- [LauncherTile](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/LauncherTile.kt) draws each [deck shortcut](app/src/main/res/layout/deck.xml) as one focus target. [Launcher tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/LauncherTest.kt) cover navigation, offline controls, restoration and action isolation.
 - [Fullscreen](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Fullscreen.kt) controls the current window. [Fullscreen tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/FullscreenTest.kt) cover the SHIELD's API 24 path and the modern controller on API 35.
 - [MainActivity](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/MainActivity.kt) tracks positive counts by pad and restores them by local action ID after recreation. A fresh launch without saved state starts at zero.
 - [PadButton](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/PadButton.kt) draws the shape, label, count, pressed state, focus outline and check mark. It sends one typed pad event through Android's click handler. [Input tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/PadButtonTest.kt) cover cancellation, holding, keyboard input, accessibility and local action IDs.

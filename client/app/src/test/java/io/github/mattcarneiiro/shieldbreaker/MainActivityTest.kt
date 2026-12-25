@@ -29,7 +29,9 @@ class MainActivityTest {
             assertFalse(add.isEnabled)
             val actions = RemoteActions()
             panel.attach(actions)
+            activity.findViewById<View>(R.id.open_touch).performClick()
             activity.findViewById<View>(R.id.triangle).performClick()
+            activity.findViewById<View>(R.id.back_to_deck).performClick()
             assertTrue(add.performClick())
             assertTrue(result.text.startsWith("Waiting"))
             assertFalse(reset.isEnabled)
@@ -222,6 +224,7 @@ class MainActivityTest {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val reset = activity.findViewById<View>(R.id.reset)
+            activity.findViewById<View>(R.id.open_touch).performClick()
             val pad = activity.findViewById<PadButton>(R.id.triangle)
             assertFalse(reset.isEnabled)
             assertEquals("Disconnected", activity.findViewById<TextView>(R.id.connection).text)
@@ -238,6 +241,7 @@ class MainActivityTest {
     fun completionAndResetStayLocal() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
+            activity.findViewById<View>(R.id.open_touch).performClick()
             val pads = Pad.entries.map { activity.findViewById<PadButton>(it.viewId) }
             val label = activity.findViewById<TextView>(R.id.progress_label)
             pads.forEach { it.performClick() }
@@ -259,6 +263,7 @@ class MainActivityTest {
         val saved = Bundle()
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val panel = controller.get().findViewById<LinearLayout>(R.id.test_panel)
+            controller.get().findViewById<View>(R.id.open_touch).performClick()
             assertEquals(LinearLayout.VERTICAL, panel.orientation)
             repeat(3) { controller.get().findViewById<View>(R.id.square).performClick() }
             controller.saveInstanceState(saved)
@@ -266,6 +271,7 @@ class MainActivityTest {
         RuntimeEnvironment.setQualifiers("w960dp-h600dp-land-xhdpi")
         Robolectric.buildActivity(MainActivity::class.java).setup(saved).use { controller ->
             val rotated = controller.get()
+            assertEquals(View.VISIBLE, rotated.findViewById<View>(R.id.test_panel).visibility)
             assertEquals(LinearLayout.HORIZONTAL, rotated.findViewById<LinearLayout>(R.id.test_panel).orientation)
             assertTrue(rotated.findViewById<View>(R.id.square).isActivated)
             assertEquals("Square pad, 3 taps", rotated.findViewById<View>(R.id.square).contentDescription)

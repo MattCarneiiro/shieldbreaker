@@ -2,6 +2,7 @@ package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.os.Build
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.view.View
@@ -28,6 +29,9 @@ class MainActivity : Activity() {
     private var session: ReconnectSession? = null
     private lateinit var connect: Button
     private var lastAddress = ""
+    private enum class Screen { DECK, TOUCH, TOOLS }
+    private var screen = Screen.DECK
+    private var unregisterBack: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,6 +41,12 @@ class MainActivity : Activity() {
 
         indicator = ConnectionIndicator(findViewById(R.id.connection), findViewById(R.id.check_result))
         indicator.reset()
+        findViewById<LauncherTile>(R.id.open_touch).setOnClickListener { show(Screen.TOUCH) }
+        findViewById<LauncherTile>(R.id.open_tools).apply {
+            describe(getString(R.string.tools_caption))
+            setOnClickListener { show(Screen.TOOLS) }
+        }
+        findViewById<Button>(R.id.back_to_deck).setOnClickListener { show(Screen.DECK) }
         val unresolved = savedInstanceState?.getString(STATE_UNRESOLVED)
         remote = RemotePanel(this, RemoteAction.entries.firstOrNull { it.id == unresolved })
         connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)
@@ -64,6 +74,50 @@ class MainActivity : Activity() {
             findViewById<PadButton>(pad.viewId).apply { bind(pad, ::activatePad) }
         }
         render()
+        val savedScreen = savedInstanceState?.getString(STATE_SCREEN)
+        show(Screen.entries.firstOrNull { it.name == savedScreen } ?: Screen.DECK)
+    }
+
+    // Navigation stays in one Activity so it never closes or recreates the paired socket.
+    private fun show(destination: Screen) {
+        val onDeck = destination == Screen.DECK
+        if (onDeck) {
+            unregisterBack?.invoke()
+            unregisterBack = null
+        } else if (Build.VERSION.SDK_INT >= 33 && unregisterBack == null) {
+            val callback = android.window.OnBackInvokedCallback { show(Screen.DECK) }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            unregisterBack = { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback) }
+        }
+        val previous = screen
+        screen = destination
+        findViewById<View>(R.id.deck).visibility = if (onDeck) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.deck_title).visibility = if (onDeck) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.back_to_deck).visibility = if (onDeck) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.test_panel).visibility = if (screen == Screen.TOUCH) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.tools).visibility = if (screen == Screen.TOOLS) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.panel_scroll).scrollTo(0, 0)
+        if (previous != screen) {
+            val focus = when {
+                !onDeck -> R.id.back_to_deck
+                previous == Screen.TOUCH -> R.id.open_touch
+                else -> R.id.open_tools
+            }
+            findViewById<View>(focus).requestFocus()
+        }
+    }
+
+    override fun onDestroy() {
+        unregisterBack?.invoke()
+        unregisterBack = null
+        super.onDestroy()
+    }
+
+    @Deprecated("Legacy Android back navigation")
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (screen == Screen.DECK) super.onBackPressed() else show(Screen.DECK)
     }
 
     private fun activatePad(pad: Pad) {
@@ -140,6 +194,7 @@ class MainActivity : Activity() {
             }
         )
         session = owner
+        findViewById<TextView>(R.id.tools_hint).setText(R.string.tools_busy)
         connectionButtons.forEach { it.isEnabled = it === connect }
         connect.setText(R.string.disconnect)
         owner.start()
@@ -155,6 +210,7 @@ class MainActivity : Activity() {
         session = null
         remote.detach()
         previous?.close()
+        findViewById<TextView>(R.id.tools_hint).setText(R.string.tools_hint)
         connect.setText(R.string.connect)
         connectionButtons.forEach { it.isEnabled = true }
     }
@@ -276,6 +332,7 @@ class MainActivity : Activity() {
         } else {
             getString(R.string.progress, counts.size, buttons.size)
         }
+        findViewById<LauncherTile>(R.id.open_touch).describe(label.text.toString())
         reset.isEnabled = counts.isNotEmpty()
         reset.alpha = if (reset.isEnabled) 1f else 0.5f
     }
@@ -284,11 +341,13 @@ class MainActivity : Activity() {
         counts.forEach { (pad, count) -> outState.putInt(pad.actionId, count) }
         outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
         outState.putString(STATE_UNRESOLVED, remote.unresolvedAction?.id)
+        outState.putString(STATE_SCREEN, screen.name)
         super.onSaveInstanceState(outState)
     }
 
     private companion object {
         const val STATE_FULLSCREEN = "fullscreen"
         const val STATE_UNRESOLVED = "unresolved_action"
+        const val STATE_SCREEN = "screen"
     }
 }

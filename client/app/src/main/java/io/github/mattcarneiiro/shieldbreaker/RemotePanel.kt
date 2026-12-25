@@ -8,18 +8,14 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.View
-import android.widget.Button
 import android.widget.TextView
 
 /** Main-thread controls for the current socket only. Local pads remain independent. */
 internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null) {
-    private val diagnostics = activity.findViewById<View>(R.id.diagnostics)
-    private val pairing = activity.findViewById<View>(R.id.pairing_controls)
-    private val controls = activity.findViewById<View>(R.id.remote_controls)
     private val result = activity.findViewById<TextView>(R.id.action_result)
     private val buttons = mapOf(
-        RemoteAction.INCREMENT to activity.findViewById<Button>(R.id.increment_pc),
-        RemoteAction.RESET to activity.findViewById<Button>(R.id.reset_pc_counter)
+        RemoteAction.INCREMENT to activity.findViewById<LauncherTile>(R.id.increment_pc),
+        RemoteAction.RESET to activity.findViewById<LauncherTile>(R.id.reset_pc_counter)
     )
     private var current: RemoteActions? = null
     private var pending: RemoteAction? = null
@@ -42,9 +38,6 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
 
     fun attach(actions: RemoteActions) {
         current = actions
-        diagnostics.visibility = View.GONE
-        pairing.visibility = View.GONE
-        controls.visibility = View.VISIBLE
         result.visibility = View.VISIBLE
         if (uncertain == null) show(text(R.string.pc_ready), text(R.string.pc_hint))
         enable(true)
@@ -71,9 +64,6 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         uncertain = unresolvedAction
         pending = null
         enable(false)
-        controls.visibility = View.GONE
-        diagnostics.visibility = View.VISIBLE
-        pairing.visibility = View.VISIBLE
         result.visibility = if (uncertain != null) View.VISIBLE else View.GONE
         uncertain?.let { warn(text(R.string.pc_unknown, label(it)), text(R.string.pc_check)) }
     }
@@ -97,9 +87,15 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     }
 
     private fun enable(enabled: Boolean) {
-        buttons.values.forEach {
-            it.isEnabled = enabled
-            it.alpha = if (enabled) 1f else 0.5f
+        buttons.forEach { (action, tile) ->
+            tile.isEnabled = enabled
+            val caption = when {
+                current == null -> R.string.deck_locked
+                !enabled -> R.string.deck_wait
+                action == RemoteAction.INCREMENT -> R.string.deck_increment
+                else -> R.string.deck_reset
+            }
+            tile.describe(text(caption), locked = current == null)
         }
     }
 }

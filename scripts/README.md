@@ -4,7 +4,7 @@
 
 Use one trusted Windows PC and one USB-connected tablet with debugging already authorized. Use matching Host and client builds, Android Platform Tools and .NET 10. Both USB scripts accept `-Adb` and `-HostExecutable` for explicit paths. The debug-only enrollment channel uses Android `run-as` for the ShieldBreaker package. Keep unrelated devices disconnected during setup.
 
-1. Open **Pair USB** on the tablet and tap **Prepare**. Wait for **Ready to pair**.
+1. Open **USB tools → Pair USB** on the tablet and tap **Prepare**. Wait for **Ready to pair**.
 2. From the repository root, run the first command once to exchange public certificate fingerprints. Run the second command whenever you want to verify the pairing.
 
 ```powershell
@@ -31,7 +31,7 @@ The Wi-Fi check uses TCP 38472. It requires neither ADB nor a USB cable after en
 
 ## Compare connection states
 
-Run either authenticated launcher. Type `host.connection` before connecting. The Host should be waiting on the selected transport. Run **Verify once** from the tablet. Check for the result under the buttons while the header remains **Disconnected** and the Host keeps waiting.
+Run either authenticated launcher. Type `host.connection` before connecting. The Host should be waiting on the selected transport. Run **Verify once** from the tablet. Check for the result below the header while the header remains **Disconnected** and the Host keeps waiting.
 
 Start a session with **Connect**. The header should show the chosen transport and **Connected**. Type `host.connection` again to confirm the same transport. Tap **Disconnect**, wait for **Paired session closed.** and check that the Host returns to waiting.
 
@@ -56,7 +56,7 @@ Use one USB-connected, authorized Android device running the [debug client](../c
 For a standalone [Host](../host/README.md), supply `-HostExecutable` pointing at ShieldBreaker.Host.exe. Use `-Adb` for an explicit path to adb.exe.
 
 1. Wait for **USB test ready**. The script creates a temporary mapping using `adb -d reverse --no-rebind tcp:38471 tcp:38471`. It refuses to overwrite an existing mapping.
-2. Tap **Test USB**. Confirm **Protocol v1 OK** on the device and **Protocol v1 hello acknowledged.** in the console. This confirms one [handshake](../contracts/README.md). The touch pads remain local.
+2. Tap **USB tools → Test USB**. Confirm **Protocol v1 OK** on the device and **Protocol v1 hello acknowledged.** in the console. This confirms one [handshake](../contracts/README.md). The touch pads remain local.
 3. To send the random installation ID, tap **Identify** twice. With a fresh Host, expect **Device 1** both times. The Host reports the first sighting and then a repeat. Other installations get different numbers during this run.
 4. Enter `host.exit` in the console. The script removes its mapping on normal exit. Another tap should show **No USB reply**.
 

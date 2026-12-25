@@ -26,6 +26,7 @@ class FullscreenTest {
             activity.onWindowFocusChanged(true)
             assertEquals("Exit fullscreen", toggle.contentDescription)
             assertEquals(0, activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            activity.findViewById<View>(R.id.open_touch).performClick()
             activity.findViewById<View>(R.id.circle).performClick()
             toggle.performClick()
             activity.findViewById<View>(R.id.wifi).performClick()

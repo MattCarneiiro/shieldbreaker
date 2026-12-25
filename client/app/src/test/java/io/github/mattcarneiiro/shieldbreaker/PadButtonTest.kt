@@ -23,6 +23,7 @@ import org.robolectric.annotation.Config
 class PadButtonTest {
     private fun withButton(test: (PadButton) -> Unit) {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            controller.get().findViewById<LauncherTile>(R.id.open_touch).performClick()
             val button = controller.get().findViewById<PadButton>(R.id.triangle)
             test(button)
         }

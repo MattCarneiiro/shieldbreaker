@@ -46,8 +46,10 @@ class TabletLayoutTest {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val root = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
+            activity.findViewById<View>(R.id.open_touch).performClick()
             repeat(3) { activity.findViewById<View>(R.id.triangle).performClick() }
             activity.findViewById<View>(R.id.cross).performClick()
+            activity.findViewById<View>(R.id.back_to_deck).performClick()
             val header = root.findViewById<TextView>(R.id.connection)
             val indicator = ConnectionIndicator(header, root.findViewById(R.id.check_result))
             if (name.endsWith("-bars")) root.findViewById<View>(R.id.fullscreen).performClick()
@@ -62,11 +64,16 @@ class TabletLayoutTest {
                     else ActionFeedback(ActionStatus.EXECUTED, 2))
                 root.findViewById<TextView>(R.id.wifi).setText(R.string.disconnect)
             }
-            root.measure(
-                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-            )
-            root.layout(0, 0, width, height)
+            fun layout() {
+                root.measure(
+                    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+                )
+                root.layout(0, 0, width, height)
+                val contentHeight = root.getChildAt(0).height
+                assertTrue("Content height $contentHeight exceeds $height", contentHeight <= height)
+            }
+            layout()
             assertEquals(1, header.lineCount)
             if (connected) {
                 val feedback = root.findViewById<TextView>(R.id.action_result)
@@ -76,12 +83,8 @@ class TabletLayoutTest {
             assertEquals(1, root.findViewById<TextView>(R.id.check_result).lineCount)
             val panel = root.findViewById<LinearLayout>(R.id.test_panel)
             assertEquals(if (width > height) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL, panel.orientation)
-            val contentHeight = root.getChildAt(0).height
-            assertTrue("Content height $contentHeight exceeds $height", contentHeight <= height)
             val minSize = 48 * activity.resources.displayMetrics.density
-            val controls = if (connected) listOf(R.id.increment_pc, R.id.reset_pc_counter)
-                else listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify)
-            for (id in controls + listOf(R.id.wifi, R.id.fullscreen)) {
+            fun visible(id: Int) {
                 val button = root.findViewById<View>(id)
                 if (button is TextView) assertEquals(1, button.lineCount)
                 assertTrue(button.width >= minSize && button.height >= minSize)
@@ -90,18 +93,8 @@ class TabletLayoutTest {
                 assertEquals(button.width, bounds.width())
                 assertEquals(button.height, bounds.height())
             }
-            Pad.entries.forEach { pad ->
-                val button = root.findViewById<View>(pad.viewId)
-                assertTrue(button.width >= minSize && button.height >= minSize)
-                val bounds = android.graphics.Rect()
-                assertTrue(button.getGlobalVisibleRect(bounds))
-                assertEquals(button.width, bounds.width())
-                assertEquals(button.height, bounds.height())
-            }
-            val lastPad = root.findViewById<View>(R.id.cross)
-            val bounds = android.graphics.Rect()
-            assertTrue(lastPad.getGlobalVisibleRect(bounds))
-            assertTrue(height - bounds.bottom < 32 * activity.resources.displayMetrics.density)
+            listOf(R.id.increment_pc, R.id.reset_pc_counter, R.id.open_touch, R.id.open_tools,
+                R.id.wifi, R.id.fullscreen).forEach(::visible)
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             bitmap.eraseColor(activity.getColor(R.color.canvas))
             root.draw(Canvas(bitmap))
@@ -109,6 +102,16 @@ class TabletLayoutTest {
             output.mkdirs()
             val file = File(output, "$name.png")
             file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            root.findViewById<View>(R.id.open_tools).performClick()
+            layout()
+            listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.back_to_deck).forEach(::visible)
+            root.findViewById<View>(R.id.back_to_deck).performClick()
+            root.findViewById<View>(R.id.open_touch).performClick()
+            layout()
+            Pad.entries.forEach { visible(it.viewId) }
+            val bounds = android.graphics.Rect()
+            assertTrue(root.findViewById<View>(R.id.cross).getGlobalVisibleRect(bounds))
+            assertTrue(height - bounds.bottom < 32 * activity.resources.displayMetrics.density)
         }
     }
 }
