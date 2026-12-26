@@ -87,15 +87,25 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                     text(R.string.shortcut_foreground), R.drawable.action_done, R.color.lime)
                 ActionFeedbackKind.LAUNCH -> show(text(R.string.app_launch_requested, label(action)),
                     text(R.string.app_launch_accepted), R.drawable.action_done, R.color.lime)
+                ActionFeedbackKind.SCRIPT -> show(text(R.string.script_started, label(action)),
+                    text(R.string.script_on_pc), R.drawable.action_done, R.color.lime)
             }
             ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)),
-                text(if (action.opensTarget) R.string.target_grant else R.string.pc_grant, action.id))
+                text(when {
+                    action.opensTarget -> R.string.target_grant
+                    action.feedbackKind == ActionFeedbackKind.SCRIPT -> R.string.script_grant
+                    else -> R.string.pc_grant
+                }, action.id))
             ActionStatus.DUPLICATE -> warn(text(R.string.pc_duplicate, label(action)), text(R.string.pc_check))
             ActionStatus.LIMIT -> warn(text(R.string.pc_limit), text(R.string.pc_restart))
             ActionStatus.FAILED -> {
-                val title = if (action.feedbackKind == ActionFeedbackKind.LAUNCH) R.string.app_launch_failed
-                    else R.string.shortcut_failed
-                warn(text(title, label(action)), text(R.string.pc_check))
+                val title = when (action.feedbackKind) {
+                    ActionFeedbackKind.LAUNCH -> R.string.app_launch_failed
+                    ActionFeedbackKind.SCRIPT -> R.string.script_failed
+                    else -> R.string.shortcut_failed
+                }
+                val detail = if (action.feedbackKind == ActionFeedbackKind.SCRIPT) R.string.script_check else R.string.pc_check
+                warn(text(title, label(action)), text(detail))
             }
         }
         pending = null

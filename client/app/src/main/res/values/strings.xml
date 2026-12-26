@@ -132,5 +132,18 @@
     <string name="target_3">PC target 3</string>
     <string name="target_4">PC target 4</string>
     <string name="target_grant">Configure this slot on the PC, then run action.allow %1$s.</string>
+    <string name="script_run_1">Run PC script 1</string>
+    <string name="script_run_2">Run PC script 2</string>
+    <string name="script_run_3">Run PC script 3</string>
+    <string name="script_run_4">Run PC script 4</string>
+    <string name="script_1">PC script 1</string>
+    <string name="script_2">PC script 2</string>
+    <string name="script_3">PC script 3</string>
+    <string name="script_4">PC script 4</string>
+    <string name="script_started">Script started · %1$s</string>
+    <string name="script_on_pc">The script runs on the PC. Its result stays in the Host console.</string>
+    <string name="script_failed">Could not run · %1$s</string>
+    <string name="script_check">It may still be running or changed since it was pinned. Check the Host console.</string>
+    <string name="script_grant">Pin this script on the PC, then run action.allow %1$s.</string>
     <string name="app_launch_failed">Could not open · %1$s</string>
 </resources>

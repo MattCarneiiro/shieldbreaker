@@ -81,6 +81,27 @@ class RemoteActionsTest {
     }
 
     @Test
+    fun scriptSlotsUseTheirOwnFeedbackModeAndSendNoScriptData() {
+        val scriptId = UUID.fromString("c41e9a27-3b6d-4d85-a0f2-7e5b18c96d30")
+        val first = ProbeRequest(scriptId, action = RemoteAction.RUN_SCRIPT_1)
+        val reply = fixture("execute_script_ack")
+        assertEquals(fixture("execute_script").filterNot(Char::isWhitespace), first.encode().decodeToString())
+        for (status in ActionStatus.entries) {
+            assertEquals(ActionFeedback(status), first.decode(reply.replace("executed", status.wireName).toByteArray())?.feedback)
+        }
+        assertNull(ProbeRequest(scriptId, action = RemoteAction.RUN_SCRIPT_2).decode(reply.toByteArray()))
+        assertNull(ProbeRequest(scriptId, action = RemoteAction.OPEN_TARGET_1).decode(reply.toByteArray()))
+        assertNull(first.decode(reply.replace("{", "{\"counterValue\":1,").toByteArray()))
+        assertNull(first.decode(reply.replace("{", "{\"output\":\"done\",").toByteArray()))
+        val slots = RemoteAction.entries.filter { it.feedbackKind == ActionFeedbackKind.SCRIPT }
+        assertEquals(listOf("script.slot1", "script.slot2", "script.slot3", "script.slot4"), slots.map { it.id })
+        for (slot in slots) {
+            val encoded = ProbeRequest(action = slot).encode().decodeToString()
+            assertTrue(encoded.endsWith("\"actionId\":\"${slot.id}\",\"feedback\":\"script\"}"))
+        }
+    }
+
+    @Test
     fun valueMustMatchTheActionAndUseUnsignedIntegerSpelling() {
         val reset = ProbeRequest(id, action = RemoteAction.RESET)
         val clear = ack.replace("counter.increment", "counter.reset")

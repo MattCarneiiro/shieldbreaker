@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.21.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.22.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -23,7 +23,7 @@ Select **Pages** on Home to switch pages or create one. On a custom page, open *
 
 ## Buttons
 
-On a custom page, tap **Add button**, enter a name and choose a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator** or **Open PC target 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.
+On a custom page, tap **Add button**, enter a name and choose a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator**, **Open PC target 1** to **4** or **Run PC script 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.
 
 Configured buttons follow the same rules as the Home PC shortcuts. They stay locked until a paired session is ready, pause while an action is pending and show the result below the page. The Host still checks each permission. Buttons reopen with their page. Deleting a page removes its buttons.
 
@@ -32,6 +32,8 @@ For keyboard shortcuts, use the matching Windows Host and grant each action in t
 Notepad and Calculator need separate grants on the matching Windows Host. **Launch requested** means Windows accepted the request to start the app. [Host application commands](../host/README.md#open-windows-applications)
 
 Each PC target is a numbered slot. The PC owner chooses its file or folder on the Windows Host, and the tablet never sends or stores a path. An empty or ungranted slot shows **Blocked**. [Set up PC targets](../host/README.md#open-files-and-folders)
+
+Each PC script is also a numbered slot. The PC owner pins the script on the Windows Host, and the tablet sends no path, arguments or script text. **Script started** means the script is running on the PC. Its exit code appears only in the Host console. **Could not run** means the script was still running, changed after it was pinned, or did not start. [Set up PC scripts](../host/README.md#run-authorized-scripts)
 
 ## Widgets
 

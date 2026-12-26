@@ -93,6 +93,25 @@ Use slots 1 to 4 and an absolute path to an existing local file or folder. The H
 
 `action.list` shows each loaded slot with its path. Grant a slot with `action.allow open.slot1`. The tablet sends only the slot number. Before opening, the Host checks the target again, then asks Windows to open it with the default app or File Explorer. **Launch requested** means Windows accepted the request. Slots without a target stay blocked. Revoke a slot using `action.revoke`. Grants expire when the Host exits.
 
+## Run authorized scripts
+
+Use the Windows Host with client 0.22.0 or later. The tablet offers four numbered script slots. You pin each one in `%LOCALAPPDATA%\ShieldBreaker\authorized-scripts.json` with the script's absolute path and its SHA-256 hash:
+
+```json
+{
+  "version": 1,
+  "scripts": [
+    { "slot": 1, "path": "C:\\Users\\you\\Scripts\\backup.ps1", "sha256": "<64 hex characters>" }
+  ]
+}
+```
+
+Get the hash using `Get-FileHash C:\Users\you\Scripts\backup.ps1`. Only local `.ps1`, `.bat` and `.cmd` files up to 1 MB are allowed. Batch paths can't contain `%`, `^`, `&`, `|`, `<`, `>` or `!`. The Host skips entries with a missing file or a different hash, prints a warning, and still starts. It reads the file at startup, so restart it after a change. Editing a script changes its hash, so pin the new hash after each edit.
+
+`action.list` shows each pinned slot with its path. Grant a slot using `action.allow script.slot1`. The tablet sends only the slot number. Before each run, the Host locks the file against writes, renames and deletes, then checks the hash again. It keeps the lock until the script exits. PowerShell scripts run with `powershell.exe -NoLogo -NoProfile -NonInteractive -File` and batch files with `cmd.exe /d /c`, without a window or extra arguments. The working folder is the script's folder. Your PowerShell execution policy still applies, and the Host never bypasses it.
+
+Each slot runs once at a time. A tap while the slot is still running reports **Could not run**. When the script ends, the Host console prints its exit code. Its output is not captured or sent to the tablet. Revoke a slot using `action.revoke`. Grants expire when the Host exits.
+
 ## Share Host uptime
 
 After the first paired heartbeat the tablet can read the [Host snapshot](../contracts/README.md). The server takes the transport from the listener and reads the same monotonic runtime as `host.uptime`. It sends a complete sample on demand without calling the console dispatcher. The tablet may display a slightly older sample than a console query. A restart creates a fresh runtime.

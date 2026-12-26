@@ -36,6 +36,13 @@ internal static class TargetLaunch
 
     internal static string Id(int slot) => $"open.slot{slot}";
 
+    /// <summary>Reads a small JSON file. Windows PowerShell 5.1 writes UTF-8 with a byte order mark, so skip it.</summary>
+    internal static ReadOnlyMemory<byte> ReadJson(string file)
+    {
+        byte[] bytes = File.ReadAllBytes(file);
+        return bytes.AsMemory(bytes.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]) ? 3 : 0);
+    }
+
     internal static bool IsId(string id) =>
         id.Length == 10 && id.StartsWith("open.slot", StringComparison.Ordinal) && id[9] is >= '1' and <= '4';
 
@@ -52,7 +59,7 @@ internal static class TargetLaunch
             if (!File.Exists(file)) return new(targets, warnings);
             if (new FileInfo(file).Length > MaxConfigurationBytes)
                 return new(targets, ["Launch targets ignored: the file is larger than 16 KB."]);
-            using var document = JsonDocument.Parse(File.ReadAllBytes(file), Options);
+            using var document = JsonDocument.Parse(ReadJson(file), Options);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object || root.EnumerateObject().Count() != 2 ||
                 !root.TryGetProperty("version", out var version) || version.GetRawText() != "1" ||
@@ -96,6 +103,15 @@ internal static class TargetLaunch
     /// <summary>Returns the kind only for a canonical, local, existing file or folder that is not executable.</summary>
     internal static TargetKind? Check(string path, Func<string, TargetKind?> probe, string? pathExtensions = null)
     {
+        if (Canonical(path) is not { } full) return null;
+        var kind = probe(full);
+        if (kind == TargetKind.File && Blocked(System.IO.Path.GetExtension(full), pathExtensions)) return null;
+        return kind;
+    }
+
+    /// <summary>Returns the full path only when the input is already an absolute, local and canonical path.</summary>
+    internal static string? Canonical(string path)
+    {
         if (path.Length is < 3 or > 260 || path.StartsWith(@"\\", StringComparison.Ordinal) ||
             path.StartsWith("//", StringComparison.Ordinal) || path.IndexOf(':', 2) >= 0 ||
             path.IndexOfAny(System.IO.Path.GetInvalidPathChars()) >= 0 || !System.IO.Path.IsPathFullyQualified(path))
@@ -112,11 +128,8 @@ internal static class TargetLaunch
             return null;
         }
         // Windows quietly drops trailing dots and spaces, which could hide a real extension.
-        if (!string.Equals(full.TrimEnd('\\', '/'), path.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
-            return null;
-        var kind = probe(full);
-        if (kind == TargetKind.File && Blocked(System.IO.Path.GetExtension(full), pathExtensions)) return null;
-        return kind;
+        return string.Equals(full.TrimEnd('\\', '/'), path.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)
+            ? full : null;
     }
 
     private static bool Blocked(string extension, string? pathExtensions) =>
