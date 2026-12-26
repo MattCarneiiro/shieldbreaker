@@ -102,6 +102,27 @@ class RemoteActionsTest {
     }
 
     @Test
+    fun macroSlotsUseTheirOwnFeedbackModeAndSendNoSteps() {
+        val macroId = UUID.fromString("7f3b2d91-5c4e-4a86-b1d0-9e6a3c8f2b47")
+        val first = ProbeRequest(macroId, action = RemoteAction.RUN_MACRO_1)
+        val reply = fixture("execute_macro_ack")
+        assertEquals(fixture("execute_macro").filterNot(Char::isWhitespace), first.encode().decodeToString())
+        for (status in ActionStatus.entries) {
+            assertEquals(ActionFeedback(status), first.decode(reply.replace("executed", status.wireName).toByteArray())?.feedback)
+        }
+        assertNull(ProbeRequest(macroId, action = RemoteAction.RUN_MACRO_2).decode(reply.toByteArray()))
+        assertNull(ProbeRequest(macroId, action = RemoteAction.RUN_SCRIPT_1).decode(reply.toByteArray()))
+        assertNull(first.decode(reply.replace("{", "{\"counterValue\":1,").toByteArray()))
+        assertNull(first.decode(reply.replace("{", "{\"steps\":3,").toByteArray()))
+        val slots = RemoteAction.entries.filter { it.feedbackKind == ActionFeedbackKind.MACRO }
+        assertEquals(listOf("macro.slot1", "macro.slot2", "macro.slot3", "macro.slot4"), slots.map { it.id })
+        for (slot in slots) {
+            val encoded = ProbeRequest(action = slot).encode().decodeToString()
+            assertTrue(encoded.endsWith("\"actionId\":\"${slot.id}\",\"feedback\":\"macro\"}"))
+        }
+    }
+
+    @Test
     fun valueMustMatchTheActionAndUseUnsignedIntegerSpelling() {
         val reset = ProbeRequest(id, action = RemoteAction.RESET)
         val clear = ack.replace("counter.increment", "counter.reset")

@@ -75,9 +75,13 @@ Client 0.21.0 [opens a Host target](v1/execute_open.json) with a slot action ID,
 
 Client 0.22.0 [runs a Host script](v1/execute_script.json) with a slot action ID, `script.slot1` through `script.slot4`, and `"feedback": "script"`. The request never carries a path, arguments or script text. The Host maps each slot to a script that the PC owner pinned by path and SHA-256 hash. The [acknowledgement](v1/execute_script_ack.json) has no counter value. `executed` means the script process started. The exit code stays in the Host console. `failed` means the script no longer matched its pinned hash, was still running, or did not start. An unconfigured or ungranted slot returns `denied`.
 
+## Version 1 · Sequential macros
+
+Client 0.23.0 [runs a Host macro](v1/execute_macro.json) with a slot action ID, `macro.slot1` through `macro.slot4`, and `"feedback": "macro"`. The request never carries steps. The Host maps each slot to a list of its own action IDs and pauses that the PC owner defined. The [acknowledgement](v1/execute_macro_ack.json) has no counter value. `executed` means the macro started. Its steps then run on the Host, and their results stay in the Host console. `failed` means a step was not granted or another macro was still running. An unconfigured or ungranted slot returns `denied`.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All twenty examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All twenty-two examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -100,6 +104,8 @@ Test-Json -Path v1/execute_open.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_open_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_script.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_script_ack.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_macro.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_macro_ack.json -SchemaFile v1/execute.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

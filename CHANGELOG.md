@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added four Host-defined sequential macro slots for custom deck buttons (MAC-008).
 - Added four Host-pinned PowerShell and batch script slots for custom deck buttons (MAC-007).
 - Added four Host-configured file and folder targets for custom deck buttons (MAC-006).
 - Added Host-authorized Notepad and Calculator actions for custom deck buttons (MAC-005).

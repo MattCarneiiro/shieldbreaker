@@ -6,7 +6,7 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 
 internal enum class ActionFeedbackKind(val wireName: String) {
-    COUNTER("counter"), SHORTCUT("shortcut"), LAUNCH("launch"), SCRIPT("script")
+    COUNTER("counter"), SHORTCUT("shortcut"), LAUNCH("launch"), SCRIPT("script"), MACRO("macro")
 }
 
 internal enum class RemoteAction(
@@ -30,7 +30,12 @@ internal enum class RemoteAction(
     RUN_SCRIPT_1("script.slot1", ActionFeedbackKind.SCRIPT, R.string.script_run_1, R.string.script_1),
     RUN_SCRIPT_2("script.slot2", ActionFeedbackKind.SCRIPT, R.string.script_run_2, R.string.script_2),
     RUN_SCRIPT_3("script.slot3", ActionFeedbackKind.SCRIPT, R.string.script_run_3, R.string.script_3),
-    RUN_SCRIPT_4("script.slot4", ActionFeedbackKind.SCRIPT, R.string.script_run_4, R.string.script_4);
+    RUN_SCRIPT_4("script.slot4", ActionFeedbackKind.SCRIPT, R.string.script_run_4, R.string.script_4),
+    // The PC owner defines each macro's steps. The tablet never sends or stores them.
+    RUN_MACRO_1("macro.slot1", ActionFeedbackKind.MACRO, R.string.macro_run_1, R.string.macro_1),
+    RUN_MACRO_2("macro.slot2", ActionFeedbackKind.MACRO, R.string.macro_run_2, R.string.macro_2),
+    RUN_MACRO_3("macro.slot3", ActionFeedbackKind.MACRO, R.string.macro_run_3, R.string.macro_3),
+    RUN_MACRO_4("macro.slot4", ActionFeedbackKind.MACRO, R.string.macro_run_4, R.string.macro_4);
 
     val reportsCounter: Boolean get() = feedbackKind == ActionFeedbackKind.COUNTER
     val opensTarget: Boolean get() = id.startsWith("open.slot")

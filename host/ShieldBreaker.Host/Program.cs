@@ -45,13 +45,16 @@ try
     }
     using var pairing = identity;
     bool windows = OperatingSystem.IsWindows();
+    var macros = windows ? MacroLaunch.Load(MacroLaunch.DefaultPath()) : null;
+    var macroWarnings = new List<string>(macros?.Warnings ?? []);
     var scripts = windows ? ScriptLaunch.Load(ScriptLaunch.DefaultPath()) : null;
     var scriptRunner = ScriptRunner.CreateForWindows(Console.Out);
     var targets = windows ? TargetLaunch.Load(TargetLaunch.DefaultPath(), TargetLaunch.Probe,
         Environment.GetEnvironmentVariable("PATHEXT")) : null;
     var registry = ActionRegistry.CreateDemo(windows ? KeyboardShortcuts.TrySend : null,
         windows ? ApplicationLaunch.TryStart : null, targets?.Targets, windows ? TargetLaunch.TryOpen : null,
-        scripts?.Scripts, scriptRunner is null ? null : scriptRunner.Run);
+        scripts?.Scripts, scriptRunner is null ? null : scriptRunner.Run,
+        macros?.Macros, macros is null ? null : MacroRunner.CreateDefault(Console.Out), macroWarnings);
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry);
     if (server is not null)
@@ -73,6 +76,9 @@ try
         foreach (var warning in scripts.Warnings) Console.WriteLine(warning);
         if (scripts.Scripts.Count > 0) Console.WriteLine($"Authorized scripts loaded: {scripts.Scripts.Count}. See action.list.");
     }
+    foreach (var warning in macroWarnings) Console.WriteLine(warning);
+    int macroCount = registry.List().Count(action => MacroLaunch.IsId(action.Id));
+    if (macroCount > 0) Console.WriteLine($"Macros loaded: {macroCount}. See action.list.");
     var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, actions), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
