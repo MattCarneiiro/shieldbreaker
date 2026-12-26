@@ -5,6 +5,7 @@
 Use one trusted Windows PC and one USB-connected tablet with debugging already authorized. Use matching Host and client builds, Android Platform Tools and .NET 10. Both USB scripts accept `-Adb` and `-HostExecutable` for explicit paths. The debug-only enrollment channel uses Android `run-as` for the ShieldBreaker package. Keep unrelated devices disconnected during setup.
 
 1. Open **USB tools → Pair USB** on the tablet and tap **Prepare**. Wait for **Ready to pair**.
+   For the side-by-side **ShieldBreaker Dev** installation, prepare in that app and pass `-Dev` to `Pair-USB.ps1`. This selects the Dev package's pairing records. The Host launcher is the same for both variants.
 2. From the repository root, run the first command once to exchange public certificate fingerprints. Run the second command whenever you want to verify the pairing.
 
 ```powershell

@@ -11,8 +11,16 @@ android {
         applicationId 'io.github.mattcarneiiro.shieldbreaker'
         minSdk 24
         targetSdk 35
-        versionCode 17
-        versionName '0.14.0'
+        versionCode 18
+        versionName '0.15.0'
+    }
+
+    buildTypes {
+        dev {
+            initWith debug
+            applicationIdSuffix '.dev'
+            matchingFallbacks = ['debug']
+        }
     }
 
     compileOptions {
