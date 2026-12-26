@@ -90,7 +90,15 @@
     <string name="page_delete">Delete</string>
     <string name="page_name">Page name</string>
     <item type="id" name="page_input" />
+    <item type="id" name="button_input" />
     <string name="page_invalid">Enter a unique, nonblank page name.</string>
     <string name="page_confirm">Delete “%1$s”?</string>
     <string name="page_empty">This page is empty.</string>
+    <string name="add_button">Add button</string>
+    <string name="edit_button">Edit</string>
+    <string name="edit_named_button">Edit %1$s</string>
+    <string name="button_name">Button name</string>
+    <string name="button_invalid">Enter a unique, nonblank button name (maximum length: %1$d).</string>
+    <string name="remove_button">Remove</string>
+    <string name="remove_named_button">Remove “%1$s”?</string>
 </resources>

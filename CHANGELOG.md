@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added configurable PC counter buttons on custom deck pages (UI-005).
 - Added an opt-in USB round-trip check between Android and Windows, with a temporary ADB reverse mapping.
 - Added the local Windows console host with status, uptime and exit commands.
 - Established the documentation skeleton, contributor guidance and review process.
