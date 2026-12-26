@@ -15,6 +15,12 @@ The two PC shortcuts stay locked until a paired session is ready. The Host still
 
 Tap **Control deck** or use Android Back from either tool to return. Switching tools keeps the session and latest result. Rotation restores the selected screen and local counts, and ends the live connection. A fresh launch starts disconnected on the deck. The four shortcuts are fixed in this version.
 
+## Pages
+
+To keep a separate tablet installation for a second development PC, build with `gradlew.bat assembleDev`. Install `app/build/outputs/apk/dev/app-dev.apk` and open **ShieldBreaker Dev**. This variant has its own Android application ID and pairing data. For its USB enrollment, use `Pair-USB.ps1 -Dev` on the second PC. Each PC can subsequently update its own installation using the same signing key.
+
+Select **Pages** on Home to switch pages or create one. On a custom page, open **Pages** to rename or delete it. Deleting the selected page returns to Home. Custom pages are empty. Rotation restores the page list and selection. A fresh launch starts with Home alone.
+
 ## Touch test
 
 Choose **Touch test**. Each pad has its own counter. Tap Triangle three times and it shows **3 taps**. The progress bar still reads **Pads tested · 1/4** because you have tried one of the four shapes. A check mark appears on the first tap.

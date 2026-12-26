@@ -31,11 +31,14 @@ class MainActivity : Activity() {
     private var lastAddress = ""
     private enum class Screen { DECK, TOUCH, TOOLS }
     private var screen = Screen.DECK
+    private lateinit var pages: DeckPages
     private var unregisterBack: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        pages = DeckPages(savedInstanceState?.getBundle("pages"), getString(R.string.page_home))
+        findViewById<Button>(R.id.pages).setOnClickListener { choosePage() }
         fullscreen = Fullscreen(window, findViewById(R.id.fullscreen),
             savedInstanceState?.getBoolean(STATE_FULLSCREEN, true) ?: true)
 
@@ -92,8 +95,14 @@ class MainActivity : Activity() {
         }
         val previous = screen
         screen = destination
-        findViewById<View>(R.id.deck).visibility = if (onDeck) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.deck_title).visibility = if (onDeck) View.VISIBLE else View.GONE
+        val home = pages.selected == pages.home
+        findViewById<View>(R.id.deck).visibility = if (onDeck && home) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.empty_page).visibility = if (onDeck && !home) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.pages).visibility = if (onDeck) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.deck_title).apply {
+            text = pages.selected.name
+            visibility = if (onDeck) View.VISIBLE else View.GONE
+        }
         findViewById<View>(R.id.back_to_deck).visibility = if (onDeck) View.GONE else View.VISIBLE
         findViewById<View>(R.id.test_panel).visibility = if (screen == Screen.TOUCH) View.VISIBLE else View.GONE
         findViewById<View>(R.id.tools).visibility = if (screen == Screen.TOOLS) View.VISIBLE else View.GONE
@@ -105,6 +114,53 @@ class MainActivity : Activity() {
                 else -> R.id.open_tools
             }
             findViewById<View>(focus).requestFocus()
+        }
+    }
+
+    private fun choosePage() {
+        val choices = pages.pages.map { it.name }.toTypedArray()
+        val dialog = AlertDialog.Builder(this).setTitle(R.string.pages)
+            .setSingleChoiceItems(choices, pages.pages.indexOf(pages.selected)) { picker, index ->
+                pages.select(pages.pages[index])
+                picker.dismiss()
+                show(Screen.DECK)
+            }
+            .setPositiveButton(R.string.page_new) { _, _ -> editPage(false) }
+        if (pages.selected != pages.home) {
+            dialog.setNeutralButton(R.string.page_rename) { _, _ -> editPage(true) }
+            dialog.setNegativeButton(R.string.page_delete) { _, _ ->
+                AlertDialog.Builder(this).setMessage(getString(R.string.page_confirm, pages.selected.name))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.page_delete) { _, _ ->
+                        pages.deleteSelected()
+                        show(Screen.DECK)
+                    }.show()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun editPage(rename: Boolean) {
+        val input = EditText(this).apply {
+            id = R.id.page_input
+            setSingleLine()
+            hint = getString(R.string.page_name)
+            if (rename) {
+                setText(pages.selected.name)
+                selectAll()
+            }
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(if (rename) R.string.page_rename else R.string.page_new)
+            .setView(input).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, null).show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val name = input.text.toString()
+            val accepted = if (rename) pages.rename(name) else pages.create(name)
+            if (accepted) {
+                dialog.dismiss()
+                show(Screen.DECK)
+            } else input.error = getString(R.string.page_invalid)
         }
     }
 
@@ -338,6 +394,7 @@ class MainActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBundle("pages", pages.save())
         counts.forEach { (pad, count) -> outState.putInt(pad.actionId, count) }
         outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
         outState.putString(STATE_UNRESOLVED, remote.unresolvedAction?.id)

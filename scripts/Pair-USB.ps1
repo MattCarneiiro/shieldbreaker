@@ -1,10 +1,12 @@
 param(
     [string]$Adb = 'adb',
-    [string]$HostExecutable
+    [string]$HostExecutable,
+    [switch]$Dev
 )
 
 $ErrorActionPreference = 'Stop'
 $package = 'io.github.mattcarneiiro.shieldbreaker'
+if ($Dev) { $package += '.dev' }
 $project = Join-Path $PSScriptRoot '../host/ShieldBreaker.Host'
 if ($HostExecutable) {
     $HostExecutable = (Resolve-Path -LiteralPath $HostExecutable).Path
