@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added Host-authorized Notepad and Calculator actions for custom deck buttons (MAC-005).
 - Added Host-authorized Ctrl+A and Ctrl+F shortcuts for custom deck buttons (MAC-004).
 - Saved deck pages, buttons, widgets, selected page and theme across launches (UI-008).
 - Added Original and High contrast themes for the tablet client (UI-007).

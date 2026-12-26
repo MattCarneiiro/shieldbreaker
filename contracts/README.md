@@ -63,9 +63,13 @@ For an opted-in action, a successful [execute_ack](v1/execute_feedback_ack.json)
 
 Keyboard actions use the same request ID and permission rules. Client 0.19.0 requests [shortcut feedback](v1/execute_shortcut.json) using `"feedback": "shortcut"` and a fixed action ID, `keyboard.selectall` or `keyboard.find`. The [acknowledgement](v1/execute_shortcut_ack.json) has five fields and never contains `counterValue`. `executed` means Windows accepted the key events. `failed` means the Host could not submit the complete chord. This status is specific to keyboard actions. Upgrade the Host before using the new actions.
 
+## Version 1 · Application launch feedback
+
+Client 0.20.0 sends [application launch requests](v1/execute_launch.json) with `"feedback": "launch"` and a fixed action ID, `app.notepad` or `app.calculator`. The [acknowledgement](v1/execute_launch_ack.json) carries the matching request and action IDs with a status, without a counter value. `executed` means Windows accepted the launch request. `failed` means the Host could not start the executable. The existing authentication, grants and request ID rules apply.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All fourteen examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All sixteen examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -82,6 +86,8 @@ Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_shortcut.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_shortcut_ack.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_launch.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_launch_ack.json -SchemaFile v1/execute.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

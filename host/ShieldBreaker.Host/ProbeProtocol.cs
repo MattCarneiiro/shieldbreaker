@@ -53,11 +53,18 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
                 {
                     bool hasFeedback = root.TryGetProperty("feedback", out var feedback);
                     if (fields != (hasFeedback ? 5 : 4)) return null;
-                    bool isCounter = actionId is "counter.increment" or "counter.reset";
-                    bool isShortcut = actionId is KeyboardShortcuts.SelectAllId or KeyboardShortcuts.FindId;
-                    if (hasFeedback && (feedback.ValueKind != JsonValueKind.String ||
-                        !feedback.ValueEquals(isCounter ? "counter" : "shortcut"))) return null;
-                    if (!isCounter && (!isShortcut || !hasFeedback)) return null;
+                    string? feedbackKind = actionId switch
+                    {
+                        "counter.increment" or "counter.reset" => "counter",
+                        KeyboardShortcuts.SelectAllId or KeyboardShortcuts.FindId => "shortcut",
+                        ApplicationLaunch.NotepadId or ApplicationLaunch.CalculatorId => "launch",
+                        _ => null
+                    };
+                    if (feedbackKind is null) return null;
+                    bool isCounter = feedbackKind == "counter";
+                    if (hasFeedback
+                        ? feedback.ValueKind != JsonValueKind.String || !feedback.ValueEquals(feedbackKind)
+                        : !isCounter) return null;
                     return Execute(actions, requestId, actionId, isCounter && hasFeedback);
                 }
                 if (fields != 3 || !type.ValueEquals("state")) return null;

@@ -46,6 +46,23 @@ class RemoteActionsTest {
     }
 
     @Test
+    fun applicationLaunchHasItsOwnFeedbackModeAndStrictAcknowledgement() {
+        val notepad = ProbeRequest(id, action = RemoteAction.OPEN_NOTEPAD)
+        val calculator = ProbeRequest(id, action = RemoteAction.OPEN_CALCULATOR)
+        val reply = fixture("execute_launch_ack")
+        assertEquals(fixture("execute_launch").filterNot(Char::isWhitespace), notepad.encode().decodeToString())
+        for (status in ActionStatus.entries) {
+            val outcome = reply.replace("executed", status.wireName)
+            assertEquals(ActionFeedback(status), notepad.decode(outcome.toByteArray())?.feedback)
+        }
+        assertNull(calculator.decode(reply.toByteArray()))
+        assertEquals(ActionFeedback(ActionStatus.EXECUTED),
+            calculator.decode(reply.replace("app.notepad", "app.calculator").toByteArray())?.feedback)
+        assertNull(notepad.decode(reply.replace("{", "{\"counterValue\":1,").toByteArray()))
+        assertNull(notepad.decode(reply.replace("{", "{\"output\":\"extra\",").toByteArray()))
+    }
+
+    @Test
     fun valueMustMatchTheActionAndUseUnsignedIntegerSpelling() {
         val reset = ProbeRequest(id, action = RemoteAction.RESET)
         val clear = ack.replace("counter.increment", "counter.reset")

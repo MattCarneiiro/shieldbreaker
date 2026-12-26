@@ -5,16 +5,24 @@ import java.net.ProtocolException
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 
+internal enum class ActionFeedbackKind(val wireName: String) {
+    COUNTER("counter"), SHORTCUT("shortcut"), LAUNCH("launch")
+}
+
 internal enum class RemoteAction(
     val id: String,
+    val feedbackKind: ActionFeedbackKind,
     val optionLabel: Int,
-    val feedbackLabel: Int = optionLabel,
-    val reportsCounter: Boolean = false
+    val feedbackLabel: Int = optionLabel
 ) {
-    INCREMENT("counter.increment", R.string.increment_pc, R.string.pc_add, reportsCounter = true),
-    RESET("counter.reset", R.string.reset_pc_counter, R.string.pc_reset, reportsCounter = true),
-    SELECT_ALL("keyboard.selectall", R.string.shortcut_select_all),
-    FIND("keyboard.find", R.string.shortcut_find)
+    INCREMENT("counter.increment", ActionFeedbackKind.COUNTER, R.string.increment_pc, R.string.pc_add),
+    RESET("counter.reset", ActionFeedbackKind.COUNTER, R.string.reset_pc_counter, R.string.pc_reset),
+    SELECT_ALL("keyboard.selectall", ActionFeedbackKind.SHORTCUT, R.string.shortcut_select_all),
+    FIND("keyboard.find", ActionFeedbackKind.SHORTCUT, R.string.shortcut_find),
+    OPEN_NOTEPAD("app.notepad", ActionFeedbackKind.LAUNCH, R.string.app_open_notepad, R.string.app_notepad),
+    OPEN_CALCULATOR("app.calculator", ActionFeedbackKind.LAUNCH, R.string.app_open_calculator, R.string.app_calculator);
+
+    val reportsCounter: Boolean get() = feedbackKind == ActionFeedbackKind.COUNTER
 }
 
 internal enum class ActionStatus(val wireName: String) {

@@ -13,9 +13,11 @@
       "maxLength": 36,
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
-    "actionId": { "enum": ["counter.increment", "counter.reset", "keyboard.selectall", "keyboard.find"] },
+    "actionId": {
+      "enum": ["counter.increment", "counter.reset", "keyboard.selectall", "keyboard.find", "app.notepad", "app.calculator"]
+    },
     "status": { "enum": ["executed", "denied", "duplicate", "limit", "failed"] },
-    "feedback": { "enum": ["counter", "shortcut"] },
+    "feedback": { "enum": ["counter", "shortcut", "launch"] },
     "counterValue": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 }
   },
   "if": { "properties": { "type": { "const": "execute_ack" } } },
@@ -33,17 +35,26 @@
   "else": { "properties": { "status": false, "counterValue": false } },
   "allOf": [
     {
-      "if": { "properties": { "actionId": { "enum": ["keyboard.selectall", "keyboard.find"] } } },
+      "if": { "properties": { "actionId": { "enum": ["counter.increment", "counter.reset"] } } },
       "then": {
-        "properties": { "feedback": { "const": "shortcut" }, "counterValue": false },
-        "if": { "properties": { "type": { "const": "execute" } } },
-        "then": { "required": ["feedback"] }
-      },
-      "else": {
         "properties": {
           "feedback": { "const": "counter" },
           "status": { "enum": ["executed", "denied", "duplicate", "limit"] }
         }
+      },
+      "else": {
+        "properties": { "counterValue": false },
+        "allOf": [
+          {
+            "if": { "properties": { "type": { "const": "execute" } } },
+            "then": { "required": ["feedback"] }
+          },
+          {
+            "if": { "properties": { "actionId": { "enum": ["keyboard.selectall", "keyboard.find"] } } },
+            "then": { "properties": { "feedback": { "const": "shortcut" } } },
+            "else": { "properties": { "feedback": { "const": "launch" } } }
+          }
+        ]
       }
     }
   ]

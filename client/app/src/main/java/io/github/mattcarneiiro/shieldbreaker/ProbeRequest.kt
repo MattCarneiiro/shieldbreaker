@@ -34,7 +34,7 @@ internal class ProbeRequest(
     }
 
     fun encode(): ByteArray = if (action != null) {
-        val feedback = if (action.reportsCounter) "counter" else "shortcut"
+        val feedback = action.feedbackKind.wireName
         """{"version":1,"type":"execute","requestId":"$id","actionId":"${action.id}","feedback":"$feedback"}""".toByteArray()
     } else if (installationId == null) {
         """{"version":1,"type":"$type","requestId":"$id"}""".toByteArray()

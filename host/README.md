@@ -64,6 +64,17 @@ Run the Windows Host in your normal desktop session with client 0.19.0 or later.
 
 Bring the intended app to the foreground before tapping. The Host sends the fixed chord to the active Windows input stream and reports whether Windows accepted all four events. An elevated app can block input from a normal Host. Release any held modifiers and the letter key before tapping. Use `action.revoke` with the same action ID to revoke its grant. Grants expire when the Host exits.
 
+## Open Windows applications
+
+Use the Windows Host with client 0.20.0 or later. On a custom deck page, add a button for **Open Notepad** or **Open Calculator**. Grant the matching action in the Host console before tapping.
+
+| App | Grant in the Host console |
+| --- | --- |
+| Notepad | `action.allow app.notepad` |
+| Calculator | `action.allow app.calculator` |
+
+The Host starts the fixed Windows executable directly from the system directory. It passes no arguments. It reports whether Windows accepted the launch request. Revoke each app using `action.revoke` with its action ID. Grants expire when the Host exits.
+
 ## Share Host uptime
 
 After the first paired heartbeat the tablet can read the [Host snapshot](../contracts/README.md). The server takes the transport from the listener and reads the same monotonic runtime as `host.uptime`. It sends a complete sample on demand without calling the console dispatcher. The tablet may display a slightly older sample than a console query. A restart creates a fresh runtime.

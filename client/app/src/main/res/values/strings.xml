@@ -117,4 +117,11 @@
     <string name="shortcut_sent">Sent · %1$s</string>
     <string name="shortcut_failed">Shortcut failed · %1$s</string>
     <string name="shortcut_foreground">Sent to the foreground window on the PC.</string>
+    <string name="app_open_notepad">Open Notepad</string>
+    <string name="app_open_calculator">Open Calculator</string>
+    <string name="app_notepad">Notepad</string>
+    <string name="app_calculator">Calculator</string>
+    <string name="app_launch_requested">Launch requested · %1$s</string>
+    <string name="app_launch_accepted">Windows accepted the launch request.</string>
+    <string name="app_launch_failed">Could not open · %1$s</string>
 </resources>
