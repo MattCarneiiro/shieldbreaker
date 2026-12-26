@@ -51,8 +51,12 @@
             android:minHeight="60dp" android:gravity="center_vertical">
             <TextView android:id="@+id/deck_title"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:maxWidth="160dp" android:maxLines="1" android:ellipsize="end"
                 android:textColor="@color/primary" android:textSize="26sp" android:textStyle="bold"
                 android:letterSpacing="-0.025" android:text="@string/deck_title" />
+            <Button android:id="@+id/pages" style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content" android:layout_height="48dp"
+                android:text="@string/pages" android:textAllCaps="false" android:textColor="@color/lime" />
             <Button android:id="@+id/back_to_deck" style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content" android:layout_height="48dp" android:visibility="gone"
                 android:drawableStart="@drawable/deck_back" android:drawablePadding="8dp"
@@ -64,6 +68,27 @@
                 android:textSize="15sp" android:textColor="@color/secondary" />
         </LinearLayout>
         <include android:id="@+id/deck" layout="@layout/deck" />
+        <TextView android:id="@+id/empty_page" android:visibility="gone"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/page_empty" android:textColor="@color/secondary" />
+        <LinearLayout android:id="@+id/widget_controls" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:visibility="gone" />
+        <LinearLayout android:id="@+id/custom_controls" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:visibility="gone" />
+        <FrameLayout android:id="@+id/feedback_container" android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <TextView
+                android:id="@+id/action_result" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="14dp"
+                android:visibility="gone" android:gravity="center_vertical" android:minHeight="56dp"
+                android:background="@drawable/action_feedback" android:drawablePadding="12dp"
+                android:paddingStart="12dp" android:paddingEnd="12dp"
+                android:paddingTop="5dp" android:paddingBottom="5dp" android:lineSpacingExtra="2dp"
+                android:includeFontPadding="false"
+                android:accessibilityLiveRegion="polite" android:textSize="14sp" android:textColor="@color/secondary" />
+        </FrameLayout>
         <include android:id="@+id/tools" layout="@layout/usb_tools" android:visibility="gone" />
         <include android:id="@+id/test_panel" layout="@layout/test_panel" android:visibility="gone" />
     </LinearLayout>

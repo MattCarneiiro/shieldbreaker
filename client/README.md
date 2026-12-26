@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.14.0 opens on a grid of four shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.16.0 opens on a grid of four shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -13,7 +13,31 @@ ShieldBreaker 0.14.0 opens on a grid of four shortcuts. Your Android home screen
 
 The two PC shortcuts stay locked until a paired session is ready. The Host still checks each permission. While connected, disconnect before running a USB diagnostic or changing pairing.
 
-Tap **Control deck** or use Android Back from either tool to return. Switching tools keeps the session and latest result. Rotation restores the selected screen and local counts, and ends the live connection. A fresh launch starts disconnected on the deck. The four shortcuts are fixed in this version.
+Tap **Control deck** or use Android Back from either tool to return. Switching tools keeps the session and latest result. Rotation restores the selected screen and local counts, and ends the live connection. A fresh launch starts disconnected on the deck. The four Home shortcuts are fixed. Custom pages hold the buttons and widgets you configure.
+
+## Pages
+
+To keep a separate tablet installation for a second development PC, build with `gradlew.bat assembleDev`. Install `app/build/outputs/apk/dev/app-dev.apk` and open **ShieldBreaker Dev**. This variant has its own Android application ID and pairing data. For its USB enrollment, use `Pair-USB.ps1 -Dev` on the second PC. Each PC can subsequently update its own installation using the same signing key.
+
+Select **Pages** on Home to switch pages or create one. On a custom page, open **Pages** to rename or delete it. Deleting the selected page returns to Home. A new page starts empty. Rotation restores the page list and selection. A fresh launch starts with Home alone.
+
+## Buttons
+
+On a custom page, tap **Add button**, enter a name and choose **PC counter +1** or **Reset PC counter**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.
+
+Configured buttons follow the same rules as the Home PC shortcuts. They stay locked until a paired session is ready, pause while an action is pending and show the result below the page. The Host still checks each permission. Rotation restores the buttons with their page. Deleting a page removes its buttons. A fresh launch starts without them until layout persistence arrives.
+
+## Widgets
+
+On a custom page, tap **Add widget** and choose one of the read-only cards. Each type appears at most once per page. **Remove** on a card asks for confirmation.
+
+| Widget | Shows |
+| --- | --- |
+| Clock | The tablet's local time and date, refreshed every minute in the system's 12- or 24-hour format. |
+| Connection | The same session text as the header, such as **USB · Connected**. |
+| Host uptime | The latest uptime sample from a live session, or **Not connected**. |
+
+Widgets never send requests or start a connection. They reuse the five-second Host state refresh. Rotation restores them with their page, and a fresh launch starts without them.
 
 ## Touch test
 
@@ -32,7 +56,7 @@ Use the [Host](../host/README.md#try-action-permissions) with execution feedback
 
 ## Read the result
 
-Both controls pause while waiting for a reply. The result below the buttons describes the last tap. Changes made later at the PC only appear after another successful tablet action.
+All PC controls pause while waiting for a reply. The result below the buttons describes the last tap on any page. Changes made later at the PC only appear after another successful tablet action.
 
 | Message | What to do |
 | --- | --- |
