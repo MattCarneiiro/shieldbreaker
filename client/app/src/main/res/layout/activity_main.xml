@@ -71,6 +71,9 @@
         <TextView android:id="@+id/empty_page" android:visibility="gone"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/page_empty" android:textColor="@color/secondary" />
+        <LinearLayout android:id="@+id/widget_controls" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:visibility="gone" />
         <LinearLayout android:id="@+id/custom_controls" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:visibility="gone" />
