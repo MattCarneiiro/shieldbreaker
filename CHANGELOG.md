@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Saved deck pages, buttons, widgets, selected page and theme across launches (UI-008).
 - Added Original and High contrast themes for the tablet client (UI-007).
 - Added clock, connection and Host uptime widgets on custom deck pages (UI-006).
 - Added configurable PC counter buttons on custom deck pages (UI-005).
