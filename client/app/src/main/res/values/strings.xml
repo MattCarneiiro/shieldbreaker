@@ -83,4 +83,14 @@
         <item quantity="one">%1$d tap</item>
         <item quantity="other">%1$d taps</item>
     </plurals>
+    <string name="pages">Pages</string>
+    <string name="page_home">Home</string>
+    <string name="page_new">New page</string>
+    <string name="page_rename">Rename</string>
+    <string name="page_delete">Delete</string>
+    <string name="page_name">Page name</string>
+    <item type="id" name="page_input" />
+    <string name="page_invalid">Enter a unique, nonblank page name.</string>
+    <string name="page_confirm">Delete “%1$s”?</string>
+    <string name="page_empty">This page is empty.</string>
 </resources>
