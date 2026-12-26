@@ -32,6 +32,12 @@ class LauncherTile(context: Context, attrs: AttributeSet) : LinearLayout(context
         orientation = GradientDrawable.Orientation.TR_BL
     }
     private var accent = Color.WHITE
+    private var palette = DeckTheme.ORIGINAL
+
+    internal fun applyTheme(theme: DeckTheme) {
+        palette = theme
+        refreshStyle()
+    }
 
     init {
         orientation = VERTICAL
@@ -80,23 +86,37 @@ class LauncherTile(context: Context, attrs: AttributeSet) : LinearLayout(context
 
     private fun refreshStyle() {
         val bright = id == R.id.increment_pc && isEnabled
-        val ink = if (bright) context.getColor(R.color.canvas) else accent
+        val highContrast = palette == DeckTheme.HIGH_CONTRAST
+        val ink = when {
+            bright -> palette.color(context, R.color.canvas)
+            highContrast -> palette.color(context, if (isEnabled) R.color.lime else R.color.secondary)
+            else -> accent
+        }
         val tint = Color.rgb(26 + Color.red(accent) / 9, 30 + Color.green(accent) / 9, 39 + Color.blue(accent) / 9)
         surface.colors = when {
+            highContrast -> {
+                val fill = palette.color(context, if (bright) R.color.lime else R.color.deck_surface)
+                intArrayOf(fill, fill)
+            }
             bright -> intArrayOf(0xFFDBFFA6.toInt(), accent)
             !isEnabled -> intArrayOf(0xFF222832.toInt(), 0xFF171C25.toInt())
             else -> intArrayOf(tint, 0xFF191E28.toInt())
         }
         surface.setStroke(dp(if (isFocused) 3 else 1), when {
-            isFocused -> Color.WHITE
+            isFocused -> if (highContrast && bright) Color.BLACK else Color.WHITE
             isPressed -> ink
+            highContrast -> if (bright) ink else palette.color(context, R.color.divider)
             else -> (ink and 0xFFFFFF) or 0x35000000
         })
         symbol.setColorFilter(ink)
-        symbol.alpha = if (isEnabled) 1f else 0.55f
-        corner.setColorFilter(if (isEnabled) ink else context.getColor(R.color.secondary))
-        title.setTextColor(context.getColor(if (bright) R.color.canvas else if (isEnabled) R.color.primary else R.color.secondary))
-        detail.setTextColor(if (bright) 0xFF314B17.toInt() else context.getColor(R.color.secondary))
+        symbol.alpha = if (isEnabled || highContrast) 1f else 0.55f
+        corner.setColorFilter(if (isEnabled) ink else palette.color(context, R.color.secondary))
+        title.setTextColor(palette.color(context, if (bright) R.color.canvas else if (isEnabled) R.color.primary else R.color.secondary))
+        detail.setTextColor(when {
+            bright && highContrast -> ink
+            bright -> 0xFF314B17.toInt()
+            else -> palette.color(context, R.color.secondary)
+        })
         rings.color = (ink and 0xFFFFFF) or (if (isEnabled) 0x24000000 else 0x10000000)
         invalidate()
     }

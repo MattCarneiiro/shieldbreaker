@@ -2,11 +2,11 @@
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="vertical" android:layout_marginBottom="10dp"
     android:paddingStart="6dp" android:paddingEnd="6dp">
-    <TextView
+    <TextView android:id="@+id/touch_title"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="@string/title" android:letterSpacing="-0.035" android:textStyle="bold"
         android:textSize="@dimen/title_size" android:textColor="@color/primary" />
-    <TextView
+    <TextView android:id="@+id/touch_instructions"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp" android:lineSpacingExtra="4dp"
         android:text="@string/instructions" android:textSize="17sp" android:textColor="@color/secondary" />

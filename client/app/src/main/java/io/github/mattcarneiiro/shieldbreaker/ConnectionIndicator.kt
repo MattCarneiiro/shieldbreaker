@@ -10,9 +10,18 @@ internal data class LiveStatus(val connection: String, val color: Int, val uptim
 /** Keep the live session separate from the last one-shot result. */
 internal class ConnectionIndicator(private val header: TextView, private val result: TextView) {
     private val context = header.context
+    private var theme = DeckTheme.ORIGINAL
+    private var resultColor = R.color.secondary
     var onChange: ((LiveStatus) -> Unit)? = null
     var status = LiveStatus(context.getString(R.string.disconnected), R.color.secondary)
         private set
+
+    fun applyTheme(theme: DeckTheme) {
+        this.theme = theme
+        header.setTextColor(theme.color(context, R.color.secondary))
+        header.compoundDrawableTintList = ColorStateList.valueOf(theme.color(context, status.color))
+        result.setTextColor(theme.color(context, resultColor))
+    }
 
     fun reset() {
         result.visibility = View.INVISIBLE
@@ -36,7 +45,8 @@ internal class ConnectionIndicator(private val header: TextView, private val res
     fun check(message: String, color: Int) {
         show(context.getString(R.string.disconnected), R.color.secondary)
         result.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        result.setTextColor(context.getColor(color))
+        resultColor = color
+        result.setTextColor(theme.color(context, resultColor))
         result.visibility = View.VISIBLE
         result.text = message
     }
@@ -45,7 +55,8 @@ internal class ConnectionIndicator(private val header: TextView, private val res
         val seconds = value.uptimeSeconds
         // The header announces connection changes. Avoid announcing every sample.
         result.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
-        result.setTextColor(context.getColor(R.color.secondary))
+        resultColor = R.color.secondary
+        result.setTextColor(theme.color(context, resultColor))
         result.text = context.getString(R.string.host_uptime, seconds / 86400, seconds / 3600 % 24,
             seconds / 60 % 60, seconds % 60)
         result.visibility = View.VISIBLE
@@ -53,7 +64,7 @@ internal class ConnectionIndicator(private val header: TextView, private val res
     }
 
     private fun show(message: String, color: Int) {
-        header.compoundDrawableTintList = ColorStateList.valueOf(context.getColor(color))
+        header.compoundDrawableTintList = ColorStateList.valueOf(theme.color(context, color))
         header.text = message
         publish(LiveStatus(message, color))
     }

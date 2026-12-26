@@ -1,6 +1,7 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.Activity
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.text.SpannableString
 import android.text.Spanned
@@ -18,6 +19,8 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         RemoteAction.RESET to activity.findViewById<LauncherTile>(R.id.reset_pc_counter)
     )
     private var current: RemoteActions? = null
+    private var theme = DeckTheme.ORIGINAL
+    private var feedbackColor = R.color.primary
     private var customControls: List<View> = emptyList()
     private var pending: RemoteAction? = null
     private var uncertain = unresolved
@@ -28,6 +31,24 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
             button.setOnClickListener { execute(action) }
         }
         detach()
+    }
+
+    fun applyTheme(theme: DeckTheme) {
+        this.theme = theme
+        buttons.values.forEach { it.applyTheme(theme) }
+        val context = result.context
+        result.backgroundTintList = ColorStateList.valueOf(theme.color(context, R.color.deck_surface))
+        result.setTextColor(theme.color(context, R.color.secondary))
+        val content = SpannableString(result.text)
+        for (span in content.getSpans(0, content.length, ForegroundColorSpan::class.java)) {
+            val start = content.getSpanStart(span)
+            val end = content.getSpanEnd(span)
+            val flags = content.getSpanFlags(span)
+            content.removeSpan(span)
+            content.setSpan(ForegroundColorSpan(theme.color(context, feedbackColor)), start, end, flags)
+        }
+        result.text = content
+        tintFeedbackIcon()
     }
 
     fun bindCustom(controls: List<Pair<View, RemoteAction>>) {
@@ -87,13 +108,20 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         show(title, detail, R.drawable.action_attention, R.color.amber)
 
     private fun show(title: String, detail: String, icon: Int = 0, color: Int = R.color.primary) {
+        feedbackColor = color
         result.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+        tintFeedbackIcon()
         result.text = SpannableString("$title\n$detail").apply {
             val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             setSpan(StyleSpan(Typeface.BOLD), 0, title.length, flags)
             setSpan(RelativeSizeSpan(1.25f), 0, title.length, flags)
-            setSpan(ForegroundColorSpan(result.context.getColor(color)), 0, title.length, flags)
+            setSpan(ForegroundColorSpan(theme.color(result.context, color)), 0, title.length, flags)
         }
+    }
+
+    private fun tintFeedbackIcon() {
+        result.compoundDrawableTintList = if (theme == DeckTheme.ORIGINAL) null
+            else ColorStateList.valueOf(theme.color(result.context, feedbackColor))
     }
 
     private fun enable(enabled: Boolean) {

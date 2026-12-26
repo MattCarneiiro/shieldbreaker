@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.16.0 opens on a grid of four shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.17.0 opens on a grid of four shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -38,6 +38,10 @@ On a custom page, tap **Add widget** and choose one of the read-only cards. Each
 | Host uptime | The latest uptime sample from a live session, or **Not connected**. |
 
 Widgets never send requests or start a connection. They reuse the five-second Host state refresh. Rotation restores them with their page, and a fresh launch starts without them.
+
+## Themes
+
+Tap **Theme** on Home or a custom page and choose **Original** or **High contrast**. The palette changes immediately across the deck and its tools. The selected page, controls, widgets and active Host session stay in place. Rotation restores the palette with the rest of the Activity state. A fresh launch starts with **Original**.
 
 ## Touch test
 
