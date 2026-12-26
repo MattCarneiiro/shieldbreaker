@@ -88,7 +88,8 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                 ActionFeedbackKind.LAUNCH -> show(text(R.string.app_launch_requested, label(action)),
                     text(R.string.app_launch_accepted), R.drawable.action_done, R.color.lime)
             }
-            ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)), text(R.string.pc_grant, action.id))
+            ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)),
+                text(if (action.opensTarget) R.string.target_grant else R.string.pc_grant, action.id))
             ActionStatus.DUPLICATE -> warn(text(R.string.pc_duplicate, label(action)), text(R.string.pc_check))
             ActionStatus.LIMIT -> warn(text(R.string.pc_limit), text(R.string.pc_restart))
             ActionStatus.FAILED -> {

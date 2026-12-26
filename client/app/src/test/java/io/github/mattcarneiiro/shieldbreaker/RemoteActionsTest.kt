@@ -63,6 +63,24 @@ class RemoteActionsTest {
     }
 
     @Test
+    fun targetSlotsSendOnlyTheSlotIdWithLaunchFeedback() {
+        val openId = UUID.fromString("5d2f7c1e-8a4b-4f3e-9c61-2b7e0d9a4f18")
+        val first = ProbeRequest(openId, action = RemoteAction.OPEN_TARGET_1)
+        val reply = fixture("execute_open_ack")
+        assertEquals(fixture("execute_open").filterNot(Char::isWhitespace), first.encode().decodeToString())
+        for (status in ActionStatus.entries) {
+            assertEquals(ActionFeedback(status), first.decode(reply.replace("executed", status.wireName).toByteArray())?.feedback)
+        }
+        assertNull(ProbeRequest(openId, action = RemoteAction.OPEN_TARGET_2).decode(reply.toByteArray()))
+        assertNull(first.decode(reply.replace("{", "{\"counterValue\":1,").toByteArray()))
+        assertNull(first.decode(reply.replace("{", "{\"path\":\"C:\\\\x\",").toByteArray()))
+        val slots = RemoteAction.entries.filter { it.opensTarget }
+        assertEquals(listOf("open.slot1", "open.slot2", "open.slot3", "open.slot4"), slots.map { it.id })
+        assertTrue(slots.all { it.feedbackKind == ActionFeedbackKind.LAUNCH })
+        for (slot in slots) assertFalse(ProbeRequest(action = slot).encode().decodeToString().contains("path"))
+    }
+
+    @Test
     fun valueMustMatchTheActionAndUseUnsignedIntegerSpelling() {
         val reset = ProbeRequest(id, action = RemoteAction.RESET)
         val clear = ack.replace("counter.increment", "counter.reset")

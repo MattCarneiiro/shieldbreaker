@@ -75,6 +75,24 @@ Use the Windows Host with client 0.20.0 or later. On a custom deck page, add a b
 
 The Host starts the fixed Windows executable directly from the system directory. It passes no arguments. It reports whether Windows accepted the launch request. Revoke each app using `action.revoke` with its action ID. Grants expire when the Host exits.
 
+## Open files and folders
+
+Use the Windows Host with client 0.21.0 or later. The tablet offers four numbered targets. You choose what each one opens in `%LOCALAPPDATA%\ShieldBreaker\launch-targets.json`, which stays on this PC:
+
+```json
+{
+  "version": 1,
+  "targets": [
+    { "slot": 1, "path": "C:\\Users\\you\\Documents\\Projects" },
+    { "slot": 2, "path": "C:\\Users\\you\\Documents\\notes.txt" }
+  ]
+}
+```
+
+Use slots 1 to 4 and an absolute path to an existing local file or folder. The Host skips network paths, relative paths, alternate streams and paths that Windows would rewrite. It also skips programs, scripts, shortcuts and every extension in `PATHEXT`. Each skipped entry prints a warning, and the Host still starts. The Host reads the file at startup, so restart it after a change.
+
+`action.list` shows each loaded slot with its path. Grant a slot with `action.allow open.slot1`. The tablet sends only the slot number. Before opening, the Host checks the target again, then asks Windows to open it with the default app or File Explorer. **Launch requested** means Windows accepted the request. Slots without a target stay blocked. Revoke a slot using `action.revoke`. Grants expire when the Host exits.
+
 ## Share Host uptime
 
 After the first paired heartbeat the tablet can read the [Host snapshot](../contracts/README.md). The server takes the transport from the listener and reads the same monotonic runtime as `host.uptime`. It sends a complete sample on demand without calling the console dispatcher. The tablet may display a slightly older sample than a console query. A restart creates a fresh runtime.

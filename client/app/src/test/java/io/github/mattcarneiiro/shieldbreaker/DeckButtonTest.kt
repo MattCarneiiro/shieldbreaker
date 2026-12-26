@@ -235,4 +235,48 @@ class DeckButtonTest {
             }
         }
     }
+
+    @Test fun editorOffersPcTargetSlotsAndExplainsHowToEnableThem() {
+        val initial = Bundle().apply {
+            putBundle("pages", DeckPages(null, "Home").apply { create("Files") }.save())
+        }
+        Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
+            val activity = controller.get()
+            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
+            controls.findViewWithTag<View>("add_button").performClick()
+            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val name = editor.findViewById<EditText>(R.id.button_input)
+            val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
+            for (slot in 1..4) {
+                val action = RemoteAction.valueOf("OPEN_TARGET_$slot")
+                assertEquals("Open PC target $slot", options.findViewWithTag<RadioButton>(action).text)
+            }
+            options.findViewWithTag<RadioButton>(RemoteAction.OPEN_TARGET_3).performClick()
+            name.setText("Projects")
+            editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            val saved = requireNotNull(DeckLayoutStore(activity).load())
+            val config = DeckPages(saved.pages, "Home").buttons.single()
+            assertEquals(DeckButton("Projects", RemoteAction.OPEN_TARGET_3), config)
+
+            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val panel = RemotePanel(activity)
+            val queue = RemoteActions()
+            panel.attach(queue)
+            panel.bindCustom(listOf(button to config.action))
+            val result = activity.findViewById<TextView>(R.id.action_result)
+            for ((status, title, detail) in listOf(
+                Triple(ActionStatus.DENIED, "Blocked · PC target 3", "Configure this slot on the PC, then run action.allow open.slot3."),
+                Triple(ActionStatus.FAILED, "Could not open · PC target 3", null),
+                Triple(ActionStatus.EXECUTED, "Launch requested · PC target 3", null)
+            )) {
+                button.performClick()
+                panel.complete(requireNotNull(queue.processNext(0) { request ->
+                    assertEquals("open.slot3", request.action?.id)
+                    ProbeReply(feedback = ActionFeedback(status))
+                }))
+                assertTrue(result.text.startsWith(title))
+                detail?.let { assertTrue(result.text.toString().endsWith(it)) }
+            }
+        }
+    }
 }

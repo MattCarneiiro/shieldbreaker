@@ -20,9 +20,15 @@ internal enum class RemoteAction(
     SELECT_ALL("keyboard.selectall", ActionFeedbackKind.SHORTCUT, R.string.shortcut_select_all),
     FIND("keyboard.find", ActionFeedbackKind.SHORTCUT, R.string.shortcut_find),
     OPEN_NOTEPAD("app.notepad", ActionFeedbackKind.LAUNCH, R.string.app_open_notepad, R.string.app_notepad),
-    OPEN_CALCULATOR("app.calculator", ActionFeedbackKind.LAUNCH, R.string.app_open_calculator, R.string.app_calculator);
+    OPEN_CALCULATOR("app.calculator", ActionFeedbackKind.LAUNCH, R.string.app_open_calculator, R.string.app_calculator),
+    // The PC owner maps each slot to a file or folder. The tablet never sends or stores a path.
+    OPEN_TARGET_1("open.slot1", ActionFeedbackKind.LAUNCH, R.string.target_open_1, R.string.target_1),
+    OPEN_TARGET_2("open.slot2", ActionFeedbackKind.LAUNCH, R.string.target_open_2, R.string.target_2),
+    OPEN_TARGET_3("open.slot3", ActionFeedbackKind.LAUNCH, R.string.target_open_3, R.string.target_3),
+    OPEN_TARGET_4("open.slot4", ActionFeedbackKind.LAUNCH, R.string.target_open_4, R.string.target_4);
 
     val reportsCounter: Boolean get() = feedbackKind == ActionFeedbackKind.COUNTER
+    val opensTarget: Boolean get() = id.startsWith("open.slot")
 }
 
 internal enum class ActionStatus(val wireName: String) {
