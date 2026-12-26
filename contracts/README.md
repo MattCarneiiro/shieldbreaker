@@ -59,9 +59,13 @@ Client 0.13.0 opts in by adding `"feedback": "counter"` to [execute](v1/execute_
 
 For an opted-in action, a successful [execute_ack](v1/execute_feedback_ack.json) must include `counterValue`. The Host captures it while applying the action. The client requires an unsigned decimal integer token in the signed 64-bit range. Increment yields a positive value and reset yields zero. All other statuses omit the value. The action ID and request ID must still match. A malformed reply leaves the outcome unknown. Never retry automatically or display arbitrary console output.
 
+## Version 1 · Keyboard feedback
+
+Keyboard actions use the same request ID and permission rules. Client 0.19.0 requests [shortcut feedback](v1/execute_shortcut.json) using `"feedback": "shortcut"` and a fixed action ID, `keyboard.selectall` or `keyboard.find`. The [acknowledgement](v1/execute_shortcut_ack.json) has five fields and never contains `counterValue`. `executed` means Windows accepted the key events. `failed` means the Host could not submit the complete chord. This status is specific to keyboard actions. Upgrade the Host before using the new actions.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All twelve examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All fourteen examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -76,6 +80,8 @@ Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback_ack.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_shortcut.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_shortcut_ack.json -SchemaFile v1/execute.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

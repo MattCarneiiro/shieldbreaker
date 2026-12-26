@@ -34,7 +34,8 @@ internal class ProbeRequest(
     }
 
     fun encode(): ByteArray = if (action != null) {
-        """{"version":1,"type":"execute","requestId":"$id","actionId":"${action.id}","feedback":"counter"}""".toByteArray()
+        val feedback = if (action.reportsCounter) "counter" else "shortcut"
+        """{"version":1,"type":"execute","requestId":"$id","actionId":"${action.id}","feedback":"$feedback"}""".toByteArray()
     } else if (installationId == null) {
         """{"version":1,"type":"$type","requestId":"$id"}""".toByteArray()
     } else {
@@ -71,7 +72,7 @@ internal class ProbeRequest(
                             true
                         }
                         "counterValue" -> {
-                            if (action == null || reader.peek() != JsonToken.NUMBER) return null
+                            if (action?.reportsCounter != true || reader.peek() != JsonToken.NUMBER) return null
                             val token = reader.nextString()
                             val value = token.toLongOrNull() ?: return null
                             if (value.toString() != token || value < 0L) return null
@@ -100,7 +101,7 @@ internal class ProbeRequest(
                 }
                 reader.endObject()
                 val fieldCount = when {
-                    action != null && status == ActionStatus.EXECUTED -> 6
+                    action?.reportsCounter == true && status == ActionStatus.EXECUTED -> 6
                     stateFor != null || action != null -> 5
                     installationId != null -> 4
                     else -> 3
@@ -108,7 +109,8 @@ internal class ProbeRequest(
                 if (seen.size != fieldCount || reader.peek() != JsonToken.END_DOCUMENT) return null
                 val feedback = if (action == null) null else {
                     val outcome = status ?: return null
-                    if ((outcome == ActionStatus.EXECUTED) != (counter != null)) return null
+                    if (action.reportsCounter && outcome == ActionStatus.FAILED) return null
+                    if ((action.reportsCounter && outcome == ActionStatus.EXECUTED) != (counter != null)) return null
                     ActionFeedback(outcome, counter)
                 }
                 ProbeReply(number, stateFor?.let { HostSnapshot(it, uptime ?: return null) }, feedback)

@@ -143,4 +143,54 @@ public class RemoteActionTests
         Assert.Null(JsonNode.Parse(limit.Body)!["counterValue"]);
         Assert.Equal(1L, registry.TryRun("counter.increment")?.CounterValue);
     }
+
+    [Fact]
+    public void FixedShortcutsRequireTheirOwnGrantAndNeverReplay()
+    {
+        var sent = new List<KeyboardShortcut>();
+        var registry = ActionRegistry.CreateDemo(shortcut =>
+        {
+            sent.Add(shortcut);
+            return shortcut == KeyboardShortcut.SelectAll;
+        });
+        var protocol = new ProbeProtocol(registry);
+        var selectAll = Fixture("execute_shortcut");
+        Assert.Null(protocol.Respond(selectAll, authenticated: true));
+        Assert.Null(protocol.Respond(selectAll, session: new HostSnapshot(false, 5)));
+        registry.SetAllowed("counter.increment", true);
+        Send(protocol, Shortcut("keyboard.selectall"), "denied");
+        Assert.Empty(sent);
+
+        Assert.True(registry.SetAllowed("keyboard.selectall", true));
+        Send(protocol, Shortcut("keyboard.find"), "denied");
+        var reply = Send(protocol, selectAll, "executed");
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(Fixture("execute_shortcut_ack")), JsonNode.Parse(reply.Body)));
+        Send(protocol, selectAll, "duplicate", wifi: true);
+        var invalid = System.Text.Encoding.UTF8.GetString(selectAll);
+        Assert.Null(protocol.Respond(Request(Guid.NewGuid(), "keyboard.selectall"), authenticated: true,
+            session: new HostSnapshot(false, 5)));
+        foreach (var frame in new[]
+        {
+            invalid.Replace("\"shortcut\"", "\"counter\""),
+            invalid.Replace("keyboard.selectall", "keyboard.custom"),
+            invalid.Replace("{", "{\"keys\":[\"Ctrl\",\"A\"],")
+        })
+            Assert.Null(protocol.Respond(System.Text.Encoding.UTF8.GetBytes(frame), authenticated: true,
+                session: new HostSnapshot(false, 5)));
+        Assert.Equal(new[] { KeyboardShortcut.SelectAll }, sent);
+
+        Assert.True(registry.SetAllowed("keyboard.find", true));
+        var find = Shortcut("keyboard.find");
+        var failed = Send(protocol, find, "failed");
+        Assert.Null(JsonNode.Parse(failed.Body)!["counterValue"]);
+        Send(protocol, find, "duplicate");
+        Assert.True(registry.SetAllowed("keyboard.selectall", false));
+        Send(protocol, Shortcut("keyboard.selectall"), "denied");
+        Assert.Equal(new[] { KeyboardShortcut.SelectAll, KeyboardShortcut.Find }, sent);
+
+        static byte[] Shortcut(string actionId) => JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            version = 1, type = "execute", requestId = Guid.NewGuid(), actionId, feedback = "shortcut"
+        });
+    }
 }

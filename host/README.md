@@ -53,6 +53,17 @@ Type `host.connection` at any time. The default console reports **off**. The pla
 
 This local command reads the listener's last observed state without sending traffic. A silent link failure may take up to the next session deadline to detect. The Host cannot tell whether a disconnected tablet plans to retry.
 
+## Keyboard shortcuts
+
+Run the Windows Host in your normal desktop session with client 0.19.0 or later. Create a **Ctrl+A** or **Ctrl+F** button on a custom deck page, then connect the paired tablet.
+
+| Shortcut | Grant in the Host console |
+| --- | --- |
+| Ctrl+A | `action.allow keyboard.selectall` |
+| Ctrl+F | `action.allow keyboard.find` |
+
+Bring the intended app to the foreground before tapping. The Host sends the fixed chord to the active Windows input stream and reports whether Windows accepted all four events. An elevated app can block input from a normal Host. Release any held modifiers and the letter key before tapping. Use `action.revoke` with the same action ID to revoke its grant. Grants expire when the Host exits.
+
 ## Share Host uptime
 
 After the first paired heartbeat the tablet can read the [Host snapshot](../contracts/README.md). The server takes the transport from the listener and reads the same monotonic runtime as `host.uptime`. It sends a complete sample on demand without calling the console dispatcher. The tablet may display a slightly older sample than a console query. A restart creates a fresh runtime.

@@ -49,12 +49,16 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
                 if (!authenticated) return null;
                 if (type.ValueEquals("execute") && actions is not null &&
                     root.TryGetProperty("actionId", out var action) && action.ValueKind == JsonValueKind.String &&
-                    action.GetString() is string actionId && actionId is "counter.increment" or "counter.reset")
+                    action.GetString() is string actionId)
                 {
-                    bool wantsCounter = root.TryGetProperty("feedback", out var feedback);
-                    if (fields != (wantsCounter ? 5 : 4) || wantsCounter &&
-                        (feedback.ValueKind != JsonValueKind.String || !feedback.ValueEquals("counter"))) return null;
-                    return Execute(actions, requestId, actionId, wantsCounter);
+                    bool hasFeedback = root.TryGetProperty("feedback", out var feedback);
+                    if (fields != (hasFeedback ? 5 : 4)) return null;
+                    bool isCounter = actionId is "counter.increment" or "counter.reset";
+                    bool isShortcut = actionId is KeyboardShortcuts.SelectAllId or KeyboardShortcuts.FindId;
+                    if (hasFeedback && (feedback.ValueKind != JsonValueKind.String ||
+                        !feedback.ValueEquals(isCounter ? "counter" : "shortcut"))) return null;
+                    if (!isCounter && (!isShortcut || !hasFeedback)) return null;
+                    return Execute(actions, requestId, actionId, isCounter && hasFeedback);
                 }
                 if (fields != 3 || !type.ValueEquals("state")) return null;
                 return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
@@ -112,7 +116,7 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
         {
             requests.Add(requestId);
             result = registry.TryRun(actionId);
-            status = result is null ? "denied" : "executed";
+            status = result is null ? "denied" : result.Succeeded ? "executed" : "failed";
         }
         // Older clients reject extra fields. Console output stays on the Host.
         byte[] body = wantsCounter && result?.CounterValue is long counterValue

@@ -78,13 +78,19 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         val action = pending ?: return
         when (feedback.status) {
             ActionStatus.EXECUTED -> {
-                val detail = if (action == RemoteAction.RESET) R.string.pc_cleared else R.string.pc_incremented
-                show(text(R.string.pc_value, requireNotNull(feedback.counterValue)), text(detail),
-                    R.drawable.action_done, R.color.lime)
+                if (action.reportsCounter) {
+                    val detail = if (action == RemoteAction.RESET) R.string.pc_cleared else R.string.pc_incremented
+                    show(text(R.string.pc_value, requireNotNull(feedback.counterValue)), text(detail),
+                        R.drawable.action_done, R.color.lime)
+                } else {
+                    show(text(R.string.shortcut_sent, label(action)), text(R.string.shortcut_foreground),
+                        R.drawable.action_done, R.color.lime)
+                }
             }
             ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)), text(R.string.pc_grant, action.id))
             ActionStatus.DUPLICATE -> warn(text(R.string.pc_duplicate, label(action)), text(R.string.pc_check))
             ActionStatus.LIMIT -> warn(text(R.string.pc_limit), text(R.string.pc_restart))
+            ActionStatus.FAILED -> warn(text(R.string.shortcut_failed, label(action)), text(R.string.pc_check))
         }
         pending = null
         enable(true)
@@ -101,8 +107,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
 
     private fun text(id: Int, vararg args: Any) = result.context.getString(id, *args)
 
-    private fun label(action: RemoteAction) =
-        text(if (action == RemoteAction.RESET) R.string.pc_reset else R.string.pc_add)
+    private fun label(action: RemoteAction) = text(action.feedbackLabel)
 
     private fun warn(title: String, detail: String) =
         show(title, detail, R.drawable.action_attention, R.color.amber)
