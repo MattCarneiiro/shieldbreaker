@@ -44,7 +44,7 @@ try
         identity = store.Load();
     }
     using var pairing = identity;
-    var registry = ActionRegistry.CreateDemo();
+    var registry = ActionRegistry.CreateDemo(OperatingSystem.IsWindows() ? KeyboardShortcuts.TrySend : null);
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry);
     if (server is not null)
@@ -55,7 +55,7 @@ try
     }
     var commands = new HostCommands(runtime, () => server?.State ?? ConnectionState.Off);
     if (pairing is not null)
-        Console.WriteLine("Allowed counter actions are available to the paired tablet. Both start blocked.");
+        Console.WriteLine("Actions are available to the paired tablet after explicit grants. All start blocked.");
     var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, actions), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);

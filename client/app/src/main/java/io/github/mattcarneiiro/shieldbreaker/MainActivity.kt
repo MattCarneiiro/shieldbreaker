@@ -13,6 +13,7 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.RadioButton
+import android.widget.ScrollView
 import android.text.InputFilter
 import java.net.InetAddress
 import android.os.Bundle
@@ -293,15 +294,11 @@ class MainActivity : Activity() {
             setText(config?.name)
         }
         val choices = RadioGroup(this)
-        val actions = mapOf(
-            RemoteAction.INCREMENT to R.string.increment_pc,
-            RemoteAction.RESET to R.string.reset_pc_counter
-        )
-        for ((action, label) in actions) {
+        for (action in RemoteAction.entries) {
             val option = RadioButton(this).apply {
                 id = View.generateViewId()
                 tag = action
-                setText(label)
+                setText(action.optionLabel)
             }
             choices.addView(option)
             if (action == (config?.action ?: RemoteAction.INCREMENT)) choices.check(option.id)
@@ -313,7 +310,7 @@ class MainActivity : Activity() {
         }
         val builder = AlertDialog.Builder(this)
             .setTitle(if (config == null) getString(R.string.add_button) else getString(R.string.edit_named_button, config.name))
-            .setView(form).setNegativeButton(android.R.string.cancel, null)
+            .setView(ScrollView(this).apply { addView(form) }).setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, null)
         if (index != null && config != null) builder.setNeutralButton(R.string.remove_button) { _, _ ->
             AlertDialog.Builder(this).setMessage(getString(R.string.remove_named_button, config.name))

@@ -112,4 +112,9 @@
     <string name="theme">Theme</string>
     <string name="theme_original">Original</string>
     <string name="theme_high_contrast">High contrast</string>
+    <string name="shortcut_select_all">Ctrl+A</string>
+    <string name="shortcut_find">Ctrl+F</string>
+    <string name="shortcut_sent">Sent · %1$s</string>
+    <string name="shortcut_failed">Shortcut failed · %1$s</string>
+    <string name="shortcut_foreground">Sent to the foreground window on the PC.</string>
 </resources>

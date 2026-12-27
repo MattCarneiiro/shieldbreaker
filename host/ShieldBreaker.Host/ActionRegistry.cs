@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace ShieldBreaker.Host;
 
-internal sealed record ActionOutcome(string Message, long? CounterValue = null)
+internal sealed record ActionOutcome(string Message, long? CounterValue = null, bool Succeeded = true)
 {
     public static ActionOutcome Counter(long value) => new($"Counter: {value}", value);
 }
@@ -58,20 +58,34 @@ internal sealed class ActionRegistry
 
     public ActionOutcome? TryRun(string id)
     {
-        // Order revocation and execution together. Only short in-memory callbacks run here.
+        // Order revocation and execution together. Callbacks perform only short, bounded operations.
         lock (gate)
             return allowed.Contains(id) && catalog.TryGetValue(id, out var entry) ? entry.Run() : null;
     }
 
-    public static ActionRegistry CreateDemo()
+    public static ActionRegistry CreateDemo(Func<KeyboardShortcut, bool>? sendShortcut = null)
     {
         long count = 0;
-        return new ActionRegistry(
+        var definitions = new List<ActionDefinition>
+        {
             new ActionDefinition("counter.increment", "Add one to the Host test counter.", () => ActionOutcome.Counter(++count)),
             new ActionDefinition("counter.reset", "Clear the Host test counter.", () =>
             {
                 count = 0;
                 return ActionOutcome.Counter(0);
-            }));
+            })
+        };
+        if (sendShortcut is not null)
+        {
+            definitions.Add(new ActionDefinition(KeyboardShortcuts.SelectAllId, "Send Ctrl+A to the foreground window.",
+                () => Send(KeyboardShortcut.SelectAll, "Ctrl+A")));
+            definitions.Add(new ActionDefinition(KeyboardShortcuts.FindId, "Send Ctrl+F to the foreground window.",
+                () => Send(KeyboardShortcut.Find, "Ctrl+F")));
+        }
+        return new ActionRegistry(definitions.ToArray());
+
+        ActionOutcome Send(KeyboardShortcut shortcut, string label) => sendShortcut!(shortcut)
+            ? new ActionOutcome($"Sent {label}.")
+            : new ActionOutcome($"Could not send {label}.", Succeeded: false);
     }
 }

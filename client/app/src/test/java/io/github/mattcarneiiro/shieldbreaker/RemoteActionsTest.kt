@@ -16,7 +16,7 @@ class RemoteActionsTest {
     fun sharedExamplesMatchOnlyOneRequestAndAction() {
         assertEquals(fixture("execute_feedback").filterNot(Char::isWhitespace), request.encode().decodeToString())
         assertEquals(ActionFeedback(ActionStatus.EXECUTED, 2), request.decode(ack.toByteArray())?.feedback)
-        for (status in ActionStatus.entries.filter { it != ActionStatus.EXECUTED }) {
+        for (status in listOf(ActionStatus.DENIED, ActionStatus.DUPLICATE, ActionStatus.LIMIT)) {
             val denied = fixture("execute_ack").replace("executed", status.wireName)
             assertEquals(ActionFeedback(status), request.decode(denied.toByteArray())?.feedback)
             assertNull(request.decode(ack.replace("executed", status.wireName).toByteArray()))
@@ -24,9 +24,25 @@ class RemoteActionsTest {
         assertNull(ProbeRequest(action = RemoteAction.INCREMENT).decode(ack.toByteArray()))
         assertNull(ProbeRequest(id, action = RemoteAction.RESET).decode(ack.toByteArray()))
         assertNull(ProbeRequest(id, stateFor = Transport.USB).decode(ack.toByteArray()))
+        assertNull(request.decode(fixture("execute_ack").replace("executed", "failed").toByteArray()))
         assertThrows(IllegalArgumentException::class.java) {
             ProbeRequest(heartbeat = true, action = RemoteAction.RESET)
         }
+    }
+
+    @Test
+    fun shortcutHasAnExplicitRequestTypeAndStatusWithoutCounterData() {
+        val shortcut = ProbeRequest(id, action = RemoteAction.SELECT_ALL)
+        val reply = fixture("execute_shortcut_ack")
+        assertEquals(fixture("execute_shortcut").filterNot(Char::isWhitespace), shortcut.encode().decodeToString())
+        for (status in ActionStatus.entries) {
+            val result = reply.replace("executed", status.wireName)
+            assertEquals(ActionFeedback(status), shortcut.decode(result.toByteArray())?.feedback)
+        }
+        assertNull(shortcut.decode(reply.replace("{", "{\"counterValue\":1,").toByteArray()))
+        assertNull(shortcut.decode(reply.replace("{", "{\"output\":\"extra\",").toByteArray()))
+        assertNull(ProbeRequest(id, action = RemoteAction.FIND).decode(reply.toByteArray()))
+        assertNull(request.decode(reply.toByteArray()))
     }
 
     @Test

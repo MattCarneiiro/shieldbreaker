@@ -7,6 +7,8 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import org.junit.Assert.*
 import org.junit.Test
@@ -134,6 +136,55 @@ class DeckButtonTest {
             assertNull(queue.processNext(0) { error("Duplicate action") })
             panel.detach()
             assertFalse(control.isEnabled)
+        }
+    }
+
+    @Test fun editorSavesShortcutAndPanelReportsDeliveryAndFailure() {
+        val initial = Bundle().apply {
+            putBundle("pages", DeckPages(null, "Home").apply { create("Desk") }.save())
+        }
+        Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
+            val activity = controller.get()
+            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
+            controls.findViewWithTag<View>("add_button").performClick()
+            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val name = editor.findViewById<EditText>(R.id.button_input)
+            val form = name.parent as LinearLayout
+            val options = form.getChildAt(1) as RadioGroup
+            assertEquals("Ctrl+A", (options.getChildAt(2) as RadioButton).text)
+            val find = options.getChildAt(3) as RadioButton
+            assertEquals("Ctrl+F", find.text)
+            find.performClick()
+            name.setText("Find")
+            editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+
+            val loaded = requireNotNull(DeckLayoutStore(activity).load())
+            val config = DeckPages(loaded.pages, "Home").buttons.single()
+            assertEquals(DeckButton("Find", RemoteAction.FIND), config)
+            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            assertFalse(button.isEnabled)
+
+            val panel = RemotePanel(activity)
+            val queue = RemoteActions()
+            panel.attach(queue)
+            panel.bindCustom(listOf(button to config.action))
+            assertNull(queue.processNext(0) { error("Assigning a shortcut sent an action") })
+            val result = activity.findViewById<TextView>(R.id.action_result)
+            for ((status, title) in listOf(
+                ActionStatus.FAILED to "Shortcut failed · Ctrl+F",
+                ActionStatus.EXECUTED to "Sent · Ctrl+F"
+            )) {
+                button.performClick()
+                assertFalse(button.isEnabled)
+                val reply = queue.processNext(0) { request ->
+                    assertEquals(RemoteAction.FIND, request.action)
+                    ProbeReply(feedback = ActionFeedback(status))
+                }
+                panel.complete(requireNotNull(reply))
+                assertTrue(result.text.startsWith(title))
+                assertTrue(button.isEnabled)
+                assertNull(queue.processNext(0) { error("Duplicate shortcut") })
+            }
         }
     }
 }
