@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.29.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.36.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -39,7 +39,33 @@ After selecting a project, reopen **Projects** and tap **Git status**. The Host 
 
 In a paired session, the **Dev** button opens the developer tools. It stays disabled while disconnected and while a request is waiting for the PC.
 
-### Local servers
+## Open in VS Code
+
+Select a project, then tap **Dev** and **Open in VS Code** to open its folder in Visual Studio Code on the PC. The PC owner must first run `dev.allow vscode.open` in the Host console. A short notice names the project that VS Code is opening. A dialog explains when no project is selected, VS Code isn't installed or Windows couldn't start it. [Host requirements](../host/README.md#open-the-selected-project-in-vs-code)
+
+## Docker containers
+
+In a paired session, tap **Dev → Docker containers** to see the containers on the PC, with their image and state. Running containers come first. **Refresh** reads the list again. A long list is cut and says so. **Blocked on the PC** means that the Host needs `dev.allow docker.read`. [Host Docker settings](../host/README.md#list-docker-containers)
+
+Tap a container to see its details and actions. A created or stopped container offers **Start**, and a running one offers **Stop** and **Restart**. Each action asks for confirmation with the container name. After it is requested, the PC runs it in the background, so tap **Refresh** to see the new state. The tablet never sends it again by itself. Actions need `dev.allow docker.control` on the Host. [Host container control](../host/README.md#start-stop-and-restart-docker-containers)
+
+## Run a task
+
+The PC owner lists commands for each project on the matching Host and allows them with `dev.allow task.run`. Select a project, then tap **Dev → Run a task**. Choose a name and confirm with **Run**. The tablet sends only that name. A status dialog shows whether the run is still going or how it ended, and **Refresh** asks again. **Last result** in the list reopens the latest run of this project. Output stays on the PC. A lost reply is never retried, so check **Last result** before running again. [Host task setup](../host/README.md#run-configured-tasks)
+
+## Run tests
+
+With `dev.allow test.run` on the Host, tap **Dev → Run tests** to start one of the tests listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
+
+## Run builds
+
+With `dev.allow build.run` on the Host, tap **Dev → Run a build** to start one of the builds listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
+
+## WSL
+
+In a paired session, tap **Dev → WSL** to see the distributions installed on the PC. Each entry shows **Running** or **Stopped**, WSL 1 or 2, and **Default**. **Refresh** reads the list again. Tap a distribution and confirm with **Open** to open a terminal for it on the PC. This starts the distribution. The terminal opens in the selected project's folder, or in the Linux home folder. The Host needs `dev.allow wsl.read` for the list and `dev.allow wsl.open` for the terminal. [Host WSL details](../host/README.md#wsl-distributions)
+
+## Local servers
 
 Use the matching Host with a [local server list](../host/README.md#monitor-local-servers). **Dev → Local servers** shows each server with **Up**, **Unhealthy** or **Down** in words, and the latency for the first two. The dialog checks again every five seconds while it is open and updates in place. **Refresh** checks immediately. **Close**, Android Back, a lost connection or leaving the app stops the checks.
 

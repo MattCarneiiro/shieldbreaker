@@ -129,6 +129,51 @@ Developer tools share one envelope in an established paired session. A request i
 
 Some types need a grant that the PC owner gives with `dev.allow` in the Host console. Without it the status is `blocked` and there is no `data`. Malformed requests and unknown fields close the connection. Frames stay within 1024 bytes unless a type documents a larger reply, up to 16 KiB. The client sends each request once and never retries it. Each type documents its own statuses and data.
 
+## Version 1 · Open in VS Code
+
+Use [vscode_open](v1/vscode_open.json), a developer request with no arguments, to open the session's selected project in Visual Studio Code on the PC. It needs the `vscode.open` grant. The Host rechecks the folder before use. [vscode_open_ack](v1/vscode_open_ack.json) reports `opened`, `no_project`, `vscode_unavailable` or `failed`, or `blocked` without the grant. Only `opened` carries `data`, with the workspace name as `project`. `opened` means Windows started VS Code, not that a window appeared. Paths stay on the Host.
+
+## Version 1 · Docker container list
+
+[docker_list](v1/docker_list.json) asks for the containers of the Docker Engine on the PC and has no arguments. It needs the `docker.read` grant. [docker_list_ack](v1/docker_list_ack.json) has the status `ok`, `docker_unavailable` or `failed`, and the reply frame can be up to 4096 bytes. See the [schema](v1/docker_list.schema.json).
+
+Only `ok` has `data`, with `containers` and `truncated`. Each container has an `id` of 12 lowercase hex characters, a `name` of up to 64 characters without a leading slash, an `image` of up to 96 characters and a `state`: `created`, `running`, `paused`, `restarting`, `removing`, `exited`, `dead` or `unknown`. Running containers come first, then the rest, each group by name. The Host sends at most 24 and sets `truncated` when it leaves any out. Environment, ports, mounts, labels and commands never leave the PC.
+
+## Version 1 · Docker container control
+
+[docker_control](v1/docker_control.json) starts, stops or restarts one container. Its string arguments are `container`, the 12-character ID from [docker_list](v1/docker_list_ack.json), and `operation`, one of `start`, `stop` or `restart`. It needs the `docker.control` grant, separate from `docker.read`. [docker_control_ack](v1/docker_control_ack.json) has no `data`. See the [schema](v1/docker_control.schema.json).
+
+| Status | Meaning |
+| --- | --- |
+| `requested` | The Host sent the operation to Docker in the background. The outcome stays on the Host console. |
+| `not_found` | The ID was not in the latest list sent on this connection, or the container is gone. |
+| `not_applicable` | The current state doesn't allow it. Start needs `created` or `exited`. Stop and restart need `running`. |
+| `busy` | An earlier operation on this container has not finished. |
+| `docker_unavailable` | The Host could not reach Docker to check the container. |
+| `failed` | Docker's answer to that check was not usable. |
+
+The Host reads the container's state again before acting. `requested` does not mean that the operation succeeded. Send `docker_list` again to see the state. The client never resends a control request.
+
+## Version 1 · Authorized tasks
+
+[tasks_list](v1/tasks_list.json) needs no arguments and no grant, because the PC owner's task file is the opt-in. [tasks_list_ack](v1/tasks_list_ack.json) has the status `ok` or `no_project`. A successful `data` object holds the selected `project` name, up to eight `tasks` with a `name` and a `kind`, and `last`. That is null, or the latest run of the Host when it belongs to the selected project: `name`, `kind`, `state`, `exitCode` and whole `seconds`. The state is `running`, `succeeded`, `failed`, `timed_out` or `stopped`. `exitCode` is null unless the process exited by itself. This reply can use frames of up to 4096 bytes. See the [schema](v1/tasks_list.schema.json).
+
+[tasks_run](v1/tasks_run.json) names one `task` of the selected project and needs the `task.run` grant. [tasks_run_ack](v1/tasks_run_ack.json) has no data and one of `started`, `no_project`, `not_found`, `busy`, `failed` or `blocked`. `started` means the process exists, not that it succeeded. A name of another kind returns `not_found`. No request carries a program, path, argument or output. See the [schema](v1/tasks_run.schema.json).
+
+## Version 1 · Test execution
+
+[tests_run](v1/tests_run.json) names one `task` entry of kind `test` in the selected project and needs the `test.run` grant. Its statuses and [acknowledgement](v1/tests_run_ack.json) match `tasks_run`, and an entry of another kind returns `not_found`. `tasks_list` reports these entries and their latest result with kind `test`. Exit code 0 means passed. The Host reads no reports. See the [schema](v1/tests_run.schema.json).
+
+## Version 1 · Build execution
+
+[builds_run](v1/builds_run.json) names one `task` entry of kind `build` in the selected project and needs the `build.run` grant. Its statuses and [acknowledgement](v1/builds_run_ack.json) match `tasks_run`, and an entry of another kind returns `not_found`. `tasks_list` reports these entries and their latest result with kind `build`. Exit code 0 means passed. The Host reads no reports. See the [schema](v1/builds_run.schema.json).
+
+## Version 1 · WSL distributions
+
+[wsl_list](v1/wsl_list.json) is a developer request without arguments that needs the `wsl.read` grant. [wsl_list_ack](v1/wsl_list_ack.json) has status `ok`, `wsl_unavailable`, `failed` or `blocked`. On `ok`, `data` holds `distributions` and `truncated`. Each of at most 16 entries has a `name` of 1 to 64 characters without control characters or a leading hyphen, the WSL `version` 1 or 2, and the `running` and `default` flags. The reply frame is at most 2048 bytes. See the [schema](v1/wsl_list.schema.json).
+
+[wsl_open](v1/wsl_open.json) has one string argument, `distribution`, and needs the `wsl.open` grant. [wsl_open_ack](v1/wsl_open_ack.json) has status `opened`, `not_found`, `wsl_unavailable`, `failed` or `blocked`. On `opened`, `data` repeats the `distribution` and names the `project` whose folder the terminal uses, or null for the Linux home folder. The request never carries a path or a command. See the [schema](v1/wsl_open.schema.json).
+
 ## Version 1 · Local server status
 
 [servers_status](v1/servers_status.json) is a [developer request](#version-1--developer-requests) with no arguments and no grant. The PC owner opts in by listing servers on the Host. [servers_status_ack](v1/servers_status_ack.json) has the status `ok` or `failed`. See the [schema](v1/servers_status.schema.json).
@@ -139,7 +184,7 @@ The reply frame can be up to 2048 bytes. The Host checks all servers in parallel
 
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All thirty-four examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All fifty-three examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -158,6 +203,12 @@ Test-Json -Path v1/projects.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/projects_ack.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/git_status.json -SchemaFile v1/git_status.schema.json
 Test-Json -Path v1/git_status_ack.json -SchemaFile v1/git_status.schema.json
+Test-Json -Path v1/vscode_open.json -SchemaFile v1/vscode_open.schema.json
+Test-Json -Path v1/vscode_open_ack.json -SchemaFile v1/vscode_open.schema.json
+Test-Json -Path v1/docker_list.json -SchemaFile v1/docker_list.schema.json
+Test-Json -Path v1/docker_list_ack.json -SchemaFile v1/docker_list.schema.json
+Test-Json -Path v1/docker_control.json -SchemaFile v1/docker_control.schema.json
+Test-Json -Path v1/docker_control_ack.json -SchemaFile v1/docker_control.schema.json
 Test-Json -Path v1/servers_status.json -SchemaFile v1/servers_status.schema.json
 Test-Json -Path v1/servers_status_ack.json -SchemaFile v1/servers_status.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
@@ -176,6 +227,18 @@ Test-Json -Path v1/execute_macro.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_macro_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_media.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_media_ack.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/tasks_list.json -SchemaFile v1/tasks_list.schema.json
+Test-Json -Path v1/tasks_list_ack.json -SchemaFile v1/tasks_list.schema.json
+Test-Json -Path v1/tasks_run.json -SchemaFile v1/tasks_run.schema.json
+Test-Json -Path v1/tasks_run_ack.json -SchemaFile v1/tasks_run.schema.json
+Test-Json -Path v1/tests_run.json -SchemaFile v1/tests_run.schema.json
+Test-Json -Path v1/tests_run_ack.json -SchemaFile v1/tests_run.schema.json
+Test-Json -Path v1/builds_run.json -SchemaFile v1/builds_run.schema.json
+Test-Json -Path v1/builds_run_ack.json -SchemaFile v1/builds_run.schema.json
+Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
+Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
+Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json
+Test-Json -Path v1/wsl_open_ack.json -SchemaFile v1/wsl_open.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

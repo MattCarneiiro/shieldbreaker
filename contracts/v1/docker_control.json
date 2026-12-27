@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "type": "docker_control",
+  "requestId": "9e4b7a21-3c5d-4f8a-b1e6-7d0c2a9f4b53",
+  "container": "3f2a9c1b7d4e",
+  "operation": "stop"
+}

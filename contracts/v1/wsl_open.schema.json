@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 WSL terminal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "name": {
+      "type": "string", "minLength": 1, "maxLength": 64,
+      "pattern": "^[^-\\u0000-\\u001f\\u007f-\\u009f][^\\u0000-\\u001f\\u007f-\\u009f]*$"
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["wsl_open", "wsl_open_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "distribution": { "$ref": "#/$defs/name" },
+    "status": { "enum": ["opened", "blocked", "not_found", "wsl_unavailable", "failed"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["distribution", "project"],
+      "properties": {
+        "distribution": { "$ref": "#/$defs/name" },
+        "project": { "type": ["string", "null"], "minLength": 1, "maxLength": 32 }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "wsl_open_ack" } } },
+  "then": {
+    "required": ["status"],
+    "not": { "required": ["distribution"] },
+    "if": { "properties": { "status": { "const": "opened" } } },
+    "then": { "required": ["data"] },
+    "else": { "maxProperties": 4 }
+  },
+  "else": { "required": ["distribution"], "maxProperties": 4 }
+}

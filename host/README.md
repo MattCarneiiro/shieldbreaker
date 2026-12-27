@@ -21,6 +21,9 @@ dotnet run --project host/ShieldBreaker.Host
 | `dev.allow <id>` | Allow one developer tool until the Host exits. |
 | `dev.revoke <id>` | Block that developer tool again. |
 | `workspace.list` | Show the registered [developer workspaces](#register-developer-workspaces). |
+| `task.list` | Show the [configured tasks](#run-configured-tasks) and the latest run. |
+| `task.output` | Show the end of the latest run's output. |
+| `task.stop` | Stop the running process and everything it started. |
 | `server.list` | Check the registered [local servers](#monitor-local-servers) and show their state. |
 
 Command IDs ignore case and surrounding whitespace. A blank line does nothing. An unknown ID prints the available commands and leaves the session running. End of input also closes the session. The prompt appears only in an interactive terminal.
@@ -212,6 +215,72 @@ The current selection belongs to the authenticated socket. Disconnecting clears 
 Run the Host with Git for Windows available through an absolute directory on the Host's PATH. Register the root of a working tree, including a linked worktree if needed. Select it on client 0.29.0 or later. Open **Projects → Git status** to query the branch and local changes.
 
 The Host reads Git's machine-oriented status and keeps file names, paths and Git diagnostics on the PC. It disables optional index writes and lazy fetching. The query has a two-second time budget and excludes submodule changes. A repository with configured external clean or process filters reports Git status as unavailable for this query.
+
+### Open the selected project in VS Code
+
+Select a project on the tablet and run `dev.allow vscode.open` in the Host console. **Dev → Open in VS Code** then opens that folder on the PC. The tablet sends no path or argument.
+
+The Host rechecks the folder and starts `Code.exe` from `%LOCALAPPDATA%\Programs\Microsoft VS Code` or, if it isn't there, from `%ProgramFiles%\Microsoft VS Code`. It doesn't search `PATH` or use a shell, so VS Code Insiders, portable copies and other locations aren't found. The folder is the only argument, and VS Code's Workspace Trust still applies. `VSCODE_*` and `ELECTRON_RUN_AS_NODE` variables aren't passed on, which matters when the Host runs in a VS Code terminal. `ELECTRON_NO_ATTACH_CONSOLE` is set, so VS Code doesn't write its log lines into the Host console. The Host doesn't wait for VS Code, so success means Windows started it, not that a window appeared.
+
+## List Docker containers
+
+The tablet's **Dev** menu can list the containers of the Docker Engine on this PC. Run `dev.allow docker.read` first. The grant lasts until the Host exits, and `dev.revoke docker.read` removes it.
+
+The Host calls the Docker Engine API on the local `docker_engine` named pipe. It doesn't run `docker.exe`, ignores Docker contexts and `DOCKER_HOST`, and never connects to another machine. The Windows user needs the same access to the pipe as for the Docker CLI. The Host sends the short ID, name, image and state of up to 24 containers, running ones first. It reads at most 1 MiB from Docker within 1.5 seconds. `docker_unavailable` means that the pipe is missing or refused, or that the engine answered with a server error. Docker Desktop is never started for you.
+
+## Start, stop and restart Docker containers
+
+Run `dev.allow docker.control` to let the tablet start, stop or restart a container from its list. This grant is separate from `docker.read`, and `dev.revoke docker.control` removes it.
+
+The Host accepts only a container that the latest list on that connection contained, then reads its state again. It can start a created or stopped container and stop or restart a running one. It answers the tablet at once and runs the operation in the background, one at a time for each container. The console shows the outcome with the container name, such as `Docker stop web: done.` It stops waiting after 60 seconds, so check Docker after that message. Revoking the grant doesn't cancel an operation that already started. The Host never creates, removes, kills or enters a container.
+
+## Run configured tasks
+
+The tablet can start commands that you list for a registered workspace in `%LOCALAPPDATA%\ShieldBreaker\workspace-tasks.json`:
+
+```json
+{
+  "version": 1,
+  "tasks": [
+    { "workspace": "ShieldBreaker", "name": "Lint", "kind": "task", "program": "C:\\Program Files\\nodejs\\npm.cmd", "args": ["run", "lint"] }
+  ]
+}
+```
+
+The file holds at most 16 tasks, 8 per workspace, in at most 16 KB. Each entry has exactly these fields:
+
+- `workspace` is a registered workspace name.
+- `name` follows the workspace name rules and is unique in its workspace, ignoring case.
+- `kind` is `task`, `test` or `build`.
+- `program` is the absolute local path of an existing `.exe`, `.cmd` or `.bat`.
+- `args` holds up to 16 strings of at most 256 characters without control characters.
+
+The Host reads the file at startup, so restart it after a change. Each skipped entry prints a warning. A `.exe` receives `args` as they are. A `.cmd` or `.bat` runs through `cmd.exe /d /s /c`, so its path and arguments can't contain `%`, `^`, `&`, `|`, `<`, `>`, `!` or quotes. The Host expands no variables and uses no other shell.
+
+Allow runs with `dev.allow task.run`. On the tablet, select the project and open **Dev → Run a task**. The process starts in that project's folder, after the Host checks the folder and the program again. It has no window, its standard input is closed and it inherits the Host's environment. A listed command runs code from the project, as it would in your terminal.
+
+Only one run is active at a time for the whole Host. After 30 minutes the Host stops the process and everything it started. `task.stop` and a Host exit do the same. A process that a finished command leaves behind, such as a build server, keeps running. The Host keeps the last 64 KiB of output in memory for `task.output`, never writes it to disk and never sends it to the tablet. Output is read as UTF-8, so accented text from programs that use another code page can show replacement characters.
+
+### Run tests
+
+Give an entry `"kind": "test"` to list it under **Dev → Run tests** instead, and allow it with `dev.allow test.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
+
+### Run builds
+
+Give an entry `"kind": "build"` to list it under **Dev → Run a build** instead, and allow it with `dev.allow build.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
+
+## WSL distributions
+
+In a paired session, tap **Dev → WSL** on the tablet. Listing and opening each need a grant:
+
+| Tablet | Grant in the Host console |
+| --- | --- |
+| List the distributions | `dev.allow wsl.read` |
+| Open a terminal for one | `dev.allow wsl.open` |
+
+The Host reads the names, the WSL version and the default distribution of the current Windows user from `HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss`. It asks `%SystemRoot%\System32\wsl.exe --list --running --quiet` which ones are running, with a time limit of 1.5 seconds. Listing doesn't start a distribution. If the check fails, the tablet shows an error instead of a state. The list holds up to 16 distributions, the default first. It hides `docker-desktop` and `docker-desktop-data`, which Docker Desktop uses internally. A name longer than 64 characters, with control characters or with a leading hyphen is skipped with a console note.
+
+Opening starts the distribution in a new console window on the PC with `wsl.exe --distribution <name> --cd <folder>`. The folder is the selected project's folder, or the Linux home folder without one. The tablet sends only the name, and the Host matches it against the registry again. **Opening** on the tablet means Windows started `wsl.exe`. An error from WSL itself appears only in that window. The `--cd` option needs a current WSL release.
 
 ## Monitor local servers
 
