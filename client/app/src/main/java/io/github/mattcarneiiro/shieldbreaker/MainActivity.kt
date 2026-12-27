@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     private enum class Screen { DECK, TOUCH, TOOLS }
     private var screen = Screen.DECK
     private lateinit var pages: DeckPages
+    private lateinit var widgets: WidgetPanel
     private var unregisterBack: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,7 +46,9 @@ class MainActivity : Activity() {
         fullscreen = Fullscreen(window, findViewById(R.id.fullscreen),
             savedInstanceState?.getBoolean(STATE_FULLSCREEN, true) ?: true)
 
+        widgets = WidgetPanel(findViewById(R.id.widget_controls), onRemove = ::confirmRemoveWidget)
         indicator = ConnectionIndicator(findViewById(R.id.connection), findViewById(R.id.check_result))
+        indicator.onChange = widgets::update
         indicator.reset()
         findViewById<LauncherTile>(R.id.open_touch).setOnClickListener { show(Screen.TOUCH) }
         findViewById<LauncherTile>(R.id.open_tools).apply {
@@ -101,7 +104,9 @@ class MainActivity : Activity() {
         val home = pages.selected == pages.home
         findViewById<View>(R.id.deck).visibility = if (onDeck && home) View.VISIBLE else View.GONE
         val custom = onDeck && !home
-        findViewById<View>(R.id.empty_page).visibility = if (custom && pages.buttons.isEmpty()) View.VISIBLE else View.GONE
+        val empty = pages.buttons.isEmpty() && pages.widgets.isEmpty()
+        findViewById<View>(R.id.empty_page).visibility = if (custom && empty) View.VISIBLE else View.GONE
+        widgets.render(if (custom) pages.widgets else emptyList())
         findViewById<View>(R.id.feedback_container).visibility = if (onDeck) View.VISIBLE else View.GONE
         renderCustomButtons(custom)
         findViewById<View>(R.id.pages).visibility = if (onDeck) View.VISIBLE else View.GONE
@@ -152,14 +157,42 @@ class MainActivity : Activity() {
                 setText(R.string.add_button)
                 setOnClickListener { editButton(null) }
             })
+            if (pages.availableWidgets.isNotEmpty()) panel.addView(Button(this).apply {
+                tag = ADD_WIDGET_TAG
+                setText(R.string.add_widget)
+                setOnClickListener { addWidget() }
+            })
         }
         remote.bindCustom(controls)
     }
 
     // Rebuilding the rows drops focus, so D-pad users land back on the control they worked with.
-    private fun focusCustom(index: Int?) {
+    private fun focusCustom(index: Int?, tag: String = ADD_TAG) {
         val panel = findViewById<LinearLayout>(R.id.custom_controls)
-        (panel.findViewWithTag<View>(index?.let(::editTag)) ?: panel.findViewWithTag(ADD_TAG))?.requestFocus()
+        (panel.findViewWithTag<View>(index?.let(::editTag)) ?: panel.findViewWithTag(tag)
+            ?: panel.findViewWithTag(ADD_TAG))?.requestFocus()
+    }
+
+    private fun addWidget() {
+        val choices = pages.availableWidgets
+        AlertDialog.Builder(this).setTitle(R.string.add_widget)
+            .setItems(choices.map { getString(WidgetPanel.title(it)) }.toTypedArray()) { _, index ->
+                pages.addWidget(choices[index])
+                show(Screen.DECK)
+                focusCustom(null, ADD_WIDGET_TAG)
+            }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun confirmRemoveWidget(widget: DeckWidget) {
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.remove_widget_confirm, getString(WidgetPanel.title(widget))))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.remove_button) { _, _ ->
+                pages.removeWidget(widget)
+                show(Screen.DECK)
+                focusCustom(null, ADD_WIDGET_TAG)
+            }.show()
     }
 
     private fun editTag(index: Int) = "edit_$index"
@@ -471,7 +504,13 @@ class MainActivity : Activity() {
         if (hasFocus && ::fullscreen.isInitialized) fullscreen.applyMode()
     }
 
+    override fun onStart() {
+        super.onStart()
+        widgets.start()
+    }
+
     override fun onStop() {
+        widgets.stop()
         val running = activeProbe
         activeProbe = null
         running?.close()
@@ -506,5 +545,6 @@ class MainActivity : Activity() {
         const val STATE_UNRESOLVED = "unresolved_action"
         const val STATE_SCREEN = "screen"
         const val ADD_TAG = "add_button"
+        const val ADD_WIDGET_TAG = "add_widget"
     }
 }

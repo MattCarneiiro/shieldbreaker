@@ -100,5 +100,13 @@
     <string name="button_name">Button name</string>
     <string name="button_invalid">Enter a unique, nonblank button name (maximum length: %1$d).</string>
     <string name="remove_button">Remove</string>
+    <string name="add_widget">Add widget</string>
+    <string name="widget_clock">Clock</string>
+    <string name="widget_connection">Connection</string>
+    <string name="widget_uptime">Host uptime</string>
+    <string name="widget_offline">Not connected</string>
+    <string name="widget_uptime_value">%1$dd %2$dh %3$dm %4$ds</string>
+    <string name="remove_named_widget">Remove %1$s widget</string>
+    <string name="remove_widget_confirm">Remove the %1$s widget?</string>
     <string name="remove_named_button">Remove “%1$s”?</string>
 </resources>
