@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a WSL developer tool that lists the PC's distributions and opens a terminal for one of them (DEV-012).
 - Added the current Git branch and working-tree counts for the selected project (DEV-003).
 - Added session-scoped project selection on the tablet using registered Windows workspaces (DEV-002).
 - Added opt-in contextual deck pages based on PC foreground apps (MAC-012).

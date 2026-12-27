@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "type": "wsl_list_ack",
+  "requestId": "c1f3a9d2-5b74-4e8a-9c31-7d2f6a0b8e45",
+  "status": "ok",
+  "data": {
+    "distributions": [
+      { "name": "Ubuntu", "version": 2, "running": true, "default": true },
+      { "name": "Debian", "version": 1, "running": false, "default": false }
+    ],
+    "truncated": false
+  }
+}

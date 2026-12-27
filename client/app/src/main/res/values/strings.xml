@@ -209,4 +209,21 @@
     <string name="dev_menu_wait">Dev…</string>
     <string name="dev_menu_empty">No developer tools are available.</string>
     <string name="dev_blocked">Blocked on the PC. Run dev.list in the Host console to see the grant that this tool needs.</string>
+    <string name="wsl">WSL</string>
+    <string name="wsl_partial">WSL · partial list</string>
+    <string name="wsl_refresh">Refresh</string>
+    <string name="wsl_entry">%1$s\n%2$s · WSL %3$d</string>
+    <string name="wsl_entry_default">%1$s · Default</string>
+    <string name="wsl_running">Running</string>
+    <string name="wsl_stopped">Stopped</string>
+    <string name="wsl_empty">No WSL distributions are installed on the PC.</string>
+    <string name="wsl_unavailable">WSL is unavailable on the Windows Host.</string>
+    <string name="wsl_list_failed">Could not read the WSL distributions on the Windows Host.</string>
+    <string name="wsl_confirm_title">Open %1$s?</string>
+    <string name="wsl_confirm">This opens a terminal on the PC and starts the distribution. It starts in the selected project’s folder, or in the Linux home folder without one.</string>
+    <string name="wsl_open">Open</string>
+    <string name="wsl_opened_project">Opening a terminal for %1$s on the PC, in project %2$s.</string>
+    <string name="wsl_opened_home">Opening a terminal for %1$s on the PC, in its home folder.</string>
+    <string name="wsl_not_found">That distribution is no longer available on the PC.</string>
+    <string name="wsl_open_failed">The Windows Host could not open the terminal.</string>
 </resources>

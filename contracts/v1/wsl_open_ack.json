@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "type": "wsl_open_ack",
+  "requestId": "7a0d4c6e-1f29-4b3d-a58e-92c6b1d4f037",
+  "status": "opened",
+  "data": {
+    "distribution": "Ubuntu",
+    "project": "ShieldBreaker"
+  }
+}
