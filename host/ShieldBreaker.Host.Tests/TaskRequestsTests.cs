@@ -32,7 +32,8 @@ public sealed class TaskRequestsTests : IDisposable
         runner = new(Environment.SystemDirectory, _ => { }, clock: clock);
         dev = new(new TaskListHandler(tasks, runner), new TaskRunHandler("tasks_run",
             new("task.run", "Run a configured task in the selected project."), TaskKind.Task, tasks, runner),
-            new TaskRunHandler("tests_run", new("test.run", "Run configured tests in the selected project."), TaskKind.Test, tasks, runner));
+            new TaskRunHandler("tests_run", new("test.run", "Run configured tests in the selected project."), TaskKind.Test, tasks, runner),
+            new TaskRunHandler("builds_run", new("build.run", "Run a configured build in the selected project."), TaskKind.Build, tasks, runner));
         protocol = new(dev: dev);
     }
 
@@ -144,6 +145,7 @@ public sealed class TaskRequestsTests : IDisposable
 
     [Theory]
     [InlineData("tests_run", "test.run", "test", "Unit")]
+    [InlineData("builds_run", "build.run", "build", "Release")]
     public async Task EachKindHasItsOwnRequestAndGrant(string type, string grant, string kind, string name)
     {
         Add(name, "exit /b 0", kind: Enum.Parse<TaskKind>(kind, ignoreCase: true));

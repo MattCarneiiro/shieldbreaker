@@ -10,7 +10,9 @@ internal enum class TaskKind(
     TASK("task", "tasks_run", R.string.task_menu, R.string.task_list_title, R.string.task_empty,
         R.string.task_confirm_title, R.string.task_succeeded, R.string.task_failed, R.string.task_not_found),
     TEST("test", "tests_run", R.string.test_menu, R.string.test_list_title, R.string.test_empty,
-        R.string.test_confirm_title, R.string.test_passed, R.string.test_failed, R.string.test_not_found)
+        R.string.test_confirm_title, R.string.test_passed, R.string.test_failed, R.string.test_not_found),
+    BUILD("build", "builds_run", R.string.build_menu, R.string.build_list_title, R.string.build_empty,
+        R.string.build_confirm_title, R.string.build_passed, R.string.build_failed, R.string.build_not_found)
 }
 
 internal enum class RunState(val wire: String) {

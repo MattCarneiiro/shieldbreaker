@@ -43,6 +43,10 @@ The PC owner lists commands for each project on the matching Host and allows the
 
 With `dev.allow test.run` on the Host, tap **Dev → Run tests** to start one of the tests listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
 
+## Run builds
+
+With `dev.allow build.run` on the Host, tap **Dev → Run a build** to start one of the builds listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
+
 ## Buttons
 
 On a custom page, tap **Add button**, enter a name and choose a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator**, a PC media key, **Open PC target 1** to **4**, **Run PC script 1** to **4** or **Run PC macro 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.

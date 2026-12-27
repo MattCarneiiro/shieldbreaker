@@ -129,6 +129,10 @@ class TaskToolTest {
         checkPassedAndFailed(menu, TaskKind.TEST, "Unit", R.string.test_menu, "Tests · Scratch")
     }
 
+    @Test fun buildsAreListedAloneAndReportedAsPassedOrFailed() = withMenu { menu, _ ->
+        checkPassedAndFailed(menu, TaskKind.BUILD, "Release", R.string.build_menu, "Builds · Scratch")
+    }
+
     @Test fun cancellingTheConfirmationRunsNothing() = withMenu { menu, tool ->
         tool.open(menu)
         answer("ok", list())

@@ -50,6 +50,7 @@ public class TaskLaunchTests
 
     [Theory]
     [InlineData("test", "Test")]
+    [InlineData("build", "Build")]
     public void LoadsTheOtherKinds(string kind, string expected)
     {
         var loaded = Load(Entry(kind: kind));

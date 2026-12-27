@@ -238,4 +238,11 @@
     <string name="test_passed">Passed after %2$s. Exit code %1$d.</string>
     <string name="test_failed">Failed after %2$s. Exit code %1$d.</string>
     <string name="test_not_found">Those tests aren\'t configured on the PC.</string>
+    <string name="build_menu">Run a build</string>
+    <string name="build_list_title">Builds · %1$s</string>
+    <string name="build_empty">No builds are configured for this project on the PC.</string>
+    <string name="build_confirm_title">Run this build?</string>
+    <string name="build_passed">Passed after %2$s. Exit code %1$d.</string>
+    <string name="build_failed">Failed after %2$s. Exit code %1$d.</string>
+    <string name="build_not_found">That build isn\'t configured on the PC.</string>
 </resources>

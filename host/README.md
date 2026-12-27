@@ -232,7 +232,7 @@ The file holds at most 16 tasks, 8 per workspace, in at most 16 KB. Each entry h
 
 - `workspace` is a registered workspace name.
 - `name` follows the workspace name rules and is unique in its workspace, ignoring case.
-- `kind` is `task` or `test`.
+- `kind` is `task`, `test` or `build`.
 - `program` is the absolute local path of an existing `.exe`, `.cmd` or `.bat`.
 - `args` holds up to 16 strings of at most 256 characters without control characters.
 
@@ -245,6 +245,10 @@ Only one run is active at a time for the whole Host. After 30 minutes the Host s
 ### Run tests
 
 Give an entry `"kind": "test"` to list it under **Dev → Run tests** instead, and allow it with `dev.allow test.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
+
+### Run builds
+
+Give an entry `"kind": "build"` to list it under **Dev → Run a build** instead, and allow it with `dev.allow build.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
 
 ## Contextual pages
 
