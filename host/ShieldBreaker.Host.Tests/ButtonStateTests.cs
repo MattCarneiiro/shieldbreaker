@@ -68,10 +68,10 @@ public class ButtonStateTests
         var scripts = Enumerable.Range(1, 4)
             .Select(slot => new AuthorizedScript(slot, @"C:\Private\run.ps1", new string('0', 64), ScriptKind.PowerShell)).ToArray();
         var registry = ActionRegistry.CreateDemo(_ => true, _ => true, targets, _ => true, scripts,
-            _ => new ActionOutcome("x"), macros, new MacroRunner(_ => Task.CompletedTask, _ => { }));
+            _ => new ActionOutcome("x"), macros, new MacroRunner(_ => Task.CompletedTask, _ => { }), sendMediaKey: _ => true);
         foreach (var action in registry.List()) registry.SetAllowed(action.Id, true);
         var reply = new ProbeProtocol(registry).Respond(Fixture("state_actions"), authenticated: true, session: Usb);
-        Assert.Equal(18, Allowed(reply).Length);
+        Assert.Equal(24, Allowed(reply).Length);
         Assert.DoesNotContain("Private", Encoding.UTF8.GetString(reply!.Body), StringComparison.Ordinal);
     }
 }

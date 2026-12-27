@@ -42,7 +42,7 @@ The [schema](v1/state.schema.json) defines a complete snapshot. The Host supplie
 
 ## Version 1 · Allowed actions
 
-A client can opt in to button states by adding `"include": "allowedActions"` to [state](v1/state_actions.json). The [state_ack](v1/state_actions_ack.json) then also carries `allowedActions`, the IDs that currently hold a grant, in ordinal order without repeats. Upgrade the Host first, because an older Host closes the connection on the extra field. A request without it still receives the original five-field reply.
+Client 0.25.0 opts in to button states by adding `"include": "allowedActions"` to [state](v1/state_actions.json). The [state_ack](v1/state_actions_ack.json) then also carries `allowedActions`, the IDs that currently hold a grant, in ordinal order without repeats. Upgrade the Host first, because an older Host closes the connection on the extra field. A request without it still receives the original five-field reply.
 
 The list never includes blocked actions, descriptions, paths or macro steps. The client ignores valid IDs it does not know and rejects malformed, repeated or unsorted ones. The list is for display only. The Host checks the grant again on every execute request.
 
@@ -91,7 +91,7 @@ Client 0.24.0 [sends a media key](v1/execute_media.json) with `"feedback": "medi
 
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All twenty-four examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All twenty-six examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
