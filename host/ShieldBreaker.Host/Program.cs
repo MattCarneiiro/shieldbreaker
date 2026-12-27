@@ -73,7 +73,12 @@ try
     // Disposed after the server, so an exit also stops a running process tree.
     using var taskRunner = new TaskRunner(Environment.SystemDirectory, line => Console.WriteLine(line));
     // Developer requests from the tablet. Add one handler per line.
+    var docker = DockerEngine.Local();
+    var listedContainers = new DockerListed();
     var dev = new DevRequests(
+        VsCodeOpen.CreateForWindows(),
+        new DockerListRequest(docker, listedContainers),
+        new DockerControlRequest(docker, listedContainers, Console.Out),
         new TaskListHandler(tasks, taskRunner),
         new TaskRunHandler("tasks_run", new("task.run", "Run a configured task in the selected project."),
             TaskKind.Task, tasks, taskRunner),
