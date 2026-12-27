@@ -181,6 +181,16 @@ public sealed class TaskRunnerTests : IDisposable
         Assert.Equal("56789"u8.ToArray(), tail.ToArray());
         tail.Write("x"u8);
         Assert.Equal("6789x"u8.ToArray(), tail.ToArray());
+        Assert.Equal(19, tail.Total);
+        Assert.Equal((14L, "67"), Tail(0, 2));
+        Assert.Equal((17L, "9x"), Tail(17, 9));
+        Assert.Equal((19L, ""), Tail(19, 9));
+
+        (long, string) Tail(long position, int maxBytes)
+        {
+            var (start, bytes) = tail.Read(position, maxBytes);
+            return (start, System.Text.Encoding.ASCII.GetString(bytes));
+        }
     }
 
     // A grandchild marks its start, then writes a second file after about three seconds unless it is stopped.

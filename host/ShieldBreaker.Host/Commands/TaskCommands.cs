@@ -35,8 +35,8 @@ internal sealed class TaskCommands : ICommandHandler
     private static string Output(TaskRunner runner)
     {
         if (runner.Latest is not { } last) return "Nothing has run yet.";
-        // Drop control characters so program output cannot send escape sequences to this console.
-        string text = new(runner.Output().Where(c => c is '\n' or '\t' || !char.IsControl(c)).ToArray());
+        // Program output must not send escape sequences to this console.
+        string text = LogReadHandler.Clean(runner.Output());
         return $"Output of {Summary(last)}:{Environment.NewLine}" + (text.Length == 0 ? "(no output)" : text.TrimEnd('\n'));
     }
 

@@ -259,7 +259,7 @@ The Host reads the file at startup, so restart it after a change. Each skipped e
 
 Allow runs with `dev.allow task.run`. On the tablet, select the project and open **Dev → Run a task**. The process starts in that project's folder, after the Host checks the folder and the program again. It has no window, its standard input is closed and it inherits the Host's environment. A listed command runs code from the project, as it would in your terminal.
 
-Only one run is active at a time for the whole Host. After 30 minutes the Host stops the process and everything it started. `task.stop` and a Host exit do the same. A process that a finished command leaves behind, such as a build server, keeps running. The Host keeps the last 64 KiB of output in memory for `task.output`, never writes it to disk and never sends it to the tablet. Output is read as UTF-8, so accented text from programs that use another code page can show replacement characters.
+Only one run is active at a time for the whole Host. After 30 minutes the Host stops the process and everything it started. `task.stop` and a Host exit do the same. A process that a finished command leaves behind, such as a build server, keeps running. The Host keeps the last 64 KiB of output in memory for `task.output` and never writes it to disk. The tablet can read it only with the [`log.read` grant](#read-the-output-on-the-tablet). Output is read as UTF-8, so accented text from programs that use another code page can show replacement characters.
 
 ### Run tests
 
@@ -268,6 +268,12 @@ Give an entry `"kind": "test"` to list it under **Dev → Run tests** instead, a
 ### Run builds
 
 Give an entry `"kind": "build"` to list it under **Dev → Run a build** instead, and allow it with `dev.allow build.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
+
+### Read the output on the tablet
+
+`dev.allow log.read` lets the tablet follow the output of the latest run under **Dev → Run output**, while the project of that run is selected. Output can contain paths, tokens or other private text, so this grant starts blocked and is separate from the grants that start runs. `dev.revoke log.read` ends it at the next request. The console prints one line when the tablet starts to read a run.
+
+The Host drops control characters. Color codes from a program can leave text such as `[31m` behind. The tablet starts at most 16 KiB before the end of the output.
 
 ## WSL distributions
 

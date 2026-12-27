@@ -40,7 +40,7 @@ internal class TaskListRequest(id: UUID = UUID.randomUUID()) :
         if (items.size > MAX_TASKS) return null
         val tasks = items.map { entry(it) ?: return null }
         if (tasks.distinctBy { it.name }.size != tasks.size) return null
-        val last = data["last"]?.let { run(it) ?: return null }
+        val last = data["last"]?.let { readRun(it) ?: return null }
         return TaskListReply(project, tasks, last)
     }
 
@@ -50,31 +50,32 @@ internal class TaskListRequest(id: UUID = UUID.randomUUID()) :
         return TaskEntry(name(map["name"]) ?: return null, kind(map["kind"]) ?: return null)
     }
 
-    private fun run(value: Any): LastRun? {
-        val map = value as? Map<*, *> ?: return null
-        if (map.keys != setOf("name", "kind", "state", "exitCode", "seconds")) return null
-        val state = RunState.entries.find { it.wire == map["state"] } ?: return null
-        val exit = map["exitCode"]?.let { code ->
-            (code as? Long)?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt() ?: return null
-        }
-        val consistent = when (state) {
-            RunState.SUCCEEDED -> exit == 0
-            RunState.FAILED -> exit != null && exit != 0
-            else -> exit == null
-        }
-        val seconds = (map["seconds"] as? Long)?.takeIf { it in 0..Int.MAX_VALUE } ?: return null
-        if (!consistent) return null
-        return LastRun(name(map["name"]) ?: return null, kind(map["kind"]) ?: return null, state, exit, seconds)
-    }
-
-    private fun name(value: Any?) = (value as? String)?.takeIf(::validProjectName)
-    private fun kind(value: Any?) = TaskKind.entries.find { it.wire == value }
-
     companion object {
         const val MAX_REPLY_BYTES = 4096
         const val MAX_TASKS = 8
     }
 }
+
+/** Reads the result object that the task list and the output reply share. */
+internal fun readRun(value: Any?): LastRun? {
+    val map = value as? Map<*, *> ?: return null
+    if (map.keys != setOf("name", "kind", "state", "exitCode", "seconds")) return null
+    val state = RunState.entries.find { it.wire == map["state"] } ?: return null
+    val exit = map["exitCode"]?.let { code ->
+        (code as? Long)?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt() ?: return null
+    }
+    val consistent = when (state) {
+        RunState.SUCCEEDED -> exit == 0
+        RunState.FAILED -> exit != null && exit != 0
+        else -> exit == null
+    }
+    val seconds = (map["seconds"] as? Long)?.takeIf { it in 0..Int.MAX_VALUE } ?: return null
+    if (!consistent) return null
+    return LastRun(name(map["name"]) ?: return null, kind(map["kind"]) ?: return null, state, exit, seconds)
+}
+
+private fun name(value: Any?) = (value as? String)?.takeIf(::validProjectName)
+private fun kind(value: Any?) = TaskKind.entries.find { it.wire == value }
 
 internal enum class RunStatus(val wire: String) {
     STARTED("started"), NO_PROJECT("no_project"), NOT_FOUND("not_found"), BUSY("busy"), FAILED("failed")

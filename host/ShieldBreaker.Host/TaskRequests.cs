@@ -20,16 +20,19 @@ internal sealed class TaskListHandler(IReadOnlyList<WorkspaceTask> tasks, TaskRu
             project = project.Name,
             tasks = tasks.Where(task => task.Workspace == project.Name)
                 .Select(task => new { name = task.Name, kind = TaskLaunch.Wire(task.Kind) }).ToArray(),
-            last = last is null || last.Command.Workspace != project.Name ? null : new
-            {
-                name = last.Command.Name,
-                kind = TaskLaunch.Wire(last.Command.Kind),
-                state = Wire(last.State),
-                exitCode = last.ExitCode,
-                seconds = last.Seconds
-            }
+            last = last is null || last.Command.Workspace != project.Name ? null : Describe(last)
         });
     }
+
+    /// <summary>The wire form of a run, shared with the output reply.</summary>
+    internal static object Describe(RunSnapshot run) => new
+    {
+        name = run.Command.Name,
+        kind = TaskLaunch.Wire(run.Command.Kind),
+        state = Wire(run.State),
+        exitCode = run.ExitCode,
+        seconds = run.Seconds
+    };
 
     private static string Wire(RunState state) => state switch
     {

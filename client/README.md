@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.37.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.38.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -51,7 +51,7 @@ Tap a container to see its details and actions. A created or stopped container o
 
 ## Run a task
 
-The PC owner lists commands for each project on the matching Host and allows them with `dev.allow task.run`. Select a project, then tap **Dev → Run a task**. Choose a name and confirm with **Run**. The tablet sends only that name. A status dialog shows whether the run is still going or how it ended, and **Refresh** asks again. **Last result** in the list reopens the latest run of this project. Output stays on the PC. A lost reply is never retried, so check **Last result** before running again. [Host task setup](../host/README.md#run-configured-tasks)
+The PC owner lists commands for each project on the matching Host and allows them with `dev.allow task.run`. Select a project, then tap **Dev → Run a task**. Choose a name and confirm with **Run**. The tablet sends only that name. A status dialog shows whether the run is still going or how it ended, and **Refresh** asks again. **Last result** in the list reopens the latest run of this project. **Output** opens the [run output](#run-output). A lost reply is never retried, so check **Last result** before running again. [Host task setup](../host/README.md#run-configured-tasks)
 
 ## Run tests
 
@@ -60,6 +60,10 @@ With `dev.allow test.run` on the Host, tap **Dev → Run tests** to start one of
 ## Run builds
 
 With `dev.allow build.run` on the Host, tap **Dev → Run a build** to start one of the builds listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
+
+## Run output
+
+Tap **Dev → Run output**, or **Output** in a result dialog, to follow what the latest run in the selected project prints. New text arrives about once a second until the run ends. The view follows the end of the text. Scroll up to read earlier lines, and back down to follow again. The tablet shows only the last part of a long output, marks missing text and keeps nothing after you close the dialog. The Host needs `dev.allow log.read`. [Host output details](../host/README.md#read-the-output-on-the-tablet)
 
 ## WSL
 
