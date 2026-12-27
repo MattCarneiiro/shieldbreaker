@@ -135,9 +135,13 @@ Some types need a grant that the PC owner gives with `dev.allow` in the Host con
 
 [tasks_run](v1/tasks_run.json) names one `task` of the selected project and needs the `task.run` grant. [tasks_run_ack](v1/tasks_run_ack.json) has no data and one of `started`, `no_project`, `not_found`, `busy`, `failed` or `blocked`. `started` means the process exists, not that it succeeded. A name of another kind returns `not_found`. No request carries a program, path, argument or output. See the [schema](v1/tasks_run.schema.json).
 
+## Version 1 · Test execution
+
+[tests_run](v1/tests_run.json) names one `task` entry of kind `test` in the selected project and needs the `test.run` grant. Its statuses and [acknowledgement](v1/tests_run_ack.json) match `tasks_run`, and an entry of another kind returns `not_found`. `tasks_list` reports these entries and their latest result with kind `test`. Exit code 0 means passed. The Host reads no reports. See the [schema](v1/tests_run.schema.json).
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All thirty-six examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All thirty-eight examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -176,6 +180,8 @@ Test-Json -Path v1/tasks_list.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_list_ack.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_run.json -SchemaFile v1/tasks_run.schema.json
 Test-Json -Path v1/tasks_run_ack.json -SchemaFile v1/tasks_run.schema.json
+Test-Json -Path v1/tests_run.json -SchemaFile v1/tests_run.schema.json
+Test-Json -Path v1/tests_run_ack.json -SchemaFile v1/tests_run.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

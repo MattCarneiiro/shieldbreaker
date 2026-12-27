@@ -84,6 +84,17 @@ class TaskRequestTest {
         assertNull(TaskRunRequest(TaskKind.TASK, "Lint").decode(ack.toByteArray()))
     }
 
+    @Test fun testRunsUseTheirOwnType() {
+        val id = UUID.fromString("0b7c4a19-2e8d-4f36-9c51-7a0d3b6e8f24")
+        fun request(kind: TaskKind) = TaskRunRequest(kind, "Unit", id)
+        assertEquals(fixture("tests_run").filterNot(Char::isWhitespace), request(TaskKind.TEST).encode().decodeToString())
+        val ack = fixture("tests_run_ack").toByteArray()
+        assertEquals(DevOutcome.Reply(RunStatus.STARTED), request(TaskKind.TEST).decode(ack))
+        assertNull(request(TaskKind.TASK).decode(ack))
+        val reply = list(listAck(data("""[{"name":"Unit","kind":"test"}]"""))) as DevOutcome.Reply
+        assertEquals(listOf(TaskEntry("Unit", TaskKind.TEST)), reply.value.tasks)
+    }
+
     @Test fun acceptsTheLargestList() {
         val name = "漢".repeat(31)
         val tasks = (1..8).joinToString(",", "[", "]") { """{"name":"$name$it","kind":"task"}""" }

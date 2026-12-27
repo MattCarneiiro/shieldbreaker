@@ -232,7 +232,7 @@ The file holds at most 16 tasks, 8 per workspace, in at most 16 KB. Each entry h
 
 - `workspace` is a registered workspace name.
 - `name` follows the workspace name rules and is unique in its workspace, ignoring case.
-- `kind` is `task`.
+- `kind` is `task` or `test`.
 - `program` is the absolute local path of an existing `.exe`, `.cmd` or `.bat`.
 - `args` holds up to 16 strings of at most 256 characters without control characters.
 
@@ -241,6 +241,10 @@ The Host reads the file at startup, so restart it after a change. Each skipped e
 Allow runs with `dev.allow task.run`. On the tablet, select the project and open **Dev → Run a task**. The process starts in that project's folder, after the Host checks the folder and the program again. It has no window, its standard input is closed and it inherits the Host's environment. A listed command runs code from the project, as it would in your terminal.
 
 Only one run is active at a time for the whole Host. After 30 minutes the Host stops the process and everything it started. `task.stop` and a Host exit do the same. A process that a finished command leaves behind, such as a build server, keeps running. The Host keeps the last 64 KiB of output in memory for `task.output`, never writes it to disk and never sends it to the tablet. Output is read as UTF-8, so accented text from programs that use another code page can show replacement characters.
+
+### Run tests
+
+Give an entry `"kind": "test"` to list it under **Dev → Run tests** instead, and allow it with `dev.allow test.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
 
 ## Contextual pages
 

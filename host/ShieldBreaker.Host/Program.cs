@@ -76,7 +76,9 @@ try
     var dev = new DevRequests(
         new TaskListHandler(tasks, taskRunner),
         new TaskRunHandler("tasks_run", new("task.run", "Run a configured task in the selected project."),
-            TaskKind.Task, tasks, taskRunner));
+            TaskKind.Task, tasks, taskRunner),
+        new TaskRunHandler("tests_run", new("test.run", "Run configured tests in the selected project."),
+            TaskKind.Test, tasks, taskRunner));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,

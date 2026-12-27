@@ -48,6 +48,15 @@ public class TaskLaunchTests
         Assert.Equal(["a b", "", "50%"], loaded.Tasks[0].Arguments);
     }
 
+    [Theory]
+    [InlineData("test", "Test")]
+    public void LoadsTheOtherKinds(string kind, string expected)
+    {
+        var loaded = Load(Entry(kind: kind));
+        Assert.Empty(loaded.Warnings);
+        Assert.Equal(expected, Assert.Single(loaded.Tasks).Kind.ToString());
+    }
+
     [Fact]
     public void AMissingFileIsSilent()
     {

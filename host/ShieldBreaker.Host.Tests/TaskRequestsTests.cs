@@ -31,7 +31,8 @@ public sealed class TaskRequestsTests : IDisposable
         projects = new(new WorkspaceRegistry([project, other]), _ => available);
         runner = new(Environment.SystemDirectory, _ => { }, clock: clock);
         dev = new(new TaskListHandler(tasks, runner), new TaskRunHandler("tasks_run",
-            new("task.run", "Run a configured task in the selected project."), TaskKind.Task, tasks, runner));
+            new("task.run", "Run a configured task in the selected project."), TaskKind.Task, tasks, runner),
+            new TaskRunHandler("tests_run", new("test.run", "Run configured tests in the selected project."), TaskKind.Test, tasks, runner));
         protocol = new(dev: dev);
     }
 
@@ -52,11 +53,11 @@ public sealed class TaskRequestsTests : IDisposable
         }
     }
 
-    private WorkspaceTask Add(string name, string body, string? workspace = null)
+    private WorkspaceTask Add(string name, string body, string? workspace = null, TaskKind kind = TaskKind.Task)
     {
         string path = Path.Combine(folder, $"script{tasks.Count}.cmd");
         File.WriteAllText(path, "@echo off\r\n" + body + "\r\n");
-        var task = new WorkspaceTask(workspace ?? project.Name, name, TaskKind.Task, path, []);
+        var task = new WorkspaceTask(workspace ?? project.Name, name, kind, path, []);
         tasks.Add(task);
         return task;
     }
@@ -96,7 +97,7 @@ public sealed class TaskRequestsTests : IDisposable
         Assert.Null(Send(Fixture("tasks_list"))["data"]!["last"]);
 
         var console = new CommandDispatcher(new DevCommands(dev));
-        Assert.Equal("task.run [blocked] Run a configured task in the selected project.", console.Dispatch("dev.list").Message);
+        Assert.Contains("task.run [blocked] Run a configured task in the selected project.", console.Dispatch("dev.list").Message);
         console.Dispatch("dev.allow task.run");
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(Fixture("tasks_run_ack")), Send(Fixture("tasks_run"))));
         clock.Seconds = 12;
@@ -139,6 +140,30 @@ public sealed class TaskRequestsTests : IDisposable
         available = false;
         Assert.Equal("no_project", Run("Mine"));
         Assert.Equal("no_project", Status(Request("tasks_list")));
+    }
+
+    [Theory]
+    [InlineData("tests_run", "test.run", "test", "Unit")]
+    public async Task EachKindHasItsOwnRequestAndGrant(string type, string grant, string kind, string name)
+    {
+        Add(name, "exit /b 0", kind: Enum.Parse<TaskKind>(kind, ignoreCase: true));
+        Add("Plain", "exit /b 0");
+        projects.Describe(true, project.Name);
+        dev.SetAllowed("task.run", true);
+        Assert.Equal("blocked", Status(Fixture(type)));
+        Assert.Equal("not_found", Run(name));
+        dev.SetAllowed("task.run", false);
+        dev.SetAllowed(grant, true);
+        Assert.Equal("blocked", Run("Plain"));
+        Assert.Equal("not_found", Status(Request(type, ",\"task\":\"Plain\"")));
+        Assert.Null(runner.Latest);
+
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(Fixture(type + "_ack")), Send(Fixture(type))));
+        await Finish();
+        var data = Send(Request("tasks_list"))["data"]!;
+        Assert.Equal([kind, "task"], data["tasks"]!.AsArray().Select(task => task!["kind"]!.GetValue<string>()));
+        Assert.Equal(kind, data["last"]!["kind"]!.GetValue<string>());
+        Assert.Equal("succeeded", data["last"]!["state"]!.GetValue<string>());
     }
 
     [Fact]

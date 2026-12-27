@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added running Host-configured tests from the tablet's developer menu (DEV-009).
 - Added running Host-configured tasks in the selected project from the tablet's developer menu (DEV-008).
 - Added the current Git branch and working-tree counts for the selected project (DEV-003).
 - Added session-scoped project selection on the tablet using registered Windows workspaces (DEV-002).

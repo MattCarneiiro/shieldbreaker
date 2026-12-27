@@ -8,7 +8,9 @@ internal enum class TaskKind(
     val confirmTitle: Int, val succeeded: Int, val failed: Int, val notFound: Int
 ) {
     TASK("task", "tasks_run", R.string.task_menu, R.string.task_list_title, R.string.task_empty,
-        R.string.task_confirm_title, R.string.task_succeeded, R.string.task_failed, R.string.task_not_found)
+        R.string.task_confirm_title, R.string.task_succeeded, R.string.task_failed, R.string.task_not_found),
+    TEST("test", "tests_run", R.string.test_menu, R.string.test_list_title, R.string.test_empty,
+        R.string.test_confirm_title, R.string.test_passed, R.string.test_failed, R.string.test_not_found)
 }
 
 internal enum class RunState(val wire: String) {
