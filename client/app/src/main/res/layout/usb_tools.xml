@@ -2,7 +2,7 @@
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="vertical" android:layout_weight="1" android:gravity="center_vertical"
     android:paddingBottom="16dp">
-    <TextView
+    <TextView android:id="@+id/usb_tools_title"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="@string/tools_title" android:letterSpacing="-0.035" android:textStyle="bold"
         android:textSize="@dimen/title_size" android:textColor="@color/primary" />

@@ -2,12 +2,15 @@ package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.res.ColorStateList
 import android.os.Build
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.view.View
+import android.view.ViewGroup
 import android.widget.RadioGroup
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.text.InputFilter
@@ -36,11 +39,14 @@ class MainActivity : Activity() {
     private var screen = Screen.DECK
     private lateinit var pages: DeckPages
     private lateinit var widgets: WidgetPanel
+    private var palette = DeckTheme.ORIGINAL
     private var unregisterBack: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        palette = DeckTheme.restore(savedInstanceState?.getString(STATE_THEME))
+        findViewById<Button>(R.id.choose_theme).setOnClickListener { chooseTheme() }
         pages = DeckPages(savedInstanceState?.getBundle("pages"), getString(R.string.page_home))
         findViewById<Button>(R.id.pages).setOnClickListener { choosePage() }
         fullscreen = Fullscreen(window, findViewById(R.id.fullscreen),
@@ -85,6 +91,74 @@ class MainActivity : Activity() {
         render()
         val savedScreen = savedInstanceState?.getString(STATE_SCREEN)
         show(Screen.entries.firstOrNull { it.name == savedScreen } ?: Screen.DECK)
+        applyTheme(palette)
+    }
+
+    private fun chooseTheme() {
+        val options = DeckTheme.entries.map { getString(it.label) }.toTypedArray()
+        AlertDialog.Builder(this).setTitle(R.string.theme)
+            .setSingleChoiceItems(options, palette.ordinal) { dialog, index ->
+                dialog.dismiss()
+                applyTheme(DeckTheme.entries[index])
+            }.show()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyTheme(theme: DeckTheme) {
+        palette = theme
+        fun color(role: Int) = theme.color(this, role)
+        fun tint(role: Int) = ColorStateList.valueOf(color(role))
+        val canvas = color(R.color.canvas)
+        findViewById<View>(R.id.panel_scroll).setBackgroundColor(canvas)
+        window.statusBarColor = canvas
+        window.navigationBarColor = canvas
+        for (id in listOf(R.id.header_separator, R.id.header_divider)) {
+            findViewById<View>(id).setBackgroundColor(color(R.color.divider))
+        }
+        for ((role, ids) in listOf(
+            R.color.primary to listOf(R.id.app_title, R.id.deck_title, R.id.touch_title,
+                R.id.progress_label, R.id.usb_tools_title, R.id.test_usb, R.id.identify, R.id.pair),
+            R.color.secondary to listOf(R.id.empty_page, R.id.touch_instructions, R.id.tools_hint),
+            R.color.lime to listOf(R.id.pages, R.id.choose_theme, R.id.back_to_deck, R.id.reset),
+            R.color.canvas to listOf(R.id.wifi, R.id.verify)
+        )) {
+            ids.forEach { findViewById<TextView>(it).setTextColor(color(role)) }
+        }
+        val iconTint = if (theme == DeckTheme.ORIGINAL) null else tint(R.color.lime)
+        findViewById<ImageButton>(R.id.fullscreen).imageTintList = iconTint
+        for (id in listOf(R.id.reset, R.id.back_to_deck)) {
+            findViewById<TextView>(id).compoundDrawableTintList = iconTint
+        }
+        val checkButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair)
+        // Keep dark lettering on the light divider-colored diagnostics in High contrast.
+        for (id in checkButtons) {
+            findViewById<Button>(id).apply {
+                backgroundTintList = tint(R.color.divider)
+                if (theme == DeckTheme.HIGH_CONTRAST) setTextColor(canvas)
+            }
+        }
+        for (id in listOf(R.id.wifi, R.id.verify)) {
+            findViewById<View>(id).backgroundTintList = tint(R.color.lime)
+        }
+        progress.progressTintList = tint(R.color.lime)
+        progress.progressBackgroundTintList = tint(R.color.divider)
+        for (id in listOf(R.id.open_touch, R.id.open_tools)) {
+            findViewById<LauncherTile>(id).applyTheme(theme)
+        }
+        buttons.values.forEach { it.applyTheme(theme) }
+        indicator.applyTheme(theme)
+        remote.applyTheme(theme)
+        widgets.applyTheme(theme)
+        applyCustomButtonTheme(findViewById(R.id.custom_controls))
+    }
+
+    private fun applyCustomButtonTheme(group: ViewGroup) {
+        for (index in 0 until group.childCount) {
+            when (val child = group.getChildAt(index)) {
+                is Button -> palette.button(child)
+                is ViewGroup -> applyCustomButtonTheme(child)
+            }
+        }
     }
 
     // Navigation stays in one Activity so it never closes or recreates the paired socket.
@@ -163,6 +237,7 @@ class MainActivity : Activity() {
                 setOnClickListener { addWidget() }
             })
         }
+        applyCustomButtonTheme(panel)
         remote.bindCustom(controls)
     }
 
@@ -532,6 +607,7 @@ class MainActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_THEME, palette.id)
         outState.putBundle("pages", pages.save())
         counts.forEach { (pad, count) -> outState.putInt(pad.actionId, count) }
         outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
@@ -541,6 +617,7 @@ class MainActivity : Activity() {
     }
 
     private companion object {
+        const val STATE_THEME = "deck_theme"
         const val STATE_FULLSCREEN = "fullscreen"
         const val STATE_UNRESOLVED = "unresolved_action"
         const val STATE_SCREEN = "screen"

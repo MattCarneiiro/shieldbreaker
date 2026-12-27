@@ -1,6 +1,7 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.os.Handler
+import android.content.res.ColorStateList
 import android.os.Looper
 import android.text.format.DateFormat
 import android.util.TypedValue
@@ -20,6 +21,7 @@ internal class WidgetPanel(
     private val context = container.context
     private val handler = Handler(Looper.getMainLooper())
     private val rows = mutableMapOf<DeckWidget, Pair<View, TextView>>()
+    private var theme = DeckTheme.ORIGINAL
     private var status = LiveStatus(context.getString(R.string.disconnected), R.color.secondary)
     private var running = false
     private val tick = object : Runnable {
@@ -34,7 +36,19 @@ internal class WidgetPanel(
         rows.clear()
         container.visibility = if (widgets.isEmpty()) View.GONE else View.VISIBLE
         for (widget in widgets) container.addView(row(widget))
-        widgets.forEach(::refresh)
+        applyTheme(theme)
+    }
+
+    fun applyTheme(theme: DeckTheme) {
+        this.theme = theme
+        for ((widget, row) in rows) {
+            val card = row.first as LinearLayout
+            val wrapper = card.parent as LinearLayout
+            wrapper.backgroundTintList = ColorStateList.valueOf(theme.color(context, R.color.deck_surface))
+            (card.getChildAt(0) as TextView).setTextColor(theme.color(context, R.color.secondary))
+            wrapper.findViewWithTag<Button>(removeTag(widget)).setTextColor(theme.color(context, R.color.lime))
+            refresh(widget)
+        }
     }
 
     fun update(next: LiveStatus) {
@@ -76,7 +90,7 @@ internal class WidgetPanel(
             }
         }
         value.text = text
-        value.setTextColor(context.getColor(color))
+        value.setTextColor(theme.color(context, color))
         card.contentDescription = "${context.getString(title(widget))}, $text"
     }
 

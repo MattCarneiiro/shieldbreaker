@@ -20,6 +20,12 @@ internal enum class Pad(val actionId: String, val viewId: Int, val label: Int, v
 }
 
 class PadButton(context: Context, attrs: AttributeSet) : View(context, attrs) {
+    private var palette = DeckTheme.ORIGINAL
+
+    internal fun applyTheme(theme: DeckTheme) {
+        palette = theme
+        invalidate()
+    }
     private lateinit var pad: Pad
     private val dp = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -73,7 +79,7 @@ class PadButton(context: Context, attrs: AttributeSet) : View(context, attrs) {
         val h = height.toFloat()
 
         paint.style = Paint.Style.FILL
-        paint.color = 0xFF191E28.toInt()
+        paint.color = palette.color(context, R.color.deck_surface)
         canvas.drawRoundRect(inset, inset, w - inset, h - inset, radius, radius, paint)
         paint.color = tone
         paint.alpha = when {
@@ -87,6 +93,7 @@ class PadButton(context: Context, attrs: AttributeSet) : View(context, attrs) {
         paint.color = when {
             isFocused -> Color.WHITE
             isPressed || isActivated -> tone
+            palette == DeckTheme.HIGH_CONTRAST -> palette.color(context, R.color.divider)
             else -> 0xFF373E4C.toInt()
         }
         paint.strokeWidth = if (isFocused || isActivated) 2 * dp else dp
@@ -138,10 +145,10 @@ class PadButton(context: Context, attrs: AttributeSet) : View(context, attrs) {
         if (needed > available) caption.textSize *= available / needed
         val baseline = h - margin - caption.descent()
         caption.textAlign = Paint.Align.LEFT
-        caption.color = context.getColor(R.color.primary)
+        caption.color = palette.color(context, R.color.primary)
         canvas.drawText(label, margin, baseline, caption)
         caption.textAlign = Paint.Align.RIGHT
-        caption.color = if (isActivated) tone else context.getColor(R.color.secondary)
+        caption.color = if (isActivated) tone else palette.color(context, R.color.secondary)
         canvas.drawText(tally, w - margin, baseline, caption)
     }
 }
