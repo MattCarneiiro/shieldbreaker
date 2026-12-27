@@ -13,9 +13,9 @@ internal class DeckPages(saved: Bundle?, homeName: String) {
     val home = DeckPage("home", homeName)
     private val entries = mutableListOf(home)
     private val buttonsByPage = mutableMapOf<String, MutableList<DeckButton>>()
-    val buttons: List<DeckButton> get() = buttonsByPage[selected.id].orEmpty()
+    val buttons: List<DeckButton> get() = buttonsOn(selected)
     private val widgetsByPage = mutableMapOf<String, MutableList<DeckWidget>>()
-    val widgets: List<DeckWidget> get() = widgetsByPage[selected.id].orEmpty()
+    val widgets: List<DeckWidget> get() = widgetsOn(selected)
     val availableWidgets: List<DeckWidget>
         get() = if (selected == home) emptyList() else DeckWidget.entries - widgets.toSet()
     val pages: List<DeckPage> get() = entries
@@ -47,6 +47,10 @@ internal class DeckPages(saved: Bundle?, homeName: String) {
 
     private fun valid(name: String, except: DeckPage? = null) =
         name.isNotBlank() && entries.none { it != except && it.name.equals(name, ignoreCase = true) }
+
+    fun buttonsOn(page: DeckPage): List<DeckButton> = buttonsByPage[page.id].orEmpty()
+
+    fun widgetsOn(page: DeckPage): List<DeckWidget> = widgetsByPage[page.id].orEmpty()
 
     fun select(page: DeckPage) { selected = entries.first { it.id == page.id } }
 

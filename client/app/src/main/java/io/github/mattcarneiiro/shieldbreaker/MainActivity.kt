@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private enum class Screen { DECK, TOUCH, TOOLS }
     private var screen = Screen.DECK
     private lateinit var pages: DeckPages
+    private lateinit var layoutStore: DeckLayoutStore
     private lateinit var widgets: WidgetPanel
     private var palette = DeckTheme.ORIGINAL
     private var unregisterBack: (() -> Unit)? = null
@@ -45,9 +46,13 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        palette = DeckTheme.restore(savedInstanceState?.getString(STATE_THEME))
+        layoutStore = DeckLayoutStore(this)
+        val layout = layoutStore.load()
+        val legacyPages = savedInstanceState?.getBundle("pages")
+        palette = layout?.theme ?: DeckTheme.restore(savedInstanceState?.getString("deck_theme"))
+        pages = DeckPages(layout?.pages ?: legacyPages, getString(R.string.page_home))
+        if (layout == null && legacyPages != null) layoutStore.save(pages, palette)
         findViewById<Button>(R.id.choose_theme).setOnClickListener { chooseTheme() }
-        pages = DeckPages(savedInstanceState?.getBundle("pages"), getString(R.string.page_home))
         findViewById<Button>(R.id.pages).setOnClickListener { choosePage() }
         fullscreen = Fullscreen(window, findViewById(R.id.fullscreen),
             savedInstanceState?.getBoolean(STATE_FULLSCREEN, true) ?: true)
@@ -100,7 +105,13 @@ class MainActivity : Activity() {
             .setSingleChoiceItems(options, palette.ordinal) { dialog, index ->
                 dialog.dismiss()
                 applyTheme(DeckTheme.entries[index])
+                layoutStore.save(pages, palette)
             }.show()
+    }
+
+    private fun showUpdatedDeck() {
+        layoutStore.save(pages, palette)
+        show(Screen.DECK)
     }
 
     @Suppress("DEPRECATION")
@@ -253,7 +264,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle(R.string.add_widget)
             .setItems(choices.map { getString(WidgetPanel.title(it)) }.toTypedArray()) { _, index ->
                 pages.addWidget(choices[index])
-                show(Screen.DECK)
+                showUpdatedDeck()
                 focusCustom(null, ADD_WIDGET_TAG)
             }
             .setNegativeButton(android.R.string.cancel, null).show()
@@ -265,7 +276,7 @@ class MainActivity : Activity() {
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.remove_button) { _, _ ->
                 pages.removeWidget(widget)
-                show(Screen.DECK)
+                showUpdatedDeck()
                 focusCustom(null, ADD_WIDGET_TAG)
             }.show()
     }
@@ -309,7 +320,7 @@ class MainActivity : Activity() {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.remove_button) { _, _ ->
                     pages.removeButton(index)
-                    show(Screen.DECK)
+                    showUpdatedDeck()
                     focusCustom(null)
                 }.show()
         }
@@ -318,7 +329,7 @@ class MainActivity : Activity() {
             val action = choices.findViewById<RadioButton>(choices.checkedRadioButtonId).tag as RemoteAction
             if (pages.saveButton(index, name.text.toString(), action)) {
                 dialog.dismiss()
-                show(Screen.DECK)
+                showUpdatedDeck()
                 focusCustom(index)
             } else name.error = getString(R.string.button_invalid, DeckPages.MAX_BUTTON_NAME)
         }
@@ -330,7 +341,7 @@ class MainActivity : Activity() {
             .setSingleChoiceItems(choices, pages.pages.indexOf(pages.selected)) { picker, index ->
                 pages.select(pages.pages[index])
                 picker.dismiss()
-                show(Screen.DECK)
+                showUpdatedDeck()
             }
             .setPositiveButton(R.string.page_new) { _, _ -> editPage(false) }
         if (pages.selected != pages.home) {
@@ -340,7 +351,7 @@ class MainActivity : Activity() {
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.page_delete) { _, _ ->
                         pages.deleteSelected()
-                        show(Screen.DECK)
+                        showUpdatedDeck()
                     }.show()
             }
         }
@@ -366,7 +377,7 @@ class MainActivity : Activity() {
             val accepted = if (rename) pages.rename(name) else pages.create(name)
             if (accepted) {
                 dialog.dismiss()
-                show(Screen.DECK)
+                showUpdatedDeck()
             } else input.error = getString(R.string.page_invalid)
         }
     }
@@ -607,8 +618,6 @@ class MainActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putString(STATE_THEME, palette.id)
-        outState.putBundle("pages", pages.save())
         counts.forEach { (pad, count) -> outState.putInt(pad.actionId, count) }
         outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
         outState.putString(STATE_UNRESOLVED, remote.unresolvedAction?.id)
@@ -617,7 +626,6 @@ class MainActivity : Activity() {
     }
 
     private companion object {
-        const val STATE_THEME = "deck_theme"
         const val STATE_FULLSCREEN = "fullscreen"
         const val STATE_UNRESOLVED = "unresolved_action"
         const val STATE_SCREEN = "screen"

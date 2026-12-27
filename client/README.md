@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.17.0 opens on a grid of four shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.18.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -19,13 +19,13 @@ Tap **Control deck** or use Android Back from either tool to return. Switching t
 
 To keep a separate tablet installation for a second development PC, build with `gradlew.bat assembleDev`. Install `app/build/outputs/apk/dev/app-dev.apk` and open **ShieldBreaker Dev**. This variant has its own Android application ID and pairing data. For its USB enrollment, use `Pair-USB.ps1 -Dev` on the second PC. Each PC can subsequently update its own installation using the same signing key.
 
-Select **Pages** on Home to switch pages or create one. On a custom page, open **Pages** to rename or delete it. Deleting the selected page returns to Home. A new page starts empty. Rotation restores the page list and selection. A fresh launch starts with Home alone.
+Select **Pages** on Home to switch pages or create one. On a custom page, open **Pages** to rename or delete it. Deleting the selected page returns to Home. A new page starts empty. Confirmed changes and the selected page are saved locally and restored when the app reopens.
 
 ## Buttons
 
 On a custom page, tap **Add button**, enter a name and choose **PC counter +1** or **Reset PC counter**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.
 
-Configured buttons follow the same rules as the Home PC shortcuts. They stay locked until a paired session is ready, pause while an action is pending and show the result below the page. The Host still checks each permission. Rotation restores the buttons with their page. Deleting a page removes its buttons. A fresh launch starts without them until layout persistence arrives.
+Configured buttons follow the same rules as the Home PC shortcuts. They stay locked until a paired session is ready, pause while an action is pending and show the result below the page. The Host still checks each permission. Buttons reopen with their page. Deleting a page removes its buttons.
 
 ## Widgets
 
@@ -37,11 +37,13 @@ On a custom page, tap **Add widget** and choose one of the read-only cards. Each
 | Connection | The same session text as the header, such as **USB · Connected**. |
 | Host uptime | The latest uptime sample from a live session, or **Not connected**. |
 
-Widgets never send requests or start a connection. They reuse the five-second Host state refresh. Rotation restores them with their page, and a fresh launch starts without them.
+Widgets never send requests or start a connection. They reuse the five-second Host state refresh. Each page retains its configured widgets. Connection and uptime show the current session state.
 
 ## Themes
 
-Tap **Theme** on Home or a custom page and choose **Original** or **High contrast**. The palette changes immediately across the deck and its tools. The selected page, controls, widgets and active Host session stay in place. Rotation restores the palette with the rest of the Activity state. A fresh launch starts with **Original**.
+Tap **Theme** on Home or a custom page and choose **Original** or **High contrast**. The palette changes immediately across the deck and its tools. The selected page, controls, widgets and active Host session stay in place. The palette is saved with the deck and restored when the app reopens.
+
+ShieldBreaker and ShieldBreaker Dev keep independent layouts in their private app data.
 
 ## Touch test
 

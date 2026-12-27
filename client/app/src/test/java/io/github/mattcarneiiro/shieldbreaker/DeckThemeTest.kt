@@ -45,6 +45,7 @@ class DeckThemeTest {
             assertEquals(activity.getColor(R.color.lime), remove.currentTextColor)
             assertEquals(activity.getColor(R.color.divider), add.backgroundTintList?.defaultColor)
             assertEquals(activity.getColor(R.color.primary), add.textColors.defaultColor)
+            select(activity, 1)
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(saved).use { controller ->
             val activity = controller.get()
