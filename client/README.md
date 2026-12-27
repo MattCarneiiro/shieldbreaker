@@ -55,6 +55,19 @@ Tap **Theme** on Home or a custom page and choose **Original** or **High contras
 
 ShieldBreaker and ShieldBreaker Dev keep independent layouts in their private app data.
 
+## Export and import the layout
+
+Tap **Layout** on Home or a custom page to move your layout through a file. The file holds your custom pages, buttons, widgets, selected page and theme.
+
+- **Export to a file** opens the Android file picker with the name `shieldbreaker-layout.json`. **Layout exported** confirms the file was written.
+- **Import from a file** checks the file you pick and shows how many pages, buttons and widgets it has. **Replace** swaps your whole layout for the one in the file. **Cancel** keeps your layout. There is no undo, so export first if you want to keep the current one.
+
+One error rejects the whole file and leaves your layout as it was. The import follows the same naming rules as the editor and accepts only actions, widgets and themes this version knows. Page names can have at most 64 characters. A file can have up to 64 pages, 64 buttons per page and 256 KB. A layout over these limits can't be exported.
+
+Opening the picker leaves the app's screen, which ends a live session. Tap **Connect** again afterward. Importing never sends an action or grants a permission. The file has no pairing keys, installation ID or address. PC targets, scripts and macros are saved only as slot numbers, so the same slot may do something else on another PC. ShieldBreaker and ShieldBreaker Dev can read each other's files. [File format](../contracts/README.md#version-1--deck-layout-file)
+
+The app needs no storage permission because Android grants access only to the file you pick.
+
 ## Touch test
 
 Choose **Touch test**. Each pad has its own counter. Tap Triangle three times and it shows **3 taps**. The progress bar still reads **Pads tested · 1/4** because you have tried one of the four shapes. A check mark appears on the first tap.
@@ -139,6 +152,7 @@ On macOS or Linux use `./gradlew`. The debug APK is written to `app/build/output
 
 ## Code map
 
+- [DeckLayoutFile](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/DeckLayoutFile.kt) writes and strictly checks layout files. [LayoutTransfer](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/LayoutTransfer.kt) runs the pickers, file access and confirmation. [Transfer tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/LayoutTransferTest.kt) cover the round trip, rejected files and simulated picker results.
 - [LauncherTile](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/LauncherTile.kt) draws each [deck shortcut](app/src/main/res/layout/deck.xml) as one focus target. [Launcher tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/LauncherTest.kt) cover navigation, offline controls, restoration and action isolation.
 - [Fullscreen](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Fullscreen.kt) controls the current window. [Fullscreen tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/FullscreenTest.kt) cover the SHIELD's API 24 path and the modern controller on API 35.
 - [MainActivity](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/MainActivity.kt) tracks positive counts by pad and restores them by local action ID after recreation. A fresh launch without saved state starts at zero.

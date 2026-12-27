@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added export and import of the deck layout through a versioned JSON file (MAC-014).
 - Added conditional macro steps that check a running process, a local path or a time window on the Host (MAC-009).
 - Added four Host-defined sequential macro slots for custom deck buttons (MAC-008).
 - Added four Host-pinned PowerShell and batch script slots for custom deck buttons (MAC-007).
