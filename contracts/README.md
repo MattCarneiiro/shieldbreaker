@@ -91,7 +91,7 @@ Client 0.24.0 [sends a media key](v1/execute_media.json) with `"feedback": "medi
 
 ## Version 1 · Deck layout file
 
-The tablet exports and imports its deck layout as one UTF-8 JSON file. The file is never sent over the connection, and the Host doesn't read it. See the [example](v1/deck_layout.json) and the [schema](v1/deck_layout.schema.json).
+Client 0.26.0 exports and imports its deck layout as one UTF-8 JSON file. The file is never sent over the connection, and the Host doesn't read it. See the [example](v1/deck_layout.json) and the [schema](v1/deck_layout.schema.json).
 
 | Field | Value |
 | --- | --- |
