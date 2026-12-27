@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.24.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.25.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -38,6 +38,8 @@ Each PC target is a numbered slot. The PC owner chooses its file or folder on th
 Each PC script is also a numbered slot. The PC owner pins the script on the Windows Host, and the tablet sends no path, arguments or script text. **Script started** means the script is running on the PC. Its exit code appears only in the Host console. **Could not run** means the script was still running, changed after it was pinned, or did not start. [Set up PC scripts](../host/README.md#run-authorized-scripts)
 
 Each PC macro is also a numbered slot. The PC owner defines its steps on the Windows Host, and the tablet never sends or stores them. **Macro started** means the steps are running on the PC, and their progress appears only in the Host console. **Could not run** means a step needs its own grant or another macro is still running. [Set up PC macros](../host/README.md#run-sequential-macros)
+
+While connected, a lock marks each button whose action is blocked on the PC. The marks follow `action.allow` and `action.revoke` within about five seconds. A blocked button still responds, and its result shows the command that allows it. A macro without a lock can still report **Could not run** if one of its steps lacks a grant. Disconnected buttons are disabled and show no lock.
 
 ## Widgets
 

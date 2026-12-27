@@ -61,6 +61,11 @@ internal sealed class ActionRegistry
         lock (gate) return allowed.Contains(id) && catalog.ContainsKey(id);
     }
 
+    public string[] AllowedIds()
+    {
+        lock (gate) return allowed.Order(StringComparer.Ordinal).ToArray();
+    }
+
     public ActionOutcome? TryRun(string id)
     {
         // Order revocation and execution together. Callbacks perform only short, bounded operations.

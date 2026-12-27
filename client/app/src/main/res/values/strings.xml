@@ -7,6 +7,8 @@
     <string name="tools_caption">Pair and verify</string>
     <string name="deck_locked">Connect to use</string>
     <string name="deck_wait">Waiting for the PC…</string>
+    <string name="deck_blocked">Blocked on the PC</string>
+    <string name="button_blocked">%1$s, blocked on the PC</string>
     <string name="deck_increment">Add one on Windows</string>
     <string name="deck_reset">Set the value to zero</string>
     <string name="tile_accessibility">%1$s, %2$s</string>

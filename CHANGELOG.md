@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a blocked marker to PC buttons that follows the Host's grants (MAC-013).
 - Added a macro condition and the `host.window` console command that read the foreground process name on the Host (MAC-011).
 - Added Host-authorized media and volume keys for custom deck buttons (MAC-010).
 - Added conditional macro steps that check a running process, a local path or a time window on the Host (MAC-009).

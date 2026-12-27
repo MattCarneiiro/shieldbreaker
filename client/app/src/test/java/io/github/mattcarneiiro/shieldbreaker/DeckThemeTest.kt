@@ -22,6 +22,7 @@ class DeckThemeTest {
         val pages = DeckPages(null, "Home").apply {
             create("Work")
             addWidget(DeckWidget.CONNECTION)
+            saveButton(null, "Run", RemoteAction.INCREMENT)
         }
         val initial = Bundle().apply { putBundle("pages", pages.save()) }
         val saved = Bundle()
@@ -35,7 +36,11 @@ class DeckThemeTest {
                 .findViewWithTag<Button>("add_button")
             assertEquals(activity.getColor(R.color.lime), remove.currentTextColor)
             assertEquals(activity.getColor(R.color.divider), add.backgroundTintList?.defaultColor)
+            val run = (activity.findViewById<LinearLayout>(R.id.custom_controls).getChildAt(0) as LinearLayout)
+                .getChildAt(0) as Button
+            assertEquals(run.textColors, run.compoundDrawableTintList)
             select(activity, 1)
+            assertEquals("Lock marks follow the new label color", run.textColors, run.compoundDrawableTintList)
             assertEquals("Work", title.text)
             assertSame(card, widgets.getChildAt(0))
             assertEquals(activity.getColor(R.color.contrast_accent), remove.currentTextColor)
