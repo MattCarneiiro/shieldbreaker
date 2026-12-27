@@ -17,6 +17,9 @@ dotnet run --project host/ShieldBreaker.Host
 | `host.uptime` | Show the time since this Host runtime started. |
 | `host.window` | Show which process owns the window in front, after five seconds. |
 | `host.exit` | Stop reading, print elapsed seconds and exit normally. |
+| `dev.list` | Show the grants for developer tools and whether each is allowed. |
+| `dev.allow <id>` | Allow one developer tool until the Host exits. |
+| `dev.revoke <id>` | Block that developer tool again. |
 | `workspace.list` | Show the registered [developer workspaces](#register-developer-workspaces). |
 
 Command IDs ignore case and surrounding whitespace. A blank line does nothing. An unknown ID prints the available commands and leaves the session running. End of input also closes the session. The prompt appears only in an interactive terminal.

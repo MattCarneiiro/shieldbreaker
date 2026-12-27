@@ -66,10 +66,12 @@ try
     if (workspaceRegistry.All.Count > 0)
         Console.WriteLine($"Workspaces loaded: {workspaceRegistry.All.Count}. See workspace.list.");
     var git = pairing is null ? null : GitStatus.FromPath();
+    // Developer requests from the tablet. Add one handler per line.
+    var dev = new DevRequests();
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,
-            gitStatus: git is null ? null : git.Read);
+            gitStatus: git is null ? null : git.Read, dev: dev);
     if (server is not null)
     {
         Console.WriteLine(wifi is not null ? $"Authenticated Wi-Fi ready on {wifi}:{server.Port}."
@@ -94,7 +96,7 @@ try
     if (macroCount > 0) Console.WriteLine($"Macros loaded: {macroCount}. See action.list.");
     var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, WindowCommands.CreateDefault(Console.Out), actions,
-        new WorkspaceCommands(workspaceRegistry, Directory.Exists)), runtime);
+        new WorkspaceCommands(workspaceRegistry, Directory.Exists), new DevCommands(dev)), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
 }

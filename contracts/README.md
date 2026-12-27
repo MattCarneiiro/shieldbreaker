@@ -123,6 +123,12 @@ Use [projects](v1/projects.json) on an established authenticated session. Omitti
 
 Use [git_status](v1/git_status.json) in an established paired session. The request needs no arguments. The Host uses the current selection and rechecks that its folder is available. [git_status_ack](v1/git_status_ack.json) contains the matching request ID and status. A successful reply adds the workspace name, branch (null for detached HEAD), a flag for an initial branch and four nonnegative counts. Error statuses are `no_project`, `not_repository`, `git_unavailable` and `failed`. Paths, file names, and Git output stay on the Host.
 
+## Version 1 · Developer requests
+
+Developer tools share one envelope in an established paired session. A request is a flat object with `version`, `type`, `requestId` and the string arguments of that type. The Host replies with the type plus `_ack`, the same request ID and a `status`. A reply can also carry one `data` object. Numbers are plain integers.
+
+Some types need a grant that the PC owner gives with `dev.allow` in the Host console. Without it the status is `blocked` and there is no `data`. Malformed requests and unknown fields close the connection. Frames stay within 1024 bytes unless a type documents a larger reply, up to 16 KiB. The client sends each request once and never retries it. Each type documents its own statuses and data.
+
 ## Offline check
 
 From this directory in PowerShell 7.5 or later, run the following checks. All thirty-two examples should return true. Changing version to 2 should return false.

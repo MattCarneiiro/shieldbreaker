@@ -6,7 +6,7 @@ namespace ShieldBreaker.Host;
 internal readonly record struct HostSnapshot(bool Wifi, long UptimeSeconds);
 
 internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?>? activeProfile = null,
-    Func<Workspace, GitResult>? gitStatus = null)
+    Func<Workspace, GitResult>? gitStatus = null, DevRequests? dev = null)
 {
     internal const int MaxBytes = 1024;
     private const int MaxDevices = 64;
@@ -21,7 +21,7 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?
         MaxDepth = 1
     };
     // Project labels are validated text in a binary-framed stream. UTF-8 keeps eight Unicode labels within one frame.
-    private static readonly JsonSerializerOptions DisplayReplyOptions = new()
+    internal static readonly JsonSerializerOptions DisplayReplyOptions = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
@@ -89,6 +89,8 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?
                         selected = selection.Selected, status = selection.Status
                     }, DisplayReplyOptions), string.Empty, KeepOpen: true);
                 }
+                if (dev is not null && projects is not null && type.GetString() is { } devType && dev.Handles(devType))
+                    return dev.Respond(devType, root, fields, requestId, new DevSession(projects, snapshot.Wifi));
                 if (type.ValueEquals("execute") && actions is not null &&
                     root.TryGetProperty("actionId", out var action) && action.ValueKind == JsonValueKind.String &&
                     action.GetString() is string actionId)
