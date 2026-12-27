@@ -53,6 +53,8 @@ internal sealed class VsCodeOpen(IReadOnlyList<string> executables, Func<string,
         foreach (var key in info.Environment.Keys.Where(key => key.StartsWith("VSCODE_", StringComparison.OrdinalIgnoreCase) ||
             key.Equals("ELECTRON_RUN_AS_NODE", StringComparison.OrdinalIgnoreCase)).ToArray())
             info.Environment.Remove(key);
+        // Without this, VS Code attaches to the Host console and writes log lines with local paths into it.
+        info.Environment["ELECTRON_NO_ATTACH_CONSOLE"] = "1";
         info.ArgumentList.Add(folder);
         return info;
     }
