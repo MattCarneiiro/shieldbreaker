@@ -81,7 +81,7 @@ Client 0.23.0 [runs a Host macro](v1/execute_macro.json) with a slot action ID, 
 
 ## Version 1 · Media keys
 
-The client [sends a media key](v1/execute_media.json) with `"feedback": "media"` and a fixed action ID: `media.playpause`, `media.next`, `media.previous`, `media.mute`, `media.volumeup` or `media.volumedown`. The request never carries a key code or a volume level. The [acknowledgement](v1/execute_media_ack.json) has no counter value. `executed` means Windows accepted the key press and release. It does not report what is playing, the volume or the mute state. `failed` means the Host could not submit the complete press. The existing authentication, grants and request ID rules apply. Upgrade the Host before using these actions.
+Client 0.24.0 [sends a media key](v1/execute_media.json) with `"feedback": "media"` and a fixed action ID: `media.playpause`, `media.next`, `media.previous`, `media.mute`, `media.volumeup` or `media.volumedown`. The request never carries a key code or a volume level. The [acknowledgement](v1/execute_media_ack.json) has no counter value. `executed` means Windows accepted the key press and release. It does not report what is playing, the volume or the mute state. `failed` means the Host could not submit the complete press. The existing authentication, grants and request ID rules apply. Upgrade the Host before using these actions.
 
 ## Offline check
 

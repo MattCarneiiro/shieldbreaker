@@ -66,7 +66,7 @@ Bring the intended app to the foreground before tapping. The Host sends the fixe
 
 ## Media and volume keys
 
-Run the Windows Host in your normal desktop session. On a custom deck page, add a button for a media key, then connect the paired tablet. Each key needs its own grant.
+Use the Windows Host with client 0.24.0 or later and run it in your normal desktop session. On a custom deck page, add a button for a media key, then connect the paired tablet. Each key needs its own grant.
 
 | Button | Grant in the Host console |
 | --- | --- |
