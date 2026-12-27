@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added confirmed start, stop and restart for listed Docker containers, with its own Host grant (DEV-007).
 - Added a read-only list of local Docker containers to the tablet's Developer menu (DEV-006).
 - Added the current Git branch and working-tree counts for the selected project (DEV-003).
 - Added session-scoped project selection on the tablet using registered Windows workspaces (DEV-002).

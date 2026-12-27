@@ -218,6 +218,12 @@ The tablet's **Dev** menu can list the containers of the Docker Engine on this P
 
 The Host calls the Docker Engine API on the local `docker_engine` named pipe. It doesn't run `docker.exe`, ignores Docker contexts and `DOCKER_HOST`, and never connects to another machine. The Windows user needs the same access to the pipe as for the Docker CLI. The Host sends the short ID, name, image and state of up to 24 containers, running ones first. It reads at most 1 MiB from Docker within 1.5 seconds. `docker_unavailable` means that the pipe is missing or refused, or that the engine answered with a server error. Docker Desktop is never started for you.
 
+## Start, stop and restart Docker containers
+
+Run `dev.allow docker.control` to let the tablet start, stop or restart a container from its list. This grant is separate from `docker.read`, and `dev.revoke docker.control` removes it.
+
+The Host accepts only a container that the latest list on that connection contained, then reads its state again. It can start a created or stopped container and stop or restart a running one. It answers the tablet at once and runs the operation in the background, one at a time for each container. The console shows the outcome with the container name, such as `Docker stop web: done.` It stops waiting after 60 seconds, so check Docker after that message. Revoking the grant doesn't cancel an operation that already started. The Host never creates, removes, kills or enters a container.
+
 ## Contextual pages
 
 Create `%LOCALAPPDATA%\ShieldBreaker\profiles.json` on the Windows PC and restart the authenticated Host. For example:

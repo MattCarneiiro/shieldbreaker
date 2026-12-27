@@ -79,7 +79,8 @@ class DockerListRequestTest {
             answer(queue, """"status":"ok","data":{"containers":[
                 {"id":"3f2a9c1b7d4e","name":"web","image":"nginx:alpine","state":"running"},
                 {"id":"a1b2c3d4e5f6","name":"database","image":"postgres:17","state":"exited"}],"truncated":false}""")
-            assertEquals("web\nnginx:alpine · Running\n\ndatabase\npostgres:17 · Stopped", message())
+            assertEquals(listOf("web\nnginx:alpine · Running", "database\npostgres:17 · Stopped"), rows())
+            assertEquals("Docker containers", title())
 
             refresh()
             answer(queue, """"status":"ok","data":{"containers":[],"truncated":false}""")
@@ -88,7 +89,8 @@ class DockerListRequestTest {
             refresh()
             answer(queue, """"status":"ok","data":{"containers":[
                 {"id":"3f2a9c1b7d4e","name":"web","image":"nginx:alpine","state":"paused"}],"truncated":true}""")
-            assertEquals("Partial list. Containers shown: 1.\n\nweb\nnginx:alpine · Paused", message())
+            assertEquals("Docker containers (partial list)", title())
+            assertEquals(listOf("web\nnginx:alpine · Paused"), rows())
 
             refresh()
             answer(queue, """"status":"docker_unavailable"""")
@@ -107,6 +109,8 @@ class DockerListRequestTest {
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
     private fun latest() = ShadowAlertDialog.getLatestAlertDialog()
     private fun message() = latest().findViewById<TextView>(android.R.id.message).text.toString()
+    private fun title() = shadowOf(latest()).title.toString()
+    private fun rows() = shadowOf(latest()).items.map { it.toString() }
 
     private fun refresh() {
         latest().getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
