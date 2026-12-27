@@ -16,6 +16,7 @@ dotnet run --project host/ShieldBreaker.Host
 | `host.connection` | Read the current listener and paired session state. |
 | `host.uptime` | Show the time since this Host runtime started. |
 | `host.exit` | Stop reading, print elapsed seconds and exit normally. |
+| `workspace.list` | Show the registered [developer workspaces](#register-developer-workspaces). |
 
 Command IDs ignore case and surrounding whitespace. A blank line does nothing. An unknown ID prints the available commands and leaves the session running. End of input also closes the session. The prompt appears only in an interactive terminal.
 
@@ -148,6 +149,28 @@ The `if` object holds exactly one read-only check:
 | `{ "between": ["22:00", "06:30"] }` | The PC's local time is from the first value until just before the second. A window can cross midnight. |
 
 The Host checks the condition when the macro reaches that step, after any earlier pauses. Then it runs one branch. Branches contain only actions and pauses, not other conditions. Steps and pauses in both branches count toward the 16-step and 30-second limits. You must grant every action in both branches before the macro can start, even though only one branch runs. The Host console prints each condition's result and which branch ran.
+
+## Register developer workspaces
+
+A workspace is a project folder with a short name. Later developer features will use this list instead of accepting a path from the tablet. You register workspaces in `%LOCALAPPDATA%\ShieldBreaker\workspaces.json`:
+
+```json
+{
+  "version": 1,
+  "workspaces": [
+    { "name": "ShieldBreaker", "path": "C:\\Users\\you\\Projects\\shieldbreaker" }
+  ]
+}
+```
+
+Register up to 8 workspaces in a file of at most 16 KB. Each entry has only a `name` and a `path`:
+
+- A name has 1 to 32 letters, digits, single spaces, dots, hyphens or underscores, and starts with a letter or digit. Names must differ by more than case.
+- A path is an absolute path to an existing local folder. The Host skips drive roots, files, network paths, relative paths and paths that Windows would rewrite. Each folder can be registered once.
+
+Each skipped entry prints a warning, and the Host still starts. The Host reads the file at startup, so restart it after a change.
+
+`workspace.list` prints each name with its path. It checks the folders again and marks one that disappeared with `[missing]`. Registering a workspace opens nothing, runs nothing and grants nothing. The tablet can't read the names or paths.
 
 ## Share Host uptime
 
