@@ -4,7 +4,7 @@ namespace ShieldBreaker.Host;
 
 internal readonly record struct HostSnapshot(bool Wifi, long UptimeSeconds);
 
-internal sealed class ProbeProtocol(ActionRegistry? actions = null)
+internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?>? activeProfile = null)
 {
     internal const int MaxBytes = 1024;
     private const int MaxDevices = 64;
@@ -76,8 +76,21 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
                 if (fields != (wantsActions ? 4 : 3)) return null;
                 if (wantsActions)
                 {
-                    if (actions is null || include.ValueKind != JsonValueKind.String ||
-                        !include.ValueEquals("allowedActions")) return null;
+                    if (actions is null || include.ValueKind != JsonValueKind.String) return null;
+                    if (include.ValueEquals("allowedActionsAndProfile"))
+                    {
+                        return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
+                        {
+                            version = 1,
+                            type = "state_ack",
+                            requestId,
+                            transport = snapshot.Wifi ? "wifi" : "usb",
+                            uptimeSeconds = snapshot.UptimeSeconds,
+                            allowedActions = actions.AllowedIds(),
+                            profile = activeProfile?.Invoke()
+                        }), string.Empty, KeepOpen: true);
+                    }
+                    if (!include.ValueEquals("allowedActions")) return null;
                     // Grants only. Descriptions can hold local paths and stay on the Host.
                     return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
                     {

@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.26.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.27.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -20,6 +20,12 @@ Tap **Control deck** or use Android Back from either tool to return. Switching t
 To keep a separate tablet installation for a second development PC, build with `gradlew.bat assembleDev`. Install `app/build/outputs/apk/dev/app-dev.apk` and open **ShieldBreaker Dev**. This variant has its own Android application ID and pairing data. For its USB enrollment, use `Pair-USB.ps1 -Dev` on the second PC. Each PC can subsequently update its own installation using the same signing key.
 
 Select **Pages** on Home to switch pages or create one. On a custom page, open **Pages** to rename or delete it. Deleting the selected page returns to Home. A new page starts empty. Confirmed changes and the selected page are saved locally and restored when the app reopens.
+
+### Contextual pages
+
+Use the matching Host with a [profile configuration](../host/README.md#contextual-pages). Open **Pages** and turn on **Follow PC context**. When the Host reports a profile that matches a custom page name, the deck shows that page. Its buttons and widgets remain usable. Select a page manually to turn off automatic switching and edit it.
+
+An unmatched profile or a lost connection returns to your last manual page. The mode survives rotation and starts off on a fresh launch. Automatic page changes are temporary, so the saved selection and exported layout still use your last manual choice.
 
 ## Buttons
 

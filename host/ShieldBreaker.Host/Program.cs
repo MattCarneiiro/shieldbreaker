@@ -56,8 +56,13 @@ try
         scripts?.Scripts, scriptRunner is null ? null : scriptRunner.Run,
         macros?.Macros, macros is null ? null : MacroRunner.CreateDefault(Console.Out), macroWarnings,
         sendMediaKey: windows ? MediaKeys.TrySend : null);
+    var profiles = pairing is null ? null : ContextualProfiles.Load(ContextualProfiles.DefaultPath());
+    foreach (var warning in profiles?.Warnings ?? []) Console.WriteLine(warning);
+    if (profiles is { Profiles.Count: > 0 })
+        Console.WriteLine($"Profile rules loaded: {profiles.Profiles.Count}.");
     await using var server = args.Length == 0 ? null :
-        new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry);
+        new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
+            activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName));
     if (server is not null)
     {
         Console.WriteLine(wifi is not null ? $"Authenticated Wi-Fi ready on {wifi}:{server.Port}."

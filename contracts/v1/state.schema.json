@@ -15,7 +15,14 @@
     },
     "transport": { "enum": ["usb", "wifi"] },
     "uptimeSeconds": { "type": "integer", "minimum": 0, "maximum": 922337203685 },
-    "include": { "const": "allowedActions" },
+    "include": { "enum": ["allowedActions", "allowedActionsAndProfile"] },
+    "profile": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} ._-]{0,31}$",
+      "not": { "pattern": " $" }
+    },
     "allowedActions": {
       "type": "array",
       "maxItems": 64,
@@ -24,13 +31,18 @@
     }
   },
   "if": { "properties": { "type": { "const": "state_ack" } } },
-  "then": { "required": ["transport", "uptimeSeconds"], "not": { "required": ["include"] } },
+  "then": {
+    "required": ["transport", "uptimeSeconds"],
+    "not": { "required": ["include"] },
+    "dependentRequired": { "profile": ["allowedActions"] }
+  },
   "else": {
     "not": {
       "anyOf": [
         { "required": ["transport"] },
         { "required": ["uptimeSeconds"] },
-        { "required": ["allowedActions"] }
+        { "required": ["allowedActions"] },
+        { "required": ["profile"] }
       ]
     }
   }

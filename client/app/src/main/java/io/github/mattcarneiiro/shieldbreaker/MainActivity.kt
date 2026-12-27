@@ -19,6 +19,7 @@ import android.text.InputFilter
 import java.net.InetAddress
 import android.os.Bundle
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.ProgressBar
 import android.widget.TextView
 import kotlin.concurrent.thread
@@ -40,6 +41,9 @@ class MainActivity : Activity() {
     private enum class Screen { DECK, TOUCH, TOOLS }
     private var screen = Screen.DECK
     private lateinit var pages: DeckPages
+    // The connection worker reads the opt-in before each state request.
+    @Volatile private var automaticProfiles = false
+    private var activeProfile: String? = null
     private lateinit var layoutStore: DeckLayoutStore
     private val layoutTransfer = LayoutTransfer(this, { DeckLayoutFile.Content(pages, palette) }, ::replaceLayout)
     private lateinit var widgets: WidgetPanel
@@ -48,6 +52,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        automaticProfiles = savedInstanceState?.getBoolean(STATE_AUTOMATIC_PROFILES) ?: false
         setContentView(R.layout.activity_main)
         layoutStore = DeckLayoutStore(this)
         val layout = layoutStore.load()
@@ -131,6 +136,17 @@ class MainActivity : Activity() {
         show(Screen.DECK)
     }
 
+    private fun displayedPage(): DeckPage =
+        pages.pages.firstOrNull {
+            automaticProfiles && it != pages.home && it.name.equals(activeProfile, ignoreCase = true)
+        } ?: pages.selected
+
+    internal fun updateContextProfile(name: String?) {
+        val previous = displayedPage()
+        activeProfile = name.takeIf { automaticProfiles }
+        if (screen == Screen.DECK && previous != displayedPage()) show(Screen.DECK)
+    }
+
     @Suppress("DEPRECATION")
     private fun applyTheme(theme: DeckTheme) {
         palette = theme
@@ -204,19 +220,21 @@ class MainActivity : Activity() {
         }
         val previous = screen
         screen = destination
-        val home = pages.selected == pages.home
+        val page = displayedPage()
+        val editable = page == pages.selected
+        val home = page == pages.home
         findViewById<View>(R.id.deck).visibility = if (onDeck && home) View.VISIBLE else View.GONE
         val custom = onDeck && !home
-        val empty = pages.buttons.isEmpty() && pages.widgets.isEmpty()
+        val empty = pages.buttonsOn(page).isEmpty() && pages.widgetsOn(page).isEmpty()
         findViewById<View>(R.id.empty_page).visibility = if (custom && empty) View.VISIBLE else View.GONE
-        widgets.render(if (custom) pages.widgets else emptyList())
+        widgets.render(if (custom) pages.widgetsOn(page) else emptyList(), editable)
         findViewById<View>(R.id.feedback_container).visibility = if (onDeck) View.VISIBLE else View.GONE
-        renderCustomButtons(custom)
+        renderCustomButtons(page.takeIf { custom }, editable)
         for (id in listOf(R.id.pages, R.id.layout_file)) {
             findViewById<View>(id).visibility = if (onDeck) View.VISIBLE else View.GONE
         }
         findViewById<TextView>(R.id.deck_title).apply {
-            text = pages.selected.name
+            text = page.name
             visibility = if (onDeck) View.VISIBLE else View.GONE
         }
         findViewById<View>(R.id.back_to_deck).visibility = if (onDeck) View.GONE else View.VISIBLE
@@ -233,13 +251,13 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun renderCustomButtons(visible: Boolean) {
+    private fun renderCustomButtons(page: DeckPage?, editable: Boolean) {
         val panel = findViewById<LinearLayout>(R.id.custom_controls)
         panel.removeAllViews()
-        panel.visibility = if (visible) View.VISIBLE else View.GONE
+        panel.visibility = if (page != null) View.VISIBLE else View.GONE
         val controls = mutableListOf<Pair<View, RemoteAction>>()
-        if (visible) {
-            for ((index, config) in pages.buttons.withIndex()) {
+        if (page != null) {
+            for ((index, config) in pages.buttonsOn(page).withIndex()) {
                 val row = LinearLayout(this)
                 val run = Button(this).apply {
                     text = config.name
@@ -249,7 +267,7 @@ class MainActivity : Activity() {
                 }
                 row.addView(run, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 controls.add(run to config.action)
-                row.addView(Button(this).apply {
+                if (editable) row.addView(Button(this).apply {
                     tag = editTag(index)
                     setText(R.string.edit_button)
                     contentDescription = getString(R.string.edit_named_button, config.name)
@@ -257,12 +275,12 @@ class MainActivity : Activity() {
                 })
                 panel.addView(row)
             }
-            panel.addView(Button(this).apply {
+            if (editable) panel.addView(Button(this).apply {
                 tag = ADD_TAG
                 setText(R.string.add_button)
                 setOnClickListener { editButton(null) }
             })
-            if (pages.availableWidgets.isNotEmpty()) panel.addView(Button(this).apply {
+            if (editable && pages.availableWidgets.isNotEmpty()) panel.addView(Button(this).apply {
                 tag = ADD_WIDGET_TAG
                 setText(R.string.add_widget)
                 setOnClickListener { addWidget() }
@@ -353,14 +371,23 @@ class MainActivity : Activity() {
 
     private fun choosePage() {
         val choices = pages.pages.map { it.name }.toTypedArray()
+        val automatic = CheckBox(this).apply {
+            id = R.id.automatic_profiles
+            setText(R.string.automatic_profiles)
+            isChecked = automaticProfiles
+            setPaddingRelative((20 * resources.displayMetrics.density).toInt(), 0, 0, 0)
+        }
         val dialog = AlertDialog.Builder(this).setTitle(R.string.pages)
-            .setSingleChoiceItems(choices, pages.pages.indexOf(pages.selected)) { picker, index ->
+            .setView(automatic)
+            .setSingleChoiceItems(choices, pages.pages.indexOf(displayedPage())) { picker, index ->
+                automaticProfiles = false
+                activeProfile = null
                 pages.select(pages.pages[index])
                 picker.dismiss()
                 showUpdatedDeck()
             }
             .setPositiveButton(R.string.page_new) { _, _ -> editPage(false) }
-        if (pages.selected != pages.home) {
+        if (displayedPage() == pages.selected && pages.selected != pages.home) {
             dialog.setNeutralButton(R.string.page_rename) { _, _ -> editPage(true) }
             dialog.setNegativeButton(R.string.page_delete) { _, _ ->
                 AlertDialog.Builder(this).setMessage(getString(R.string.page_confirm, pages.selected.name))
@@ -371,7 +398,13 @@ class MainActivity : Activity() {
                     }.show()
             }
         }
-        dialog.show()
+        val picker = dialog.show()
+        automatic.setOnClickListener {
+            automaticProfiles = automatic.isChecked
+            activeProfile = null
+            picker.dismiss()
+            show(Screen.DECK)
+        }
     }
 
     private fun editPage(rename: Boolean) {
@@ -393,6 +426,10 @@ class MainActivity : Activity() {
             val name = input.text.toString()
             val accepted = if (rename) pages.rename(name) else pages.create(name)
             if (accepted) {
+                if (!rename) {
+                    automaticProfiles = false
+                    activeProfile = null
+                }
                 dialog.dismiss()
                 showUpdatedDeck()
             } else input.error = getString(R.string.page_invalid)
@@ -467,12 +504,14 @@ class MainActivity : Activity() {
                 }
                 probe.maintain(address, factory, { wifiNetwork().bindSocket(it) }, ready,
                     onActions = { actions -> runOnUiThread { if (session === owner) remote.attach(actions) } },
-                    onResult = { feedback -> runOnUiThread { if (session === owner) remote.complete(feedback) } }
+                    onResult = { feedback -> runOnUiThread { if (session === owner) remote.complete(feedback) } },
+                    includeProfile = { automaticProfiles }
                 ) { snapshot ->
                     runOnUiThread {
                         if (session === owner) {
                             indicator.snapshot(snapshot)
                             remote.update(snapshot.allowed)
+                            updateContextProfile(snapshot.profile)
                         }
                     }
                 }
@@ -480,7 +519,10 @@ class MainActivity : Activity() {
             notify = { state ->
                 runOnUiThread {
                     if (session !== owner) return@runOnUiThread
-                    if (state == ReconnectSession.State.RETRYING) remote.detach()
+                    if (state == ReconnectSession.State.RETRYING) {
+                        remote.detach()
+                        updateContextProfile(null)
+                    }
                     if (state == ReconnectSession.State.REJECTED || state == ReconnectSession.State.INVALID_REPLY)
                         releaseSession()
                     indicator.session(state, transport)
@@ -503,6 +545,7 @@ class MainActivity : Activity() {
         val previous = session
         session = null
         remote.detach()
+        updateContextProfile(null)
         previous?.close()
         findViewById<TextView>(R.id.tools_hint).setText(R.string.tools_hint)
         connect.setText(R.string.connect)
@@ -642,6 +685,7 @@ class MainActivity : Activity() {
         outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
         outState.putString(STATE_UNRESOLVED, remote.unresolvedAction?.id)
         outState.putString(STATE_SCREEN, screen.name)
+        outState.putBoolean(STATE_AUTOMATIC_PROFILES, automaticProfiles)
         super.onSaveInstanceState(outState)
     }
 
@@ -649,6 +693,7 @@ class MainActivity : Activity() {
         const val STATE_FULLSCREEN = "fullscreen"
         const val STATE_UNRESOLVED = "unresolved_action"
         const val STATE_SCREEN = "screen"
+        const val STATE_AUTOMATIC_PROFILES = "automatic_profiles"
         const val ADD_TAG = "add_button"
         const val ADD_WIDGET_TAG = "add_widget"
     }

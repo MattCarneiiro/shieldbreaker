@@ -31,11 +31,11 @@ internal class WidgetPanel(
         }
     }
 
-    fun render(widgets: List<DeckWidget>) {
+    fun render(widgets: List<DeckWidget>, editable: Boolean = true) {
         container.removeAllViews()
         rows.clear()
         container.visibility = if (widgets.isEmpty()) View.GONE else View.VISIBLE
-        for (widget in widgets) container.addView(row(widget))
+        for (widget in widgets) container.addView(row(widget, editable))
         applyTheme(theme)
     }
 
@@ -46,7 +46,7 @@ internal class WidgetPanel(
             val wrapper = card.parent as LinearLayout
             wrapper.backgroundTintList = ColorStateList.valueOf(theme.color(context, R.color.deck_surface))
             (card.getChildAt(0) as TextView).setTextColor(theme.color(context, R.color.secondary))
-            wrapper.findViewWithTag<Button>(removeTag(widget)).setTextColor(theme.color(context, R.color.lime))
+            wrapper.findViewWithTag<Button>(removeTag(widget))?.setTextColor(theme.color(context, R.color.lime))
             refresh(widget)
         }
     }
@@ -94,7 +94,7 @@ internal class WidgetPanel(
         card.contentDescription = "${context.getString(title(widget))}, $text"
     }
 
-    private fun row(widget: DeckWidget): View {
+    private fun row(widget: DeckWidget, editable: Boolean): View {
         val dp = context.resources.displayMetrics.density
         val value = TextView(context).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
@@ -122,7 +122,7 @@ internal class WidgetPanel(
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (10 * dp).toInt() }
             addView(card, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(Button(context, null, android.R.attr.borderlessButtonStyle).apply {
+            if (editable) addView(Button(context, null, android.R.attr.borderlessButtonStyle).apply {
                 tag = removeTag(widget)
                 setText(R.string.remove_button)
                 isAllCaps = false

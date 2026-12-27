@@ -18,12 +18,14 @@ internal class ProbeRequest(
     private val heartbeat: Boolean = false,
     private val stateFor: Transport? = null,
     val action: RemoteAction? = null,
-    private val includeActions: Boolean = false
+    private val includeActions: Boolean = false,
+    private val includeProfile: Boolean = false
 ) {
     init {
         require(!heartbeat || installationId == null)
         require(stateFor == null || (!heartbeat && installationId == null))
         require(!includeActions || stateFor != null)
+        require(!includeProfile || includeActions)
         require(action == null || (!heartbeat && installationId == null && stateFor == null))
     }
 
@@ -39,7 +41,8 @@ internal class ProbeRequest(
         val feedback = action.feedbackKind.wireName
         """{"version":1,"type":"execute","requestId":"$id","actionId":"${action.id}","feedback":"$feedback"}""".toByteArray()
     } else if (includeActions) {
-        """{"version":1,"type":"state","requestId":"$id","include":"allowedActions"}""".toByteArray()
+        val mode = if (includeProfile) "allowedActionsAndProfile" else "allowedActions"
+        """{"version":1,"type":"state","requestId":"$id","include":"$mode"}""".toByteArray()
     } else if (installationId == null) {
         """{"version":1,"type":"$type","requestId":"$id"}""".toByteArray()
     } else {
@@ -52,6 +55,7 @@ internal class ProbeRequest(
         var number: Int? = null
         var uptime: Long? = null
         var allowed: Set<RemoteAction>? = null
+        var profile: String? = null
         var status: ActionStatus? = null
         var counter: Long? = null
         return try {
@@ -100,6 +104,19 @@ internal class ProbeRequest(
                             allowed = readAllowed(reader) ?: return null
                             true
                         }
+                        "profile" -> {
+                            if (!includeProfile) return null
+                            when (reader.peek()) {
+                                JsonToken.NULL -> reader.nextNull()
+                                JsonToken.STRING -> {
+                                    val name = reader.nextString()
+                                    if (!PROFILE_NAME.matches(name) || name.endsWith(' ')) return null
+                                    profile = name
+                                }
+                                else -> return null
+                            }
+                            true
+                        }
                         "deviceNumber" -> {
                             if (installationId == null || reader.peek() != JsonToken.NUMBER) return null
                             number = reader.nextString().toIntOrNull()
@@ -112,6 +129,7 @@ internal class ProbeRequest(
                 reader.endObject()
                 val fieldCount = when {
                     action?.reportsCounter == true && status == ActionStatus.EXECUTED -> 6
+                    includeProfile -> 7
                     includeActions -> 6
                     stateFor != null || action != null -> 5
                     installationId != null -> 4
@@ -124,7 +142,7 @@ internal class ProbeRequest(
                     if ((action.reportsCounter && outcome == ActionStatus.EXECUTED) != (counter != null)) return null
                     ActionFeedback(outcome, counter)
                 }
-                ProbeReply(number, stateFor?.let { HostSnapshot(it, uptime ?: return null, allowed) }, feedback)
+                ProbeReply(number, stateFor?.let { HostSnapshot(it, uptime ?: return null, allowed, profile) }, feedback)
             }
         } catch (_: IOException) {
             null // Invalid UTF-8, malformed JSON or incomplete input.
@@ -152,6 +170,7 @@ internal class ProbeRequest(
     companion object {
         const val MAX_BYTES = 1024
         private val ACTION_ID = Regex("[a-z][a-z0-9]*\\.[a-z][a-z0-9]*")
+        private val PROFILE_NAME = Regex("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} ._-]{0,31}")
         private const val MAX_UPTIME = 922337203685L // TimeSpan.MaxValue in whole seconds.
     }
 }

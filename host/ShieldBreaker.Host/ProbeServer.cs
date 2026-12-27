@@ -28,14 +28,15 @@ internal sealed class ProbeServer : IAsyncDisposable
         wifi ? ConnectionState.WaitingWifi : ConnectionState.WaitingUsb;
 
     public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null,
-        IPAddress? wifiAddress = null, HostRuntime? runtime = null, ActionRegistry? actions = null)
+        IPAddress? wifiAddress = null, HostRuntime? runtime = null, ActionRegistry? actions = null,
+        Func<string?>? activeProfile = null)
     {
         this.runtime = runtime ?? new HostRuntime(TimeProvider.System);
         wifi = wifiAddress is not null;
         if (wifi && (pairing is null || !IsPrivateAddress(wifiAddress!.ToString())))
             throw new ArgumentException("Wi-Fi requires pairing and a private IPv4 address.");
         this.pairing = pairing;
-        protocol = new ProbeProtocol(pairing is null ? null : actions);
+        protocol = new ProbeProtocol(pairing is null ? null : actions, pairing is null ? null : activeProfile);
         listener = new TcpListener(wifiAddress ?? IPAddress.Loopback, wifi ? WifiPort : port);
         listener.ExclusiveAddressUse = true;
         listener.Start(backlog: 4);

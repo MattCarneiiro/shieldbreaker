@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added opt-in contextual deck pages based on PC foreground apps (MAC-012).
 - Added named developer workspaces on the Host with a local `workspace.list` command (DEV-001).
 - Added export and import of the deck layout through a versioned JSON file (MAC-014).
 - Added a blocked marker to PC buttons that follows the Host's grants (MAC-013).
