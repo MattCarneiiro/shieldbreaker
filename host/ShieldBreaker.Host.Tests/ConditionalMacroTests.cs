@@ -195,28 +195,36 @@ public sealed class ConditionalMacroTests : IDisposable
     [Fact]
     public void ABlockedBranchStepStopsTheWholeMacro()
     {
-        var runner = new MacroRunner(_ => Task.CompletedTask, logs.Add, Environment);
+        // The pause inside the branch holds the macro until the grant is revoked, so the order is fixed.
+        var pause = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var runner = new MacroRunner(_ => pause.Task, logs.Add, Environment);
         var registry = ActionRegistry.CreateDemo(macros:
         [
             new Macro(1,
             [
                 new MacroStep(null, If: new ProcessRunning("notepad"), Then: [new MacroStep("counter.reset")],
-                    Else: [new MacroStep("counter.increment"), new MacroStep("counter.reset")]),
+                    Else: [new MacroStep("counter.increment"), new MacroStep(null, 100), new MacroStep("counter.reset")]),
                 new MacroStep("counter.increment")
             ])
         ], macroRunner: runner);
         foreach (string id in new[] { "macro.slot1", "counter.increment", "counter.reset" }) registry.SetAllowed(id, true);
         Assert.True(registry.TryRun("macro.slot1")!.Succeeded);
         registry.SetAllowed("counter.reset", false);
+        pause.SetResult();
         var lines = new List<string>();
         while (logs.TryTake(out var line, TimeSpan.FromSeconds(5)))
         {
             lines.Add(line);
             if (line.Contains("stopped", StringComparison.Ordinal) || line.Contains("finished", StringComparison.Ordinal)) break;
         }
-        // The revoke may land before or after step 1.1, but the macro must stop inside the branch and skip step 2.
-        Assert.Contains(lines, line => line.StartsWith("Macro slot 1 stopped at step 1.", StringComparison.Ordinal));
-        Assert.DoesNotContain(lines, line => line.Contains("step 2 ", StringComparison.Ordinal));
+        Assert.Equal(new[]
+        {
+            "Macro slot 1 step 1: notepad is running is false, running the else branch.",
+            "Macro slot 1 step 1.1 (counter.increment): Counter: 1",
+            "Macro slot 1 stopped at step 1.3 (counter.reset): blocked."
+        }, lines);
+        SpinWait.SpinUntil(() => runner.Running is null, TimeSpan.FromSeconds(5));
+        Assert.Equal(2, registry.TryRun("counter.increment")!.CounterValue);
     }
 
     [Fact]
