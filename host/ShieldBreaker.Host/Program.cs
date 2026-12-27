@@ -45,8 +45,10 @@ try
     }
     using var pairing = identity;
     bool windows = OperatingSystem.IsWindows();
+    var targets = windows ? TargetLaunch.Load(TargetLaunch.DefaultPath(), TargetLaunch.Probe,
+        Environment.GetEnvironmentVariable("PATHEXT")) : null;
     var registry = ActionRegistry.CreateDemo(windows ? KeyboardShortcuts.TrySend : null,
-        windows ? ApplicationLaunch.TryStart : null);
+        windows ? ApplicationLaunch.TryStart : null, targets?.Targets, windows ? TargetLaunch.TryOpen : null);
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry);
     if (server is not null)
@@ -58,6 +60,11 @@ try
     var commands = new HostCommands(runtime, () => server?.State ?? ConnectionState.Off);
     if (pairing is not null)
         Console.WriteLine("Actions are available to the paired tablet after explicit grants. All start blocked.");
+    if (targets is not null)
+    {
+        foreach (var warning in targets.Warnings) Console.WriteLine(warning);
+        if (targets.Targets.Count > 0) Console.WriteLine($"Launch targets loaded: {targets.Targets.Count}. See action.list.");
+    }
     var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, actions), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);

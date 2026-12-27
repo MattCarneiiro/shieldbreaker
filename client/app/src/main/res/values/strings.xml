@@ -123,5 +123,14 @@
     <string name="app_calculator">Calculator</string>
     <string name="app_launch_requested">Launch requested · %1$s</string>
     <string name="app_launch_accepted">Windows accepted the launch request.</string>
+    <string name="target_open_1">Open PC target 1</string>
+    <string name="target_open_2">Open PC target 2</string>
+    <string name="target_open_3">Open PC target 3</string>
+    <string name="target_open_4">Open PC target 4</string>
+    <string name="target_1">PC target 1</string>
+    <string name="target_2">PC target 2</string>
+    <string name="target_3">PC target 3</string>
+    <string name="target_4">PC target 4</string>
+    <string name="target_grant">Configure this slot on the PC, then run action.allow %1$s.</string>
     <string name="app_launch_failed">Could not open · %1$s</string>
 </resources>

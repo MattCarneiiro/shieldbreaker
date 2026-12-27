@@ -64,7 +64,8 @@ internal sealed class ActionRegistry
     }
 
     public static ActionRegistry CreateDemo(Func<KeyboardShortcut, bool>? sendShortcut = null,
-        Func<DesktopApplication, bool>? startApplication = null)
+        Func<DesktopApplication, bool>? startApplication = null,
+        IReadOnlyList<LaunchTarget>? targets = null, Func<LaunchTarget, bool>? openTarget = null)
     {
         long count = 0;
         var definitions = new List<ActionDefinition>
@@ -89,6 +90,18 @@ internal sealed class ActionRegistry
                 () => Launch(DesktopApplication.Notepad, "Notepad")));
             definitions.Add(new ActionDefinition(ApplicationLaunch.CalculatorId, "Open Windows Calculator.",
                 () => Launch(DesktopApplication.Calculator, "Calculator")));
+        }
+        if (openTarget is not null)
+        {
+            // Only configured slots exist. A tap on an empty slot is reported as blocked.
+            foreach (var target in targets ?? [])
+            {
+                string kind = target.Kind == TargetKind.Folder ? "folder" : "file";
+                definitions.Add(new ActionDefinition(TargetLaunch.Id(target.Slot), $"Open {kind}: {target.Path}",
+                    () => openTarget(target)
+                        ? new ActionOutcome($"Open requested: slot {target.Slot} ({kind}).")
+                        : new ActionOutcome($"Could not open slot {target.Slot} ({kind}).", Succeeded: false)));
+            }
         }
         return new ActionRegistry(definitions.ToArray());
 

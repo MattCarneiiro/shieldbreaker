@@ -14,7 +14,8 @@
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
     "actionId": {
-      "enum": ["counter.increment", "counter.reset", "keyboard.selectall", "keyboard.find", "app.notepad", "app.calculator"]
+      "enum": ["counter.increment", "counter.reset", "keyboard.selectall", "keyboard.find", "app.notepad", "app.calculator",
+        "open.slot1", "open.slot2", "open.slot3", "open.slot4"]
     },
     "status": { "enum": ["executed", "denied", "duplicate", "limit", "failed"] },
     "feedback": { "enum": ["counter", "shortcut", "launch"] },
