@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 Docker container control",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["docker_control", "docker_control_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "container": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
+    "operation": { "enum": ["start", "stop", "restart"] },
+    "status": { "enum": ["requested", "not_found", "not_applicable", "busy", "docker_unavailable", "failed", "blocked"] }
+  },
+  "if": { "properties": { "type": { "const": "docker_control_ack" } } },
+  "then": { "required": ["status"], "maxProperties": 4 },
+  "else": { "required": ["container", "operation"], "not": { "required": ["status"] } }
+}

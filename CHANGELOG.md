@@ -5,6 +5,9 @@
 - Added running Host-configured builds from the tablet's developer menu (DEV-010).
 - Added running Host-configured tests from the tablet's developer menu (DEV-009).
 - Added running Host-configured tasks in the selected project from the tablet's developer menu (DEV-008).
+- Added confirmed start, stop and restart for listed Docker containers, with its own Host grant (DEV-007).
+- Added a read-only list of local Docker containers to the tablet's Developer menu (DEV-006).
+- Added an Open in VS Code developer tool for the project selected on the tablet (DEV-005).
 - Added the current Git branch and working-tree counts for the selected project (DEV-003).
 - Added session-scoped project selection on the tablet using registered Windows workspaces (DEV-002).
 - Added opt-in contextual deck pages based on PC foreground apps (MAC-012).

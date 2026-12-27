@@ -215,6 +215,24 @@ Run the Host with Git for Windows available through an absolute directory on the
 
 The Host reads Git's machine-oriented status and keeps file names, paths and Git diagnostics on the PC. It disables optional index writes and lazy fetching. The query has a two-second time budget and excludes submodule changes. A repository with configured external clean or process filters reports Git status as unavailable for this query.
 
+### Open the selected project in VS Code
+
+Select a project on the tablet and run `dev.allow vscode.open` in the Host console. **Dev → Open in VS Code** then opens that folder on the PC. The tablet sends no path or argument.
+
+The Host rechecks the folder and starts `Code.exe` from `%LOCALAPPDATA%\Programs\Microsoft VS Code` or, if it isn't there, from `%ProgramFiles%\Microsoft VS Code`. It doesn't search `PATH` or use a shell, so VS Code Insiders, portable copies and other locations aren't found. The folder is the only argument, and VS Code's Workspace Trust still applies. `VSCODE_*` and `ELECTRON_RUN_AS_NODE` variables aren't passed on, which matters when the Host runs in a VS Code terminal. `ELECTRON_NO_ATTACH_CONSOLE` is set, so VS Code doesn't write its log lines into the Host console. The Host doesn't wait for VS Code, so success means Windows started it, not that a window appeared.
+
+## List Docker containers
+
+The tablet's **Dev** menu can list the containers of the Docker Engine on this PC. Run `dev.allow docker.read` first. The grant lasts until the Host exits, and `dev.revoke docker.read` removes it.
+
+The Host calls the Docker Engine API on the local `docker_engine` named pipe. It doesn't run `docker.exe`, ignores Docker contexts and `DOCKER_HOST`, and never connects to another machine. The Windows user needs the same access to the pipe as for the Docker CLI. The Host sends the short ID, name, image and state of up to 24 containers, running ones first. It reads at most 1 MiB from Docker within 1.5 seconds. `docker_unavailable` means that the pipe is missing or refused, or that the engine answered with a server error. Docker Desktop is never started for you.
+
+## Start, stop and restart Docker containers
+
+Run `dev.allow docker.control` to let the tablet start, stop or restart a container from its list. This grant is separate from `docker.read`, and `dev.revoke docker.control` removes it.
+
+The Host accepts only a container that the latest list on that connection contained, then reads its state again. It can start a created or stopped container and stop or restart a running one. It answers the tablet at once and runs the operation in the background, one at a time for each container. The console shows the outcome with the container name, such as `Docker stop web: done.` It stops waiting after 60 seconds, so check Docker after that message. Revoking the grant doesn't cancel an operation that already started. The Host never creates, removes, kills or enters a container.
+
 ## Run configured tasks
 
 The tablet can start commands that you list for a registered workspace in `%LOCALAPPDATA%\ShieldBreaker\workspace-tasks.json`:
