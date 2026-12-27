@@ -4,10 +4,13 @@ import android.os.Bundle
 import java.util.UUID
 
 internal data class DeckPage(val id: String, val name: String)
+internal data class DeckButton(val name: String, val action: RemoteAction)
 
 internal class DeckPages(saved: Bundle?, homeName: String) {
     val home = DeckPage("home", homeName)
     private val entries = mutableListOf(home)
+    private val buttonsByPage = mutableMapOf<String, MutableList<DeckButton>>()
+    val buttons: List<DeckButton> get() = buttonsByPage[selected.id].orEmpty()
     val pages: List<DeckPage> get() = entries
     var selected = home
         private set
@@ -16,7 +19,16 @@ internal class DeckPages(saved: Bundle?, homeName: String) {
         val ids = saved?.getStringArrayList("ids").orEmpty()
         val names = saved?.getStringArrayList("names").orEmpty()
         for ((id, name) in ids.zip(names)) {
-            if (entries.none { it.id == id } && valid(name)) entries.add(DeckPage(id, name))
+            if (entries.any { it.id == id } || !valid(name)) continue
+            entries.add(DeckPage(id, name))
+            val config = saved?.getBundle("buttons")?.getBundle(id) ?: continue
+            val labels = config.getStringArrayList("labels").orEmpty()
+            val actions = config.getStringArrayList("actions").orEmpty()
+            for ((label, actionId) in labels.zip(actions)) {
+                val action = RemoteAction.entries.find { it.id == actionId } ?: continue
+                val list = buttonsByPage.getOrPut(id) { mutableListOf() }
+                if (validButton(list, label.trim())) list.add(DeckButton(label.trim(), action))
+            }
         }
         selected = entries.find { it.id == saved?.getString("selected") } ?: home
     }
@@ -44,8 +56,30 @@ internal class DeckPages(saved: Bundle?, homeName: String) {
     }
 
     fun deleteSelected() {
+        buttonsByPage.remove(selected.id)
         if (selected != home) entries.remove(selected)
         selected = home
+    }
+
+    /** Adds a button when [index] is null. Names are trimmed, nonblank, short and unique on the page. */
+    fun saveButton(index: Int?, input: String, action: RemoteAction): Boolean {
+        if (selected == home) return false
+        val list = buttonsByPage.getOrPut(selected.id) { mutableListOf() }
+        val name = input.trim()
+        if (index != null && index !in list.indices) return false
+        if (!validButton(list, name, index)) return false
+        val button = DeckButton(name, action)
+        if (index == null) list.add(button) else list[index] = button
+        return true
+    }
+
+    private fun validButton(list: List<DeckButton>, name: String, except: Int? = null) =
+        name.isNotEmpty() && name.length <= MAX_BUTTON_NAME &&
+            list.withIndex().none { (i, b) -> i != except && b.name.equals(name, ignoreCase = true) }
+
+    fun removeButton(index: Int) {
+        val list = buttonsByPage[selected.id] ?: return
+        if (index in list.indices) list.removeAt(index)
     }
 
     fun save() = Bundle().apply {
@@ -53,5 +87,15 @@ internal class DeckPages(saved: Bundle?, homeName: String) {
         putStringArrayList("ids", ArrayList(custom.map { it.id }))
         putStringArrayList("names", ArrayList(custom.map { it.name }))
         putString("selected", selected.id)
+        putBundle("buttons", Bundle().apply {
+            for ((id, list) in buttonsByPage) putBundle(id, Bundle().apply {
+                putStringArrayList("labels", ArrayList(list.map { it.name }))
+                putStringArrayList("actions", ArrayList(list.map { it.action.id }))
+            })
+        })
+    }
+
+    companion object {
+        const val MAX_BUTTON_NAME = 24
     }
 }

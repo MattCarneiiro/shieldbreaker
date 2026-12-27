@@ -17,7 +17,7 @@ internal class ProbeRequest(
     private val installationId: UUID? = null,
     private val heartbeat: Boolean = false,
     private val stateFor: Transport? = null,
-    private val action: RemoteAction? = null
+    val action: RemoteAction? = null
 ) {
     init {
         require(!heartbeat || installationId == null)

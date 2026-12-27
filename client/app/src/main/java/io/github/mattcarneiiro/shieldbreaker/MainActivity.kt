@@ -8,6 +8,9 @@ import android.net.NetworkCapabilities
 import android.view.View
 import android.widget.RadioGroup
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.text.InputFilter
 import java.net.InetAddress
 import android.os.Bundle
 import android.widget.Button
@@ -97,7 +100,10 @@ class MainActivity : Activity() {
         screen = destination
         val home = pages.selected == pages.home
         findViewById<View>(R.id.deck).visibility = if (onDeck && home) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.empty_page).visibility = if (onDeck && !home) View.VISIBLE else View.GONE
+        val custom = onDeck && !home
+        findViewById<View>(R.id.empty_page).visibility = if (custom && pages.buttons.isEmpty()) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.feedback_container).visibility = if (onDeck) View.VISIBLE else View.GONE
+        renderCustomButtons(custom)
         findViewById<View>(R.id.pages).visibility = if (onDeck) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.deck_title).apply {
             text = pages.selected.name
@@ -114,6 +120,99 @@ class MainActivity : Activity() {
                 else -> R.id.open_tools
             }
             findViewById<View>(focus).requestFocus()
+        }
+    }
+
+    private fun renderCustomButtons(visible: Boolean) {
+        val panel = findViewById<LinearLayout>(R.id.custom_controls)
+        panel.removeAllViews()
+        panel.visibility = if (visible) View.VISIBLE else View.GONE
+        val controls = mutableListOf<Pair<View, RemoteAction>>()
+        if (visible) {
+            for ((index, config) in pages.buttons.withIndex()) {
+                val row = LinearLayout(this)
+                val run = Button(this).apply {
+                    text = config.name
+                    isAllCaps = false
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+                row.addView(run, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                controls.add(run to config.action)
+                row.addView(Button(this).apply {
+                    tag = editTag(index)
+                    setText(R.string.edit_button)
+                    contentDescription = getString(R.string.edit_named_button, config.name)
+                    setOnClickListener { editButton(index) }
+                })
+                panel.addView(row)
+            }
+            panel.addView(Button(this).apply {
+                tag = ADD_TAG
+                setText(R.string.add_button)
+                setOnClickListener { editButton(null) }
+            })
+        }
+        remote.bindCustom(controls)
+    }
+
+    // Rebuilding the rows drops focus, so D-pad users land back on the control they worked with.
+    private fun focusCustom(index: Int?) {
+        val panel = findViewById<LinearLayout>(R.id.custom_controls)
+        (panel.findViewWithTag<View>(index?.let(::editTag)) ?: panel.findViewWithTag(ADD_TAG))?.requestFocus()
+    }
+
+    private fun editTag(index: Int) = "edit_$index"
+
+    private fun editButton(index: Int?) {
+        val config = index?.let { pages.buttons[it] }
+        val name = EditText(this).apply {
+            id = R.id.button_input
+            setSingleLine()
+            filters = arrayOf(InputFilter.LengthFilter(DeckPages.MAX_BUTTON_NAME))
+            hint = getString(R.string.button_name)
+            setText(config?.name)
+        }
+        val choices = RadioGroup(this)
+        val actions = mapOf(
+            RemoteAction.INCREMENT to R.string.increment_pc,
+            RemoteAction.RESET to R.string.reset_pc_counter
+        )
+        for ((action, label) in actions) {
+            val option = RadioButton(this).apply {
+                id = View.generateViewId()
+                tag = action
+                setText(label)
+            }
+            choices.addView(option)
+            if (action == (config?.action ?: RemoteAction.INCREMENT)) choices.check(option.id)
+        }
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(name)
+            addView(choices)
+        }
+        val builder = AlertDialog.Builder(this)
+            .setTitle(if (config == null) getString(R.string.add_button) else getString(R.string.edit_named_button, config.name))
+            .setView(form).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, null)
+        if (index != null && config != null) builder.setNeutralButton(R.string.remove_button) { _, _ ->
+            AlertDialog.Builder(this).setMessage(getString(R.string.remove_named_button, config.name))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.remove_button) { _, _ ->
+                    pages.removeButton(index)
+                    show(Screen.DECK)
+                    focusCustom(null)
+                }.show()
+        }
+        val dialog = builder.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val action = choices.findViewById<RadioButton>(choices.checkedRadioButtonId).tag as RemoteAction
+            if (pages.saveButton(index, name.text.toString(), action)) {
+                dialog.dismiss()
+                show(Screen.DECK)
+                focusCustom(index)
+            } else name.error = getString(R.string.button_invalid, DeckPages.MAX_BUTTON_NAME)
         }
     }
 
@@ -406,5 +505,6 @@ class MainActivity : Activity() {
         const val STATE_FULLSCREEN = "fullscreen"
         const val STATE_UNRESOLVED = "unresolved_action"
         const val STATE_SCREEN = "screen"
+        const val ADD_TAG = "add_button"
     }
 }

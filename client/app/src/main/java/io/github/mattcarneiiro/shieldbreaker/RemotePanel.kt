@@ -18,22 +18,32 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         RemoteAction.RESET to activity.findViewById<LauncherTile>(R.id.reset_pc_counter)
     )
     private var current: RemoteActions? = null
+    private var customControls: List<View> = emptyList()
     private var pending: RemoteAction? = null
     private var uncertain = unresolved
     val unresolvedAction: RemoteAction? get() = pending ?: uncertain
 
     init {
         buttons.forEach { (action, button) ->
-            button.setOnClickListener {
-                if (pending == null && current?.submit(action) == true) {
-                    pending = action
-                    uncertain = null
-                    enable(false)
-                    show(text(R.string.pc_pending), label(action), R.drawable.action_wait)
-                }
-            }
+            button.setOnClickListener { execute(action) }
         }
         detach()
+    }
+
+    fun bindCustom(controls: List<Pair<View, RemoteAction>>) {
+        customControls = controls.map { it.first }
+        for ((button, action) in controls) {
+            button.isEnabled = current != null && pending == null
+            button.setOnClickListener { execute(action) }
+        }
+    }
+
+    private fun execute(action: RemoteAction) {
+        if (pending != null || current?.submit(action) != true) return
+        pending = action
+        uncertain = null
+        enable(false)
+        show(text(R.string.pc_pending), label(action), R.drawable.action_wait)
     }
 
     fun attach(actions: RemoteActions) {
@@ -87,6 +97,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     }
 
     private fun enable(enabled: Boolean) {
+        customControls.forEach { it.isEnabled = enabled }
         buttons.forEach { (action, tile) ->
             tile.isEnabled = enabled
             val caption = when {
