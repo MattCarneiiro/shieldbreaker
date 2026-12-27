@@ -7,6 +7,12 @@ internal sealed class ProjectSelection(WorkspaceRegistry registry, Func<string, 
 
     private Workspace? selected;
 
+    internal Workspace? Current()
+    {
+        if (selected is not null && !WorkspaceRegistry.IsAvailable(selected, folderExists)) selected = null;
+        return selected;
+    }
+
     internal Snapshot Describe(bool change, string? name)
     {
         var available = registry.All.Where(workspace => WorkspaceRegistry.IsAvailable(workspace, folderExists)).ToArray();

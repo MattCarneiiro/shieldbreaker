@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 selected project Git status",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["git_status", "git_status_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": { "enum": ["ok", "no_project", "not_repository", "git_unavailable", "failed"] },
+    "project": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "branch": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+    "initial": { "type": "boolean" },
+    "staged": { "$ref": "#/$defs/count" },
+    "modified": { "$ref": "#/$defs/count" },
+    "untracked": { "$ref": "#/$defs/count" },
+    "conflicts": { "$ref": "#/$defs/count" }
+  },
+  "if": { "properties": { "type": { "const": "git_status_ack" } } },
+  "then": {
+    "required": ["status"],
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["project", "branch", "initial", "staged", "modified", "untracked", "conflicts"] },
+    "else": { "maxProperties": 4 }
+  },
+  "else": { "maxProperties": 3 }
+}

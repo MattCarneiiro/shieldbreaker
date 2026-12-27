@@ -509,7 +509,8 @@ class MainActivity : Activity() {
                     onResult = { feedback -> runOnUiThread { if (session === owner) remote.complete(feedback) } },
                     includeProfile = { automaticProfiles },
                     onProjectsReady = { requests -> runOnUiThread { if (session === owner) projects.attach(requests) } },
-                    onProjectReply = { reply -> runOnUiThread { if (session === owner) projects.receive(reply) } }
+                    onProjectReply = { reply -> runOnUiThread { if (session === owner) projects.receive(reply) } },
+                    onGitStatus = { reply -> runOnUiThread { if (session === owner) projects.receiveGit(reply) } }
                 ) { snapshot ->
                     runOnUiThread {
                         if (session === owner) {

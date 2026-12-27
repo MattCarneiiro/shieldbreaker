@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "type": "git_status_ack",
+  "requestId": "abbbf18d-c313-4c48-95d2-0964ba9a8392",
+  "status": "ok",
+  "project": "ShieldBreaker",
+  "branch": "feature/example",
+  "initial": false,
+  "staged": 1,
+  "modified": 2,
+  "untracked": 3,
+  "conflicts": 0
+}

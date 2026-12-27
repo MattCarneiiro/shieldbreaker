@@ -3,6 +3,7 @@ package io.github.mattcarneiiro.shieldbreaker
 import android.app.AlertDialog
 import android.os.Looper
 import android.widget.Button
+import android.widget.TextView
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +56,34 @@ class ProjectPickerTest {
             picker.detach()
             assertFalse(empty.isShowing)
             assertFalse(control.isEnabled)
+        }
+    }
+
+    @Test fun selectedProjectCanRequestAndRefreshGitStatus() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val control = controller.get().findViewById<Button>(R.id.projects)
+            val picker = ProjectPicker(control)
+            val requests = ProjectRequests()
+            picker.attach(requests)
+            control.performClick()
+            assertEquals(ProjectCommand.ListAvailable, requests.take())
+            picker.receive(ProjectReply(listOf("Notes"), "Notes", ProjectStatus.LISTED))
+            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(ProjectCommand.GitStatus, requests.take())
+            picker.receiveGit(GitStatusReply(GitStatusCode.OK, GitSummary("Notes", "main", false, 1, 2, 3, 0)))
+            val status = ShadowAlertDialog.getLatestAlertDialog()
+            val summary = status.findViewById<TextView>(android.R.id.message).text
+            assertTrue(summary.contains("Branch · main"))
+            assertTrue(summary.contains("Staged · 1"))
+            assertTrue(summary.contains("Untracked entries · 3"))
+            status.getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(ProjectCommand.GitStatus, requests.take())
+            picker.receiveGit(GitStatusReply(GitStatusCode.NO_PROJECT))
+            assertNull(control.contentDescription)
+            picker.detach()
+            assertFalse(ShadowAlertDialog.getLatestAlertDialog().isShowing)
         }
     }
 }

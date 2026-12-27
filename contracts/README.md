@@ -119,9 +119,13 @@ Client 0.27.0 requests [contextual state](v1/state_profile.json) by setting `inc
 
 Use [projects](v1/projects.json) on an established authenticated session. Omitting `project` lists available names. A `project` string selects a registered name, and null clears selection. The Host validates the name, checks folder availability and replies with [projects_ack](v1/projects_ack.json). It returns the names in registration order, the canonical selected name or null, and one of `listed`, `selected`, `cleared` or `unavailable`. Names and selection are scoped to the session. Paths are absent in both directions.
 
+## Version 1 · Git status
+
+Use [git_status](v1/git_status.json) in an established paired session. The request needs no arguments. The Host uses the current selection and rechecks that its folder is available. [git_status_ack](v1/git_status_ack.json) contains the matching request ID and status. A successful reply adds the workspace name, branch (null for detached HEAD), a flag for an initial branch and four nonnegative counts. Error statuses are `no_project`, `not_repository`, `git_unavailable` and `failed`. Paths, file names, and Git output stay on the Host.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All thirty examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All thirty-two examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -138,6 +142,8 @@ Test-Json -Path v1/state_profile.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/state_profile_ack.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/projects.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/projects_ack.json -SchemaFile v1/projects.schema.json
+Test-Json -Path v1/git_status.json -SchemaFile v1/git_status.schema.json
+Test-Json -Path v1/git_status_ack.json -SchemaFile v1/git_status.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json

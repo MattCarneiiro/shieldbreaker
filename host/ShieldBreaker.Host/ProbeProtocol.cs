@@ -5,7 +5,8 @@ namespace ShieldBreaker.Host;
 
 internal readonly record struct HostSnapshot(bool Wifi, long UptimeSeconds);
 
-internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?>? activeProfile = null)
+internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?>? activeProfile = null,
+    Func<Workspace, GitResult>? gitStatus = null)
 {
     internal const int MaxBytes = 1024;
     private const int MaxDevices = 64;
@@ -20,7 +21,7 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?
         MaxDepth = 1
     };
     // Project labels are validated text in a binary-framed stream. UTF-8 keeps eight Unicode labels within one frame.
-    private static readonly JsonSerializerOptions ProjectReplyOptions = new()
+    private static readonly JsonSerializerOptions DisplayReplyOptions = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
@@ -53,6 +54,22 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?
             if (session is { } snapshot)
             {
                 if (!authenticated) return null;
+                if (type.ValueEquals("git_status"))
+                {
+                    if (fields != 3 || projects is null || gitStatus is null) return null;
+                    var project = projects.Current();
+                    var result = project is null ? new GitResult("no_project") : gitStatus(project);
+                    byte[] response = result.Status == "ok" && project is not null && result.Summary is { } summary
+                        ? JsonSerializer.SerializeToUtf8Bytes(new
+                        {
+                            version = 1, type = "git_status_ack", requestId, status = result.Status,
+                            project = project.Name, branch = summary.Branch, initial = summary.Initial,
+                            staged = summary.Staged, modified = summary.Modified,
+                            untracked = summary.Untracked, conflicts = summary.Conflicts
+                        }, DisplayReplyOptions)
+                        : JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "git_status_ack", requestId, status = result.Status });
+                    return new Reply(response, string.Empty, KeepOpen: true);
+                }
                 if (type.ValueEquals("projects"))
                 {
                     if (projects is null) return null;
@@ -70,7 +87,7 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?
                     {
                         version = 1, type = "projects_ack", requestId, projects = selection.Names,
                         selected = selection.Selected, status = selection.Status
-                    }, ProjectReplyOptions), string.Empty, KeepOpen: true);
+                    }, DisplayReplyOptions), string.Empty, KeepOpen: true);
                 }
                 if (type.ValueEquals("execute") && actions is not null &&
                     root.TryGetProperty("actionId", out var action) && action.ValueKind == JsonValueKind.String &&

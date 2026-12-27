@@ -31,7 +31,7 @@ internal class ProjectPicker(private val button: Button) {
     }
 
     fun receive(reply: ProjectReply) {
-        if (pending == null || requests == null) return
+        if (pending == null || pending == ProjectCommand.GitStatus || requests == null) return
         pending = null
         button.contentDescription = reply.selected?.let { context.getString(R.string.project_current, it) }
         updateButton()
@@ -43,6 +43,40 @@ internal class ProjectPicker(private val button: Button) {
         }
     }
 
+    fun receiveGit(reply: GitStatusReply) {
+        if (pending != ProjectCommand.GitStatus || requests == null) return
+        pending = null
+        updateButton()
+        if (reply.status == GitStatusCode.NO_PROJECT) button.contentDescription = null
+        val summary = reply.summary
+        val message = if (summary == null) {
+            context.getString(when (reply.status) {
+                GitStatusCode.NO_PROJECT -> R.string.git_no_project
+                GitStatusCode.NOT_REPOSITORY -> R.string.git_not_repository
+                GitStatusCode.GIT_UNAVAILABLE -> R.string.git_unavailable
+                else -> R.string.git_failed
+            })
+        } else {
+            val branch = when {
+                summary.branch == null -> context.getString(R.string.git_detached)
+                summary.initial -> context.getString(R.string.git_initial, summary.branch)
+                else -> context.getString(R.string.git_branch, summary.branch)
+            }
+            val detail = if (summary.staged == 0 && summary.modified == 0 && summary.untracked == 0 && summary.conflicts == 0) {
+                context.getString(R.string.git_clean)
+            } else {
+                context.getString(R.string.git_counts, summary.staged, summary.modified, summary.untracked, summary.conflicts)
+            }
+            "$branch\n\n$detail"
+        }
+        dialog = AlertDialog.Builder(context)
+            .setTitle(summary?.let { context.getString(R.string.git_project, it.project) } ?: context.getString(R.string.git_status))
+            .setMessage(message)
+            .setNeutralButton(R.string.git_refresh) { _, _ -> send(ProjectCommand.GitStatus) }
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
     private fun show(reply: ProjectReply) {
         val menu = AlertDialog.Builder(context).setTitle(R.string.projects)
         if (reply.names.isEmpty()) menu.setMessage(R.string.projects_empty)
@@ -50,7 +84,10 @@ internal class ProjectPicker(private val button: Button) {
             picker.dismiss()
             send(ProjectCommand.Select(reply.names[index]))
         }
-        if (reply.selected != null) menu.setNeutralButton(R.string.project_clear) { _, _ -> send(ProjectCommand.Clear) }
+        if (reply.selected != null) {
+            menu.setNeutralButton(R.string.project_clear) { _, _ -> send(ProjectCommand.Clear) }
+            menu.setPositiveButton(R.string.git_status) { _, _ -> send(ProjectCommand.GitStatus) }
+        }
         dialog = menu.setNegativeButton(android.R.string.cancel, null).show()
     }
 
