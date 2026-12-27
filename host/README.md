@@ -64,6 +64,21 @@ Run the Windows Host in your normal desktop session with client 0.19.0 or later.
 
 Bring the intended app to the foreground before tapping. The Host sends the fixed chord to the active Windows input stream and reports whether Windows accepted all four events. An elevated app can block input from a normal Host. Release any held modifiers and the letter key before tapping. Use `action.revoke` with the same action ID to revoke its grant. Grants expire when the Host exits.
 
+## Media and volume keys
+
+Run the Windows Host in your normal desktop session. On a custom deck page, add a button for a media key, then connect the paired tablet. Each key needs its own grant.
+
+| Button | Grant in the Host console |
+| --- | --- |
+| PC play/pause | `action.allow media.playpause` |
+| PC next track | `action.allow media.next` |
+| PC previous track | `action.allow media.previous` |
+| PC mute toggle | `action.allow media.mute` |
+| PC volume up | `action.allow media.volumeup` |
+| PC volume down | `action.allow media.volumedown` |
+
+The Host sends the same key a media keyboard would. Windows decides which player receives a playback key, so no app needs to be in the foreground. The volume and mute keys act on the default output device, one step per tap. Mute is a toggle. The Host can't read the current volume, mute state or track. It reports only whether Windows accepted the key. It refuses a key you are already holding on the PC keyboard. An elevated foreground app can block input from a normal Host. Macros can use these action IDs as steps. Revoke a key using `action.revoke` with its action ID. Grants expire when the Host exits.
+
 ## Open Windows applications
 
 Use the Windows Host with client 0.20.0 or later. On a custom deck page, add a button for **Open Notepad** or **Open Calculator**. Grant the matching action in the Host console before tapping.

@@ -61,6 +61,7 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
                         _ when TargetLaunch.IsId(actionId) => "launch",
                         _ when ScriptLaunch.IsId(actionId) => "script",
                         _ when MacroLaunch.IsId(actionId) => "macro",
+                        _ when MediaKeys.IsId(actionId) => "media",
                         _ => null
                     };
                     if (feedbackKind is null) return null;
