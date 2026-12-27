@@ -113,6 +113,8 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                     text(R.string.script_on_pc), R.drawable.action_done, R.color.lime)
                 ActionFeedbackKind.MACRO -> show(text(R.string.macro_started, label(action)),
                     text(R.string.macro_on_pc), R.drawable.action_done, R.color.lime)
+                ActionFeedbackKind.MEDIA -> show(text(R.string.shortcut_sent, label(action)),
+                    text(R.string.media_on_pc), R.drawable.action_done, R.color.lime)
             }
             ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)),
                 text(when {
@@ -128,6 +130,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                     ActionFeedbackKind.LAUNCH -> R.string.app_launch_failed
                     ActionFeedbackKind.SCRIPT -> R.string.script_failed
                     ActionFeedbackKind.MACRO -> R.string.macro_failed
+                    ActionFeedbackKind.MEDIA -> R.string.media_failed
                     else -> R.string.shortcut_failed
                 }
                 val detail = when (action.feedbackKind) {
