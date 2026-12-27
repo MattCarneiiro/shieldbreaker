@@ -17,10 +17,11 @@
       "enum": ["counter.increment", "counter.reset", "keyboard.selectall", "keyboard.find", "app.notepad", "app.calculator",
         "open.slot1", "open.slot2", "open.slot3", "open.slot4",
         "script.slot1", "script.slot2", "script.slot3", "script.slot4",
-        "macro.slot1", "macro.slot2", "macro.slot3", "macro.slot4"]
+        "macro.slot1", "macro.slot2", "macro.slot3", "macro.slot4",
+        "media.playpause", "media.next", "media.previous", "media.mute", "media.volumeup", "media.volumedown"]
     },
     "status": { "enum": ["executed", "denied", "duplicate", "limit", "failed"] },
-    "feedback": { "enum": ["counter", "shortcut", "launch", "script", "macro"] },
+    "feedback": { "enum": ["counter", "shortcut", "launch", "script", "macro", "media"] },
     "counterValue": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 }
   },
   "if": { "properties": { "type": { "const": "execute_ack" } } },
@@ -61,7 +62,11 @@
               "else": {
                 "if": { "properties": { "actionId": { "pattern": "^macro\\." } } },
                 "then": { "properties": { "feedback": { "const": "macro" } } },
-                "else": { "properties": { "feedback": { "const": "launch" } } }
+                "else": {
+                  "if": { "properties": { "actionId": { "pattern": "^media\\." } } },
+                  "then": { "properties": { "feedback": { "const": "media" } } },
+                  "else": { "properties": { "feedback": { "const": "launch" } } }
+                }
               }
             }
           }

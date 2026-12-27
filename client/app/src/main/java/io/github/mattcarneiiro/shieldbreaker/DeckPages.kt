@@ -128,5 +128,6 @@ internal class DeckPages(saved: Bundle?, homeName: String) {
 
     companion object {
         const val MAX_BUTTON_NAME = 24
+        const val MAX_PAGE_NAME = 64
     }
 }

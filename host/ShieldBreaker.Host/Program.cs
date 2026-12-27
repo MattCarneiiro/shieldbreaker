@@ -54,7 +54,8 @@ try
     var registry = ActionRegistry.CreateDemo(windows ? KeyboardShortcuts.TrySend : null,
         windows ? ApplicationLaunch.TryStart : null, targets?.Targets, windows ? TargetLaunch.TryOpen : null,
         scripts?.Scripts, scriptRunner is null ? null : scriptRunner.Run,
-        macros?.Macros, macros is null ? null : MacroRunner.CreateDefault(Console.Out), macroWarnings);
+        macros?.Macros, macros is null ? null : MacroRunner.CreateDefault(Console.Out), macroWarnings,
+        sendMediaKey: windows ? MediaKeys.TrySend : null);
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry);
     if (server is not null)
@@ -85,7 +86,7 @@ try
     if (workspaceRegistry.All.Count > 0)
         Console.WriteLine($"Workspaces loaded: {workspaceRegistry.All.Count}. See workspace.list.");
     var actions = new ActionCommands(registry);
-    var session = new ConsoleSession(new CommandDispatcher(commands, actions,
+    var session = new ConsoleSession(new CommandDispatcher(commands, WindowCommands.CreateDefault(Console.Out), actions,
         new WorkspaceCommands(workspaceRegistry, Directory.Exists)), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;

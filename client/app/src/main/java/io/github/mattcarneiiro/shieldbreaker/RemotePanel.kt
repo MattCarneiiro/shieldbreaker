@@ -21,7 +21,8 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     private var current: RemoteActions? = null
     private var theme = DeckTheme.ORIGINAL
     private var feedbackColor = R.color.primary
-    private var customControls: List<View> = emptyList()
+    private var customControls: List<Pair<View, RemoteAction>> = emptyList()
+    private var allowed: Set<RemoteAction>? = null
     private var pending: RemoteAction? = null
     private var uncertain = unresolved
     val unresolvedAction: RemoteAction? get() = pending ?: uncertain
@@ -49,13 +50,15 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         }
         result.text = content
         tintFeedbackIcon()
+        customControls.forEach { (button, action) -> mark(button, action) }
     }
 
     fun bindCustom(controls: List<Pair<View, RemoteAction>>) {
-        customControls = controls.map { it.first }
+        customControls = controls
         for ((button, action) in controls) {
             button.isEnabled = current != null && pending == null
             button.setOnClickListener { execute(action) }
+            mark(button, action)
         }
     }
 
@@ -72,6 +75,25 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         result.visibility = View.VISIBLE
         if (uncertain == null) show(text(R.string.pc_ready), text(R.string.pc_hint))
         enable(true)
+    }
+
+    /** Grants shown on the buttons. The Host still checks every tap, so a stale mark never runs anything. */
+    fun update(allowed: Set<RemoteAction>?) {
+        if (current == null || allowed == this.allowed) return
+        this.allowed = allowed
+        enable(pending == null)
+    }
+
+    private fun blocked(action: RemoteAction) = current != null && allowed?.contains(action) == false
+
+    // A blocked button stays tappable because the tap explains how to allow it.
+    private fun mark(view: View, action: RemoteAction) {
+        val button = view as? TextView ?: return
+        val blocked = blocked(action)
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(if (blocked) R.drawable.deck_lock else 0, 0, 0, 0)
+        // The label color stays readable on every theme's button background.
+        button.compoundDrawableTintList = button.textColors
+        button.contentDescription = if (blocked) text(R.string.button_blocked, button.text) else null
     }
 
     fun complete(feedback: ActionFeedback) {
@@ -91,6 +113,8 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                     text(R.string.script_on_pc), R.drawable.action_done, R.color.lime)
                 ActionFeedbackKind.MACRO -> show(text(R.string.macro_started, label(action)),
                     text(R.string.macro_on_pc), R.drawable.action_done, R.color.lime)
+                ActionFeedbackKind.MEDIA -> show(text(R.string.shortcut_sent, label(action)),
+                    text(R.string.media_on_pc), R.drawable.action_done, R.color.lime)
             }
             ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)),
                 text(when {
@@ -106,6 +130,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                     ActionFeedbackKind.LAUNCH -> R.string.app_launch_failed
                     ActionFeedbackKind.SCRIPT -> R.string.script_failed
                     ActionFeedbackKind.MACRO -> R.string.macro_failed
+                    ActionFeedbackKind.MEDIA -> R.string.media_failed
                     else -> R.string.shortcut_failed
                 }
                 val detail = when (action.feedbackKind) {
@@ -122,6 +147,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
 
     fun detach() {
         current = null
+        allowed = null
         uncertain = unresolvedAction
         pending = null
         enable(false)
@@ -154,16 +180,20 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     }
 
     private fun enable(enabled: Boolean) {
-        customControls.forEach { it.isEnabled = enabled }
+        customControls.forEach { (button, action) ->
+            button.isEnabled = enabled
+            mark(button, action)
+        }
         buttons.forEach { (action, tile) ->
             tile.isEnabled = enabled
             val caption = when {
                 current == null -> R.string.deck_locked
                 !enabled -> R.string.deck_wait
+                blocked(action) -> R.string.deck_blocked
                 action == RemoteAction.INCREMENT -> R.string.deck_increment
                 else -> R.string.deck_reset
             }
-            tile.describe(text(caption), locked = current == null)
+            tile.describe(text(caption), locked = current == null || blocked(action))
         }
     }
 }

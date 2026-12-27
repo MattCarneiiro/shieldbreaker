@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.23.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.26.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -23,11 +23,13 @@ Select **Pages** on Home to switch pages or create one. On a custom page, open *
 
 ## Buttons
 
-On a custom page, tap **Add button**, enter a name and choose a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator**, **Open PC target 1** to **4**, **Run PC script 1** to **4** or **Run PC macro 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.
+On a custom page, tap **Add button**, enter a name and choose a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator**, a PC media key, **Open PC target 1** to **4**, **Run PC script 1** to **4** or **Run PC macro 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.
 
 Configured buttons follow the same rules as the Home PC shortcuts. They stay locked until a paired session is ready, pause while an action is pending and show the result below the page. The Host still checks each permission. Buttons reopen with their page. Deleting a page removes its buttons.
 
 For keyboard shortcuts, use the matching Windows Host and grant each action in the Host console. Bring the intended app to the foreground before tapping the tablet button. **Sent** means Windows accepted the key events for delivery. The effect depends on the foreground app. [Host shortcut commands](../host/README.md#keyboard-shortcuts)
+
+The media keys are **PC play/pause**, **PC next track**, **PC previous track**, **PC mute toggle**, **PC volume up** and **PC volume down**. They control the PC, not the tablet, and each needs its own grant on the matching Windows Host. **Sent** means Windows accepted the key. The tablet doesn't show the volume, mute state or track. [Host media commands](../host/README.md#media-and-volume-keys)
 
 Notepad and Calculator need separate grants on the matching Windows Host. **Launch requested** means Windows accepted the request to start the app. [Host application commands](../host/README.md#open-windows-applications)
 
@@ -36,6 +38,8 @@ Each PC target is a numbered slot. The PC owner chooses its file or folder on th
 Each PC script is also a numbered slot. The PC owner pins the script on the Windows Host, and the tablet sends no path, arguments or script text. **Script started** means the script is running on the PC. Its exit code appears only in the Host console. **Could not run** means the script was still running, changed after it was pinned, or did not start. [Set up PC scripts](../host/README.md#run-authorized-scripts)
 
 Each PC macro is also a numbered slot. The PC owner defines its steps on the Windows Host, and the tablet never sends or stores them. **Macro started** means the steps are running on the PC, and their progress appears only in the Host console. **Could not run** means a step needs its own grant or another macro is still running. [Set up PC macros](../host/README.md#run-sequential-macros)
+
+While connected, a lock marks each button whose action is blocked on the PC. The marks follow `action.allow` and `action.revoke` within about five seconds. A blocked button still responds, and its result shows the command that allows it. A macro without a lock can still report **Could not run** if one of its steps lacks a grant. Disconnected buttons are disabled and show no lock.
 
 ## Widgets
 
@@ -54,6 +58,19 @@ Widgets never send requests or start a connection. They reuse the five-second Ho
 Tap **Theme** on Home or a custom page and choose **Original** or **High contrast**. The palette changes immediately across the deck and its tools. The selected page, controls, widgets and active Host session stay in place. The palette is saved with the deck and restored when the app reopens.
 
 ShieldBreaker and ShieldBreaker Dev keep independent layouts in their private app data.
+
+## Export and import the layout
+
+Tap **Layout** on Home or a custom page to move your layout through a file. The file holds your custom pages, buttons, widgets, selected page and theme.
+
+- **Export to a file** opens the Android file picker with the name `shieldbreaker-layout.json`. **Layout exported** confirms the file was written.
+- **Import from a file** checks the file you pick and shows how many pages, buttons and widgets it has. **Replace** swaps your whole layout for the one in the file. **Cancel** keeps your layout. There is no undo, so export first if you want to keep the current one.
+
+One error rejects the whole file and leaves your layout as it was. The import follows the same naming rules as the editor and accepts only actions, widgets and themes this version knows. Page names can have at most 64 characters. A file can have up to 64 pages, 64 buttons per page and 256 KB. A layout over these limits can't be exported.
+
+Opening the picker leaves the app's screen, which ends a live session. Tap **Connect** again afterward. Importing never sends an action or grants a permission. The file has no pairing keys, installation ID or address. PC targets, scripts and macros are saved only as slot numbers, so the same slot may do something else on another PC. ShieldBreaker and ShieldBreaker Dev can read each other's files. [File format](../contracts/README.md#version-1--deck-layout-file)
+
+The app needs no storage permission because Android grants access only to the file you pick.
 
 ## Touch test
 
@@ -139,6 +156,7 @@ On macOS or Linux use `./gradlew`. The debug APK is written to `app/build/output
 
 ## Code map
 
+- [DeckLayoutFile](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/DeckLayoutFile.kt) writes and strictly checks layout files. [LayoutTransfer](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/LayoutTransfer.kt) runs the pickers, file access and confirmation. [Transfer tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/LayoutTransferTest.kt) cover the round trip, rejected files and simulated picker results.
 - [LauncherTile](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/LauncherTile.kt) draws each [deck shortcut](app/src/main/res/layout/deck.xml) as one focus target. [Launcher tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/LauncherTest.kt) cover navigation, offline controls, restoration and action isolation.
 - [Fullscreen](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Fullscreen.kt) controls the current window. [Fullscreen tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/FullscreenTest.kt) cover the SHIELD's API 24 path and the modern controller on API 35.
 - [MainActivity](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/MainActivity.kt) tracks positive counts by pad and restores them by local action ID after recreation. A fresh launch without saved state starts at zero.

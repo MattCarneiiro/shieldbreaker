@@ -61,6 +61,11 @@ internal sealed class ActionRegistry
         lock (gate) return allowed.Contains(id) && catalog.ContainsKey(id);
     }
 
+    public string[] AllowedIds()
+    {
+        lock (gate) return allowed.Order(StringComparer.Ordinal).ToArray();
+    }
+
     public ActionOutcome? TryRun(string id)
     {
         // Order revocation and execution together. Callbacks perform only short, bounded operations.
@@ -72,7 +77,8 @@ internal sealed class ActionRegistry
         Func<DesktopApplication, bool>? startApplication = null,
         IReadOnlyList<LaunchTarget>? targets = null, Func<LaunchTarget, bool>? openTarget = null,
         IReadOnlyList<AuthorizedScript>? scripts = null, Func<AuthorizedScript, ActionOutcome>? runScript = null,
-        IReadOnlyList<Macro>? macros = null, MacroRunner? macroRunner = null, ICollection<string>? warnings = null)
+        IReadOnlyList<Macro>? macros = null, MacroRunner? macroRunner = null, ICollection<string>? warnings = null,
+        Func<MediaKey, bool>? sendMediaKey = null)
     {
         long count = 0;
         var definitions = new List<ActionDefinition>
@@ -97,6 +103,15 @@ internal sealed class ActionRegistry
                 () => Launch(DesktopApplication.Notepad, "Notepad")));
             definitions.Add(new ActionDefinition(ApplicationLaunch.CalculatorId, "Open Windows Calculator.",
                 () => Launch(DesktopApplication.Calculator, "Calculator")));
+        }
+        if (sendMediaKey is not null)
+        {
+            // Defined before macros, so a macro may chain media keys.
+            foreach (var media in MediaKeys.Catalog)
+                definitions.Add(new ActionDefinition(media.Id, $"Send the {media.Label} media key to Windows.",
+                    () => sendMediaKey(media.Key)
+                        ? new ActionOutcome($"Sent {media.Label}.")
+                        : new ActionOutcome($"Could not send {media.Label}.", Succeeded: false)));
         }
         if (openTarget is not null)
         {

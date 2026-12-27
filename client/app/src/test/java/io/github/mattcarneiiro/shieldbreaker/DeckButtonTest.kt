@@ -328,6 +328,59 @@ class DeckButtonTest {
         }
     }
 
+    @Test fun editorOffersPcMediaKeysAndReportsMediaOutcomes() {
+        val initial = Bundle().apply {
+            putBundle("pages", DeckPages(null, "Home").apply { create("Media") }.save())
+        }
+        Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
+            val activity = controller.get()
+            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
+            controls.findViewWithTag<View>("add_button").performClick()
+            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val name = editor.findViewById<EditText>(R.id.button_input)
+            val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
+            for ((action, label) in listOf(
+                RemoteAction.MEDIA_PLAY_PAUSE to "PC play/pause",
+                RemoteAction.MEDIA_NEXT to "PC next track",
+                RemoteAction.MEDIA_PREVIOUS to "PC previous track",
+                RemoteAction.MEDIA_MUTE to "PC mute toggle",
+                RemoteAction.MEDIA_VOLUME_UP to "PC volume up",
+                RemoteAction.MEDIA_VOLUME_DOWN to "PC volume down"
+            )) assertEquals(label, options.findViewWithTag<RadioButton>(action).text)
+            options.findViewWithTag<RadioButton>(RemoteAction.MEDIA_VOLUME_UP).performClick()
+            name.setText("Louder")
+            editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            val saved = requireNotNull(DeckLayoutStore(activity).load())
+            val config = DeckPages(saved.pages, "Home").buttons.single()
+            assertEquals(DeckButton("Louder", RemoteAction.MEDIA_VOLUME_UP), config)
+
+            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val panel = RemotePanel(activity)
+            val queue = RemoteActions()
+            panel.attach(queue)
+            panel.bindCustom(listOf(button to config.action))
+            assertNull(queue.processNext(0) { error("Editing sent a media key") })
+            val result = activity.findViewById<TextView>(R.id.action_result)
+            for ((status, title, detail) in listOf(
+                Triple(ActionStatus.DENIED, "Blocked · PC volume up", activity.getString(R.string.pc_grant, "media.volumeup")),
+                Triple(ActionStatus.FAILED, "Media key failed · PC volume up", activity.getString(R.string.pc_check)),
+                Triple(ActionStatus.EXECUTED, "Sent · PC volume up", "Windows accepted the media key. Check the PC for the effect.")
+            )) {
+                button.performClick()
+                assertFalse(button.isEnabled)
+                button.performClick()
+                panel.complete(requireNotNull(queue.processNext(0) { request ->
+                    assertEquals("media.volumeup", request.action?.id)
+                    ProbeReply(feedback = ActionFeedback(status))
+                }))
+                assertTrue(result.text.startsWith(title))
+                assertTrue(result.text.toString().endsWith(detail))
+                assertTrue(button.isEnabled)
+                assertNull(queue.processNext(0) { error("Duplicate media key") })
+            }
+        }
+    }
+
     @Test fun editorOffersPcMacroSlotsAndReportsMacroOutcomes() {
         val initial = Bundle().apply {
             putBundle("pages", DeckPages(null, "Home").apply { create("Flows") }.save())
@@ -374,6 +427,57 @@ class DeckButtonTest {
                 assertTrue(button.isEnabled)
                 assertNull(queue.processNext(0) { error("Duplicate macro run") })
             }
+        }
+    }
+
+    @Test fun buttonsShowLiveGrantsAndStayTappable() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val panel = RemotePanel(activity)
+            val macro = Button(activity).apply { text = "Work" }
+            val reset = Button(activity).apply { text = "Clear" }
+            val tile = activity.findViewById<LauncherTile>(R.id.increment_pc)
+            fun locked(button: Button) = button.compoundDrawablesRelative[0] != null
+            panel.bindCustom(listOf(macro to RemoteAction.RUN_MACRO_1, reset to RemoteAction.RESET))
+            panel.update(setOf(RemoteAction.RESET))
+            assertFalse(locked(macro))
+            panel.attach(RemoteActions())
+            assertFalse(locked(macro))
+
+            panel.update(setOf(RemoteAction.RESET))
+            assertTrue(locked(macro))
+            assertTrue(macro.isEnabled)
+            assertEquals("Work, blocked on the PC", macro.contentDescription)
+            assertFalse(locked(reset))
+            assertNull(reset.contentDescription)
+            assertTrue(tile.isEnabled)
+            assertTrue(tile.contentDescription.endsWith("Blocked on the PC"))
+
+            // The lock follows the label color, so it stays readable when the theme changes the button.
+            for (theme in DeckTheme.entries) {
+                theme.button(macro)
+                panel.applyTheme(theme)
+                assertEquals(macro.textColors, macro.compoundDrawableTintList)
+            }
+
+            // A mark never replaces the Host's answer, and it survives a pending action.
+            assertTrue(macro.performClick())
+            assertFalse(macro.isEnabled)
+            panel.update(setOf(RemoteAction.RUN_MACRO_1, RemoteAction.INCREMENT))
+            assertFalse(macro.isEnabled)
+            assertFalse(locked(macro))
+            assertTrue(locked(reset))
+            panel.complete(ActionFeedback(ActionStatus.DENIED))
+            assertTrue(macro.isEnabled)
+            assertFalse(tile.contentDescription.contains("Blocked"))
+
+            // A page change keeps the marks. A lost connection clears them.
+            val again = Button(activity).apply { text = "Again" }
+            panel.bindCustom(listOf(again to RemoteAction.RESET))
+            assertTrue(locked(again))
+            panel.detach()
+            assertFalse(locked(again))
+            assertFalse(again.isEnabled)
         }
     }
 }
