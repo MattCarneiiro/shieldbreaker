@@ -400,6 +400,13 @@ class DeckButtonTest {
             assertTrue(tile.isEnabled)
             assertTrue(tile.contentDescription.endsWith("Blocked on the PC"))
 
+            // The lock follows the label color, so it stays readable when the theme changes the button.
+            for (theme in DeckTheme.entries) {
+                theme.button(macro)
+                panel.applyTheme(theme)
+                assertEquals(macro.textColors, macro.compoundDrawableTintList)
+            }
+
             // A mark never replaces the Host's answer, and it survives a pending action.
             assertTrue(macro.performClick())
             assertFalse(macro.isEnabled)

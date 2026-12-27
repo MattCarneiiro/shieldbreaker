@@ -159,9 +159,10 @@ class MainActivity : Activity() {
         }
         buttons.values.forEach { it.applyTheme(theme) }
         indicator.applyTheme(theme)
+        // Custom buttons first: their lock marks copy the new label color.
+        applyCustomButtonTheme(findViewById(R.id.custom_controls))
         remote.applyTheme(theme)
         widgets.applyTheme(theme)
-        applyCustomButtonTheme(findViewById(R.id.custom_controls))
     }
 
     private fun applyCustomButtonTheme(group: ViewGroup) {

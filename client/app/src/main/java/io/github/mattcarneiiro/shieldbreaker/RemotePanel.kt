@@ -91,8 +91,8 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         val button = view as? TextView ?: return
         val blocked = blocked(action)
         button.setCompoundDrawablesRelativeWithIntrinsicBounds(if (blocked) R.drawable.deck_lock else 0, 0, 0, 0)
-        button.compoundDrawableTintList =
-            ColorStateList.valueOf(theme.color(button.context, R.color.secondary))
+        // The label color stays readable on every theme's button background.
+        button.compoundDrawableTintList = button.textColors
         button.contentDescription = if (blocked) text(R.string.button_blocked, button.text) else null
     }
 
