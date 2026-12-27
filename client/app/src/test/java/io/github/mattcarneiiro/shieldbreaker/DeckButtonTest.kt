@@ -376,4 +376,48 @@ class DeckButtonTest {
             }
         }
     }
+
+    @Test fun buttonsShowLiveGrantsAndStayTappable() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val panel = RemotePanel(activity)
+            val macro = Button(activity).apply { text = "Work" }
+            val reset = Button(activity).apply { text = "Clear" }
+            val tile = activity.findViewById<LauncherTile>(R.id.increment_pc)
+            fun locked(button: Button) = button.compoundDrawablesRelative[0] != null
+            panel.bindCustom(listOf(macro to RemoteAction.RUN_MACRO_1, reset to RemoteAction.RESET))
+            panel.update(setOf(RemoteAction.RESET))
+            assertFalse(locked(macro))
+            panel.attach(RemoteActions())
+            assertFalse(locked(macro))
+
+            panel.update(setOf(RemoteAction.RESET))
+            assertTrue(locked(macro))
+            assertTrue(macro.isEnabled)
+            assertEquals("Work, blocked on the PC", macro.contentDescription)
+            assertFalse(locked(reset))
+            assertNull(reset.contentDescription)
+            assertTrue(tile.isEnabled)
+            assertTrue(tile.contentDescription.endsWith("Blocked on the PC"))
+
+            // A mark never replaces the Host's answer, and it survives a pending action.
+            assertTrue(macro.performClick())
+            assertFalse(macro.isEnabled)
+            panel.update(setOf(RemoteAction.RUN_MACRO_1, RemoteAction.INCREMENT))
+            assertFalse(macro.isEnabled)
+            assertFalse(locked(macro))
+            assertTrue(locked(reset))
+            panel.complete(ActionFeedback(ActionStatus.DENIED))
+            assertTrue(macro.isEnabled)
+            assertFalse(tile.contentDescription.contains("Blocked"))
+
+            // A page change keeps the marks. A lost connection clears them.
+            val again = Button(activity).apply { text = "Again" }
+            panel.bindCustom(listOf(again to RemoteAction.RESET))
+            assertTrue(locked(again))
+            panel.detach()
+            assertFalse(locked(again))
+            assertFalse(again.isEnabled)
+        }
+    }
 }

@@ -450,7 +450,10 @@ class MainActivity : Activity() {
                     onResult = { feedback -> runOnUiThread { if (session === owner) remote.complete(feedback) } }
                 ) { snapshot ->
                     runOnUiThread {
-                        if (session === owner) indicator.snapshot(snapshot)
+                        if (session === owner) {
+                            indicator.snapshot(snapshot)
+                            remote.update(snapshot.allowed)
+                        }
                     }
                 }
             },

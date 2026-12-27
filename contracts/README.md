@@ -40,6 +40,12 @@ Client 0.9.0 sends [state](v1/state.json) immediately after the opening heartbea
 
 The [schema](v1/state.schema.json) defines a complete snapshot. The Host supplies the listener transport (`usb` or `wifi`) and whole seconds since this Host process started. The maximum is TimeSpan.MaxValue in whole seconds. Use a plain unsigned decimal integer token. The client checks the outstanding request ID, message direction, transport and nondecreasing uptime on each socket. A fresh connection starts a new sequence. No timestamps, addresses, pairing material, device IDs or action requests are part of this exchange.
 
+## Version 1 · Allowed actions
+
+A client can opt in to button states by adding `"include": "allowedActions"` to [state](v1/state_actions.json). The [state_ack](v1/state_actions_ack.json) then also carries `allowedActions`, the IDs that currently hold a grant, in ordinal order without repeats. Upgrade the Host first, because an older Host closes the connection on the extra field. A request without it still receives the original five-field reply.
+
+The list never includes blocked actions, descriptions, paths or macro steps. The client ignores valid IDs it does not know and rejects malformed, repeated or unsorted ones. The list is for display only. The Host checks the grant again on every execute request.
+
 ## Version 1 · Paired counter actions
 
 Client 0.12.0 sends [execute](v1/execute.json) only after the first successful state exchange on a paired socket. The Host requires a mutually authenticated session opened by heartbeat. The [schema](v1/execute.schema.json) accepts only `counter.increment` and `counter.reset`. No arguments, command text or grant changes are supported. Invalid frames close the connection. A valid request receives [execute_ack](v1/execute_ack.json) with the same request ID and action ID.
@@ -92,6 +98,8 @@ Test-Json -Path v1/heartbeat.json -SchemaFile v1/heartbeat.schema.json
 Test-Json -Path v1/heartbeat_ack.json -SchemaFile v1/heartbeat.schema.json
 Test-Json -Path v1/state.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/state_ack.json -SchemaFile v1/state.schema.json
+Test-Json -Path v1/state_actions.json -SchemaFile v1/state.schema.json
+Test-Json -Path v1/state_actions_ack.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json

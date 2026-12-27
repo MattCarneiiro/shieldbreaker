@@ -17,11 +17,13 @@ internal class ProbeRequest(
     private val installationId: UUID? = null,
     private val heartbeat: Boolean = false,
     private val stateFor: Transport? = null,
-    val action: RemoteAction? = null
+    val action: RemoteAction? = null,
+    private val includeActions: Boolean = false
 ) {
     init {
         require(!heartbeat || installationId == null)
         require(stateFor == null || (!heartbeat && installationId == null))
+        require(!includeActions || stateFor != null)
         require(action == null || (!heartbeat && installationId == null && stateFor == null))
     }
 
@@ -36,6 +38,8 @@ internal class ProbeRequest(
     fun encode(): ByteArray = if (action != null) {
         val feedback = action.feedbackKind.wireName
         """{"version":1,"type":"execute","requestId":"$id","actionId":"${action.id}","feedback":"$feedback"}""".toByteArray()
+    } else if (includeActions) {
+        """{"version":1,"type":"state","requestId":"$id","include":"allowedActions"}""".toByteArray()
     } else if (installationId == null) {
         """{"version":1,"type":"$type","requestId":"$id"}""".toByteArray()
     } else {
@@ -47,6 +51,7 @@ internal class ProbeRequest(
         val expected = type + "_ack"
         var number: Int? = null
         var uptime: Long? = null
+        var allowed: Set<RemoteAction>? = null
         var status: ActionStatus? = null
         var counter: Long? = null
         return try {
@@ -90,6 +95,11 @@ internal class ProbeRequest(
                             uptime = seconds
                             true
                         }
+                        "allowedActions" -> {
+                            if (!includeActions || reader.peek() != JsonToken.BEGIN_ARRAY) return null
+                            allowed = readAllowed(reader) ?: return null
+                            true
+                        }
                         "deviceNumber" -> {
                             if (installationId == null || reader.peek() != JsonToken.NUMBER) return null
                             number = reader.nextString().toIntOrNull()
@@ -102,6 +112,7 @@ internal class ProbeRequest(
                 reader.endObject()
                 val fieldCount = when {
                     action?.reportsCounter == true && status == ActionStatus.EXECUTED -> 6
+                    includeActions -> 6
                     stateFor != null || action != null -> 5
                     installationId != null -> 4
                     else -> 3
@@ -113,7 +124,7 @@ internal class ProbeRequest(
                     if ((action.reportsCounter && outcome == ActionStatus.EXECUTED) != (counter != null)) return null
                     ActionFeedback(outcome, counter)
                 }
-                ProbeReply(number, stateFor?.let { HostSnapshot(it, uptime ?: return null) }, feedback)
+                ProbeReply(number, stateFor?.let { HostSnapshot(it, uptime ?: return null, allowed) }, feedback)
             }
         } catch (_: IOException) {
             null // Invalid UTF-8, malformed JSON or incomplete input.
@@ -122,8 +133,25 @@ internal class ProbeRequest(
         }
     }
 
+    // IDs arrive sorted without repeats. A newer Host may grant actions this client does not know.
+    private fun readAllowed(reader: JsonReader): Set<RemoteAction>? {
+        val known = mutableSetOf<RemoteAction>()
+        var previous = ""
+        reader.beginArray()
+        while (reader.hasNext()) {
+            if (reader.peek() != JsonToken.STRING) return null
+            val id = reader.nextString()
+            if (!ACTION_ID.matches(id) || id <= previous) return null
+            previous = id
+            RemoteAction.entries.firstOrNull { it.id == id }?.let(known::add)
+        }
+        reader.endArray()
+        return known
+    }
+
     companion object {
         const val MAX_BYTES = 1024
+        private val ACTION_ID = Regex("[a-z][a-z0-9]*\\.[a-z][a-z0-9]*")
         private const val MAX_UPTIME = 922337203685L // TimeSpan.MaxValue in whole seconds.
     }
 }
