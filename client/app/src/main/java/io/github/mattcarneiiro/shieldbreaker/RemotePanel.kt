@@ -77,20 +77,25 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     fun complete(feedback: ActionFeedback) {
         val action = pending ?: return
         when (feedback.status) {
-            ActionStatus.EXECUTED -> {
-                if (action.reportsCounter) {
+            ActionStatus.EXECUTED -> when (action.feedbackKind) {
+                ActionFeedbackKind.COUNTER -> {
                     val detail = if (action == RemoteAction.RESET) R.string.pc_cleared else R.string.pc_incremented
                     show(text(R.string.pc_value, requireNotNull(feedback.counterValue)), text(detail),
                         R.drawable.action_done, R.color.lime)
-                } else {
-                    show(text(R.string.shortcut_sent, label(action)), text(R.string.shortcut_foreground),
-                        R.drawable.action_done, R.color.lime)
                 }
+                ActionFeedbackKind.SHORTCUT -> show(text(R.string.shortcut_sent, label(action)),
+                    text(R.string.shortcut_foreground), R.drawable.action_done, R.color.lime)
+                ActionFeedbackKind.LAUNCH -> show(text(R.string.app_launch_requested, label(action)),
+                    text(R.string.app_launch_accepted), R.drawable.action_done, R.color.lime)
             }
             ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)), text(R.string.pc_grant, action.id))
             ActionStatus.DUPLICATE -> warn(text(R.string.pc_duplicate, label(action)), text(R.string.pc_check))
             ActionStatus.LIMIT -> warn(text(R.string.pc_limit), text(R.string.pc_restart))
-            ActionStatus.FAILED -> warn(text(R.string.shortcut_failed, label(action)), text(R.string.pc_check))
+            ActionStatus.FAILED -> {
+                val title = if (action.feedbackKind == ActionFeedbackKind.LAUNCH) R.string.app_launch_failed
+                    else R.string.shortcut_failed
+                warn(text(title, label(action)), text(R.string.pc_check))
+            }
         }
         pending = null
         enable(true)

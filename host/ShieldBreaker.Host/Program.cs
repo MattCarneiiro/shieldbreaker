@@ -44,7 +44,9 @@ try
         identity = store.Load();
     }
     using var pairing = identity;
-    var registry = ActionRegistry.CreateDemo(OperatingSystem.IsWindows() ? KeyboardShortcuts.TrySend : null);
+    bool windows = OperatingSystem.IsWindows();
+    var registry = ActionRegistry.CreateDemo(windows ? KeyboardShortcuts.TrySend : null,
+        windows ? ApplicationLaunch.TryStart : null);
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry);
     if (server is not null)

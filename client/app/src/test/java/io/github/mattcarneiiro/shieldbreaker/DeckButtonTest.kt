@@ -187,4 +187,52 @@ class DeckButtonTest {
             }
         }
     }
+
+    @Test fun editorOffersFixedAppsAndShowsLaunchFeedback() {
+        val initial = Bundle().apply {
+            putBundle("pages", DeckPages(null, "Home").apply { create("Desk") }.save())
+        }
+        Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
+            val activity = controller.get()
+            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
+            controls.findViewWithTag<View>("add_button").performClick()
+            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val name = editor.findViewById<EditText>(R.id.button_input)
+            val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
+            val notepad = options.findViewWithTag<RadioButton>(RemoteAction.OPEN_NOTEPAD)
+            val calculator = options.findViewWithTag<RadioButton>(RemoteAction.OPEN_CALCULATOR)
+            assertEquals("Open Notepad", notepad.text)
+            assertEquals("Open Calculator", calculator.text)
+            calculator.performClick()
+            name.setText("Calculator")
+            editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            val saved = requireNotNull(DeckLayoutStore(activity).load())
+            val config = DeckPages(saved.pages, "Home").buttons.single()
+            assertEquals(DeckButton("Calculator", RemoteAction.OPEN_CALCULATOR), config)
+            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            assertFalse(button.isEnabled)
+
+            val panel = RemotePanel(activity)
+            val queue = RemoteActions()
+            panel.attach(queue)
+            panel.bindCustom(listOf(button to config.action))
+            assertNull(queue.processNext(0) { error("Editing launched an application") })
+            val result = activity.findViewById<TextView>(R.id.action_result)
+            for ((status, title) in listOf(
+                ActionStatus.DENIED to "Blocked · Calculator",
+                ActionStatus.FAILED to "Could not open · Calculator",
+                ActionStatus.EXECUTED to "Launch requested · Calculator"
+            )) {
+                button.performClick()
+                assertFalse(button.isEnabled)
+                panel.complete(requireNotNull(queue.processNext(0) { request ->
+                    assertEquals(RemoteAction.OPEN_CALCULATOR, request.action)
+                    ProbeReply(feedback = ActionFeedback(status))
+                }))
+                assertTrue(result.text.startsWith(title))
+                assertTrue(button.isEnabled)
+                assertNull(queue.processNext(0) { error("Duplicate launch") })
+            }
+        }
+    }
 }

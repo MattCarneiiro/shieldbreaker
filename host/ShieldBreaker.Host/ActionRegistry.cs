@@ -63,7 +63,8 @@ internal sealed class ActionRegistry
             return allowed.Contains(id) && catalog.TryGetValue(id, out var entry) ? entry.Run() : null;
     }
 
-    public static ActionRegistry CreateDemo(Func<KeyboardShortcut, bool>? sendShortcut = null)
+    public static ActionRegistry CreateDemo(Func<KeyboardShortcut, bool>? sendShortcut = null,
+        Func<DesktopApplication, bool>? startApplication = null)
     {
         long count = 0;
         var definitions = new List<ActionDefinition>
@@ -82,10 +83,21 @@ internal sealed class ActionRegistry
             definitions.Add(new ActionDefinition(KeyboardShortcuts.FindId, "Send Ctrl+F to the foreground window.",
                 () => Send(KeyboardShortcut.Find, "Ctrl+F")));
         }
+        if (startApplication is not null)
+        {
+            definitions.Add(new ActionDefinition(ApplicationLaunch.NotepadId, "Open Windows Notepad.",
+                () => Launch(DesktopApplication.Notepad, "Notepad")));
+            definitions.Add(new ActionDefinition(ApplicationLaunch.CalculatorId, "Open Windows Calculator.",
+                () => Launch(DesktopApplication.Calculator, "Calculator")));
+        }
         return new ActionRegistry(definitions.ToArray());
 
         ActionOutcome Send(KeyboardShortcut shortcut, string label) => sendShortcut!(shortcut)
             ? new ActionOutcome($"Sent {label}.")
             : new ActionOutcome($"Could not send {label}.", Succeeded: false);
+
+        ActionOutcome Launch(DesktopApplication application, string label) => startApplication!(application)
+            ? new ActionOutcome($"Launch requested: {label}.")
+            : new ActionOutcome($"Could not start {label}.", Succeeded: false);
     }
 }
