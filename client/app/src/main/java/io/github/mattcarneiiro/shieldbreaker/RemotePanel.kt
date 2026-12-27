@@ -89,11 +89,14 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                     text(R.string.app_launch_accepted), R.drawable.action_done, R.color.lime)
                 ActionFeedbackKind.SCRIPT -> show(text(R.string.script_started, label(action)),
                     text(R.string.script_on_pc), R.drawable.action_done, R.color.lime)
+                ActionFeedbackKind.MACRO -> show(text(R.string.macro_started, label(action)),
+                    text(R.string.macro_on_pc), R.drawable.action_done, R.color.lime)
             }
             ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)),
                 text(when {
                     action.opensTarget -> R.string.target_grant
                     action.feedbackKind == ActionFeedbackKind.SCRIPT -> R.string.script_grant
+                    action.feedbackKind == ActionFeedbackKind.MACRO -> R.string.macro_grant
                     else -> R.string.pc_grant
                 }, action.id))
             ActionStatus.DUPLICATE -> warn(text(R.string.pc_duplicate, label(action)), text(R.string.pc_check))
@@ -102,9 +105,14 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                 val title = when (action.feedbackKind) {
                     ActionFeedbackKind.LAUNCH -> R.string.app_launch_failed
                     ActionFeedbackKind.SCRIPT -> R.string.script_failed
+                    ActionFeedbackKind.MACRO -> R.string.macro_failed
                     else -> R.string.shortcut_failed
                 }
-                val detail = if (action.feedbackKind == ActionFeedbackKind.SCRIPT) R.string.script_check else R.string.pc_check
+                val detail = when (action.feedbackKind) {
+                    ActionFeedbackKind.SCRIPT -> R.string.script_check
+                    ActionFeedbackKind.MACRO -> R.string.macro_check
+                    else -> R.string.pc_check
+                }
                 warn(text(title, label(action)), text(detail))
             }
         }

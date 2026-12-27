@@ -56,6 +56,11 @@ internal sealed class ActionRegistry
         return true;
     }
 
+    public bool IsAllowed(string id)
+    {
+        lock (gate) return allowed.Contains(id) && catalog.ContainsKey(id);
+    }
+
     public ActionOutcome? TryRun(string id)
     {
         // Order revocation and execution together. Callbacks perform only short, bounded operations.
@@ -66,7 +71,8 @@ internal sealed class ActionRegistry
     public static ActionRegistry CreateDemo(Func<KeyboardShortcut, bool>? sendShortcut = null,
         Func<DesktopApplication, bool>? startApplication = null,
         IReadOnlyList<LaunchTarget>? targets = null, Func<LaunchTarget, bool>? openTarget = null,
-        IReadOnlyList<AuthorizedScript>? scripts = null, Func<AuthorizedScript, ActionOutcome>? runScript = null)
+        IReadOnlyList<AuthorizedScript>? scripts = null, Func<AuthorizedScript, ActionOutcome>? runScript = null,
+        IReadOnlyList<Macro>? macros = null, MacroRunner? macroRunner = null, ICollection<string>? warnings = null)
     {
         long count = 0;
         var definitions = new List<ActionDefinition>
@@ -114,7 +120,25 @@ internal sealed class ActionRegistry
                     () => runScript(script)));
             }
         }
-        return new ActionRegistry(definitions.ToArray());
+        if (macroRunner is not null)
+        {
+            // A macro may only chain actions defined above. Macros never call other macros.
+            var known = definitions.Select(definition => definition.Id).ToHashSet(StringComparer.Ordinal);
+            foreach (var macro in macros ?? [])
+            {
+                var unknown = macro.Actions.Where(id => !known.Contains(id)).Distinct().ToArray();
+                if (unknown.Length > 0)
+                {
+                    warnings?.Add($"Skipped macro slot {macro.Slot}: unknown actions {string.Join(", ", unknown)}.");
+                    continue;
+                }
+                definitions.Add(new ActionDefinition(MacroLaunch.Id(macro.Slot), MacroLaunch.Describe(macro),
+                    () => macroRunner.Start(macro)));
+            }
+        }
+        var registry = new ActionRegistry(definitions.ToArray());
+        macroRunner?.Attach(registry);
+        return registry;
 
         ActionOutcome Send(KeyboardShortcut shortcut, string label) => sendShortcut!(shortcut)
             ? new ActionOutcome($"Sent {label}.")

@@ -327,4 +327,53 @@ class DeckButtonTest {
             }
         }
     }
+
+    @Test fun editorOffersPcMacroSlotsAndReportsMacroOutcomes() {
+        val initial = Bundle().apply {
+            putBundle("pages", DeckPages(null, "Home").apply { create("Flows") }.save())
+        }
+        Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
+            val activity = controller.get()
+            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
+            controls.findViewWithTag<View>("add_button").performClick()
+            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val name = editor.findViewById<EditText>(R.id.button_input)
+            val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
+            assertEquals(RemoteAction.entries.size, options.childCount)
+            for (slot in 1..4) {
+                val action = RemoteAction.valueOf("RUN_MACRO_$slot")
+                assertEquals("Run PC macro $slot", options.findViewWithTag<RadioButton>(action).text)
+            }
+            options.findViewWithTag<RadioButton>(RemoteAction.RUN_MACRO_4).performClick()
+            name.setText("Morning")
+            editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            val saved = requireNotNull(DeckLayoutStore(activity).load())
+            val config = DeckPages(saved.pages, "Home").buttons.single()
+            assertEquals(DeckButton("Morning", RemoteAction.RUN_MACRO_4), config)
+
+            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val panel = RemotePanel(activity)
+            val queue = RemoteActions()
+            panel.attach(queue)
+            panel.bindCustom(listOf(button to config.action))
+            assertNull(queue.processNext(0) { error("Editing ran a macro") })
+            val result = activity.findViewById<TextView>(R.id.action_result)
+            for ((status, title, detail) in listOf(
+                Triple(ActionStatus.DENIED, "Blocked · PC macro 4", "Define this macro on the PC, then run action.allow macro.slot4."),
+                Triple(ActionStatus.FAILED, "Could not run · PC macro 4", "A step may need its own grant, or another macro is running. Check the Host console."),
+                Triple(ActionStatus.EXECUTED, "Macro started · PC macro 4", "Its steps run on the PC. Progress stays in the Host console.")
+            )) {
+                button.performClick()
+                assertFalse(button.isEnabled)
+                panel.complete(requireNotNull(queue.processNext(0) { request ->
+                    assertEquals("macro.slot4", request.action?.id)
+                    ProbeReply(feedback = ActionFeedback(status))
+                }))
+                assertTrue(result.text.startsWith(title))
+                assertTrue(result.text.toString().endsWith(detail))
+                assertTrue(button.isEnabled)
+                assertNull(queue.processNext(0) { error("Duplicate macro run") })
+            }
+        }
+    }
 }

@@ -145,5 +145,18 @@
     <string name="script_failed">Could not run · %1$s</string>
     <string name="script_check">It may still be running or changed since it was pinned. Check the Host console.</string>
     <string name="script_grant">Pin this script on the PC, then run action.allow %1$s.</string>
+    <string name="macro_run_1">Run PC macro 1</string>
+    <string name="macro_run_2">Run PC macro 2</string>
+    <string name="macro_run_3">Run PC macro 3</string>
+    <string name="macro_run_4">Run PC macro 4</string>
+    <string name="macro_1">PC macro 1</string>
+    <string name="macro_2">PC macro 2</string>
+    <string name="macro_3">PC macro 3</string>
+    <string name="macro_4">PC macro 4</string>
+    <string name="macro_started">Macro started · %1$s</string>
+    <string name="macro_on_pc">Its steps run on the PC. Progress stays in the Host console.</string>
+    <string name="macro_failed">Could not run · %1$s</string>
+    <string name="macro_check">A step may need its own grant, or another macro is running. Check the Host console.</string>
+    <string name="macro_grant">Define this macro on the PC, then run action.allow %1$s.</string>
     <string name="app_launch_failed">Could not open · %1$s</string>
 </resources>

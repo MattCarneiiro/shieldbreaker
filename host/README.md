@@ -112,6 +112,25 @@ Get the hash using `Get-FileHash C:\Users\you\Scripts\backup.ps1`. Only local `.
 
 Each slot runs once at a time. A tap while the slot is still running reports **Could not run**. When the script ends, the Host console prints its exit code. Its output is not captured or sent to the tablet. Revoke a slot using `action.revoke`. Grants expire when the Host exits.
 
+## Run sequential macros
+
+Use the Windows Host with client 0.23.0 or later. A macro chains actions this Host already defines, with optional pauses. The tablet offers four numbered macro slots. You define them in `%LOCALAPPDATA%\ShieldBreaker\macros.json`:
+
+```json
+{
+  "version": 1,
+  "macros": [
+    { "slot": 1, "steps": [ { "action": "app.notepad" }, { "delayMs": 1500 }, { "action": "keyboard.selectall" } ] }
+  ]
+}
+```
+
+Each step is either an `action` ID from `action.list` or a `delayMs` pause from 50 to 10,000 milliseconds. A macro has 1 to 16 steps, at least one action, and at most 30 seconds of pauses in total. A macro can't call another macro. The Host skips a macro that uses an unknown action, prints a warning, and still starts. A macro can use file and folder target slots and script slots only if they loaded. The Host reads the file at startup, so restart it after a change.
+
+`action.list` shows each macro with its steps. Grant the macro using `action.allow macro.slot1`, then grant every action it uses. A macro never runs an action you haven't granted. If a step isn't granted, the tablet shows **Could not run** and nothing runs.
+
+The steps run on the Host in order, one macro at a time. The tablet shows **Macro started** right away, and the Host console prints each step's result. A step that is blocked or fails stops the macro. Revoking a step's grant during a pause stops the macro at that step. Revoke a macro using `action.revoke`. Grants expire when the Host exits.
+
 ## Share Host uptime
 
 After the first paired heartbeat the tablet can read the [Host snapshot](../contracts/README.md). The server takes the transport from the listener and reads the same monotonic runtime as `host.uptime`. It sends a complete sample on demand without calling the console dispatcher. The tablet may display a slightly older sample than a console query. A restart creates a fresh runtime.
