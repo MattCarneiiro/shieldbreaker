@@ -17,6 +17,7 @@ dotnet run --project host/ShieldBreaker.Host
 | `host.uptime` | Show the time since this Host runtime started. |
 | `host.window` | Show which process owns the window in front, after five seconds. |
 | `host.exit` | Stop reading, print elapsed seconds and exit normally. |
+| `workspace.list` | Show the registered [developer workspaces](#register-developer-workspaces). |
 
 Command IDs ignore case and surrounding whitespace. A blank line does nothing. An unknown ID prints the available commands and leaves the session running. End of input also closes the session. The prompt appears only in an interactive terminal.
 
@@ -173,6 +174,28 @@ Type `host.window`, then switch to the window you want to check. The Host waits 
 The Host reads only the name of the process that owns the window in front. It never reads window titles, which can show document names or messages. It never sends the process name to the tablet, and macro logs show only the name you configured. The Host prints **none** when Windows reports no window in front.
 
 Some Microsoft Store apps, including Calculator, run inside a shared frame. For them the name is `ApplicationFrameHost`, so a condition can't tell those apps apart.
+
+## Register developer workspaces
+
+A workspace is a project folder with a short name. Later developer features will use this list instead of accepting a path from the tablet. You register workspaces in `%LOCALAPPDATA%\ShieldBreaker\workspaces.json`:
+
+```json
+{
+  "version": 1,
+  "workspaces": [
+    { "name": "ShieldBreaker", "path": "C:\\Users\\you\\Projects\\shieldbreaker" }
+  ]
+}
+```
+
+Register up to 8 workspaces in a file of at most 16 KB. Each entry has only a `name` and a `path`:
+
+- A name has 1 to 32 letters, digits, single spaces, dots, hyphens or underscores, and starts with a letter or digit. Names must differ by more than case.
+- A path is an absolute path to an existing local folder. The Host skips drive roots, files, network paths, relative paths and paths that Windows would rewrite. Each folder can be registered once.
+
+Each skipped entry prints a warning, and the Host still starts. The Host reads the file at startup, so restart it after a change.
+
+`workspace.list` prints each name with its path. It checks the folders again and marks one that disappeared with `[missing]`. Registering a workspace opens nothing, runs nothing and grants nothing. The tablet can't read the names or paths.
 
 ## Share Host uptime
 

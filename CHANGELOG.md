@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added named developer workspaces on the Host with a local `workspace.list` command (DEV-001).
 - Added export and import of the deck layout through a versioned JSON file (MAC-014).
 - Added a blocked marker to PC buttons that follows the Host's grants (MAC-013).
 - Added a macro condition and the `host.window` console command that read the foreground process name on the Host (MAC-011).

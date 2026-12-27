@@ -80,8 +80,14 @@ try
     foreach (var warning in macroWarnings) Console.WriteLine(warning);
     int macroCount = registry.List().Count(action => MacroLaunch.IsId(action.Id));
     if (macroCount > 0) Console.WriteLine($"Macros loaded: {macroCount}. See action.list.");
+    var workspaces = windows ? WorkspaceRegistry.Load(WorkspaceRegistry.DefaultPath(), Directory.Exists) : null;
+    foreach (var warning in workspaces?.Warnings ?? []) Console.WriteLine(warning);
+    var workspaceRegistry = workspaces?.Registry ?? WorkspaceRegistry.Empty;
+    if (workspaceRegistry.All.Count > 0)
+        Console.WriteLine($"Workspaces loaded: {workspaceRegistry.All.Count}. See workspace.list.");
     var actions = new ActionCommands(registry);
-    var session = new ConsoleSession(new CommandDispatcher(commands, WindowCommands.CreateDefault(Console.Out), actions), runtime);
+    var session = new ConsoleSession(new CommandDispatcher(commands, WindowCommands.CreateDefault(Console.Out), actions,
+        new WorkspaceCommands(workspaceRegistry, Directory.Exists)), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
 }
