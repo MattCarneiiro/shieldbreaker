@@ -70,7 +70,8 @@ internal static class TargetLaunch
             foreach (var entry in list.EnumerateArray())
             {
                 if (entry.ValueKind != JsonValueKind.Object || entry.EnumerateObject().Count() != 2 ||
-                    !entry.TryGetProperty("slot", out var slotField) || !slotField.TryGetInt32(out int slot) ||
+                    !entry.TryGetProperty("slot", out var slotField) || slotField.ValueKind != JsonValueKind.Number ||
+                    !slotField.TryGetInt32(out int slot) ||
                     slot is < 1 or > Slots || !entry.TryGetProperty("path", out var pathField) ||
                     pathField.ValueKind != JsonValueKind.String)
                 {
