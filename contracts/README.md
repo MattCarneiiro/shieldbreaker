@@ -89,6 +89,28 @@ Client 0.23.0 [runs a Host macro](v1/execute_macro.json) with a slot action ID, 
 
 Client 0.24.0 [sends a media key](v1/execute_media.json) with `"feedback": "media"` and a fixed action ID: `media.playpause`, `media.next`, `media.previous`, `media.mute`, `media.volumeup` or `media.volumedown`. The request never carries a key code or a volume level. The [acknowledgement](v1/execute_media_ack.json) has no counter value. `executed` means Windows accepted the key press and release. It does not report what is playing, the volume or the mute state. `failed` means the Host could not submit the complete press. The existing authentication, grants and request ID rules apply. Upgrade the Host before using these actions.
 
+## Version 1 · Deck layout file
+
+Client 0.26.0 exports and imports its deck layout as one UTF-8 JSON file. The file is never sent over the connection, and the Host doesn't read it. See the [example](v1/deck_layout.json) and the [schema](v1/deck_layout.schema.json).
+
+| Field | Value |
+| --- | --- |
+| `format` | `shieldbreaker-layout` |
+| `version` | The integer token `1` |
+| `theme` | `original` or `high_contrast` |
+| `selectedPage` | The name of a page in the file, or `null` for Home |
+| `pages` | Up to 64 custom pages in order. Each has a `name`, up to 64 `buttons` and its `widgets`. |
+
+Each button has a `name` and an `action` ID. The widgets are `clock`, `connection` and `uptime`, each at most once per page. All fields are required and no others are allowed. Home isn't listed because its shortcuts are fixed.
+
+The file must be at most 256 KB. The client removes one leading byte order mark and trims names. Page names have at most 64 characters and button names at most 24. Both must be nonblank and unique ignoring case, buttons within their page and pages across the deck, including Home. The client also rejects duplicate JSON keys and action IDs it doesn't know. These checks need the client. The schema only checks the shape and the action ID pattern.
+
+A file never contains grants, pairing material, installation or page IDs, addresses, or the PC paths, scripts and steps behind numbered slots.
+
+```powershell
+Test-Json -Path v1/deck_layout.json -SchemaFile v1/deck_layout.schema.json
+```
+
 ## Offline check
 
 From this directory in PowerShell 7.5 or later, run the following checks. All twenty-six examples should return true. Changing version to 2 should return false.

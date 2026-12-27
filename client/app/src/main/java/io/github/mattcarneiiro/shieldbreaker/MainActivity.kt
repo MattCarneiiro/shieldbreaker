@@ -2,6 +2,7 @@ package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Build
 import android.net.ConnectivityManager
@@ -40,6 +41,7 @@ class MainActivity : Activity() {
     private var screen = Screen.DECK
     private lateinit var pages: DeckPages
     private lateinit var layoutStore: DeckLayoutStore
+    private val layoutTransfer = LayoutTransfer(this, { DeckLayoutFile.Content(pages, palette) }, ::replaceLayout)
     private lateinit var widgets: WidgetPanel
     private var palette = DeckTheme.ORIGINAL
     private var unregisterBack: (() -> Unit)? = null
@@ -55,6 +57,7 @@ class MainActivity : Activity() {
         if (layout == null && legacyPages != null) layoutStore.save(pages, palette)
         findViewById<Button>(R.id.choose_theme).setOnClickListener { chooseTheme() }
         findViewById<Button>(R.id.pages).setOnClickListener { choosePage() }
+        findViewById<Button>(R.id.layout_file).setOnClickListener { layoutTransfer.choose() }
         fullscreen = Fullscreen(window, findViewById(R.id.fullscreen),
             savedInstanceState?.getBoolean(STATE_FULLSCREEN, true) ?: true)
 
@@ -110,6 +113,19 @@ class MainActivity : Activity() {
             }.show()
     }
 
+    private fun replaceLayout(content: DeckLayoutFile.Content) {
+        pages = content.pages
+        applyTheme(content.theme)
+        showUpdatedDeck()
+    }
+
+    @Deprecated("Platform Activity result callback")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        layoutTransfer.onResult(requestCode, resultCode, data)
+    }
+
     private fun showUpdatedDeck() {
         layoutStore.save(pages, palette)
         show(Screen.DECK)
@@ -131,7 +147,7 @@ class MainActivity : Activity() {
             R.color.primary to listOf(R.id.app_title, R.id.deck_title, R.id.touch_title,
                 R.id.progress_label, R.id.usb_tools_title, R.id.test_usb, R.id.identify, R.id.pair),
             R.color.secondary to listOf(R.id.empty_page, R.id.touch_instructions, R.id.tools_hint),
-            R.color.lime to listOf(R.id.pages, R.id.choose_theme, R.id.back_to_deck, R.id.reset),
+            R.color.lime to listOf(R.id.pages, R.id.choose_theme, R.id.layout_file, R.id.back_to_deck, R.id.reset),
             R.color.canvas to listOf(R.id.wifi, R.id.verify)
         )) {
             ids.forEach { findViewById<TextView>(it).setTextColor(color(role)) }
@@ -196,7 +212,9 @@ class MainActivity : Activity() {
         widgets.render(if (custom) pages.widgets else emptyList())
         findViewById<View>(R.id.feedback_container).visibility = if (onDeck) View.VISIBLE else View.GONE
         renderCustomButtons(custom)
-        findViewById<View>(R.id.pages).visibility = if (onDeck) View.VISIBLE else View.GONE
+        for (id in listOf(R.id.pages, R.id.layout_file)) {
+            findViewById<View>(id).visibility = if (onDeck) View.VISIBLE else View.GONE
+        }
         findViewById<TextView>(R.id.deck_title).apply {
             text = pages.selected.name
             visibility = if (onDeck) View.VISIBLE else View.GONE
@@ -361,6 +379,7 @@ class MainActivity : Activity() {
             id = R.id.page_input
             setSingleLine()
             hint = getString(R.string.page_name)
+            filters = arrayOf(InputFilter.LengthFilter(DeckPages.MAX_PAGE_NAME))
             if (rename) {
                 setText(pages.selected.name)
                 selectAll()

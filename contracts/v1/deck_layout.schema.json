@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker deck layout file v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "theme", "selectedPage", "pages"],
+  "properties": {
+    "format": { "const": "shieldbreaker-layout" },
+    "version": { "const": 1 },
+    "theme": { "enum": ["original", "high_contrast"] },
+    "selectedPage": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/pageName" }] },
+    "pages": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "buttons", "widgets"],
+        "properties": {
+          "name": { "$ref": "#/$defs/pageName" },
+          "buttons": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "action"],
+              "properties": {
+                "name": { "type": "string", "maxLength": 24, "pattern": "\\S" },
+                "action": { "type": "string", "pattern": "^[a-z]+\\.[a-z0-9]+$" }
+              }
+            }
+          },
+          "widgets": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "enum": ["clock", "connection", "uptime"] }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "pageName": { "type": "string", "maxLength": 64, "pattern": "\\S" }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "format": "shieldbreaker-layout",
+  "version": 1,
+  "theme": "high_contrast",
+  "selectedPage": "Work",
+  "pages": [
+    {
+      "name": "Work",
+      "buttons": [
+        { "name": "Count", "action": "counter.increment" },
+        { "name": "Notes", "action": "app.notepad" }
+      ],
+      "widgets": ["uptime", "clock"]
+    },
+    {
+      "name": "Play",
+      "buttons": [],
+      "widgets": []
+    }
+  ]
+}
