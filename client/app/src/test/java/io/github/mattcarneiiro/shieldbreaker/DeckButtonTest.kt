@@ -328,6 +328,59 @@ class DeckButtonTest {
         }
     }
 
+    @Test fun editorOffersPcMediaKeysAndReportsMediaOutcomes() {
+        val initial = Bundle().apply {
+            putBundle("pages", DeckPages(null, "Home").apply { create("Media") }.save())
+        }
+        Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
+            val activity = controller.get()
+            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
+            controls.findViewWithTag<View>("add_button").performClick()
+            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val name = editor.findViewById<EditText>(R.id.button_input)
+            val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
+            for ((action, label) in listOf(
+                RemoteAction.MEDIA_PLAY_PAUSE to "PC play/pause",
+                RemoteAction.MEDIA_NEXT to "PC next track",
+                RemoteAction.MEDIA_PREVIOUS to "PC previous track",
+                RemoteAction.MEDIA_MUTE to "PC mute toggle",
+                RemoteAction.MEDIA_VOLUME_UP to "PC volume up",
+                RemoteAction.MEDIA_VOLUME_DOWN to "PC volume down"
+            )) assertEquals(label, options.findViewWithTag<RadioButton>(action).text)
+            options.findViewWithTag<RadioButton>(RemoteAction.MEDIA_VOLUME_UP).performClick()
+            name.setText("Louder")
+            editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            val saved = requireNotNull(DeckLayoutStore(activity).load())
+            val config = DeckPages(saved.pages, "Home").buttons.single()
+            assertEquals(DeckButton("Louder", RemoteAction.MEDIA_VOLUME_UP), config)
+
+            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val panel = RemotePanel(activity)
+            val queue = RemoteActions()
+            panel.attach(queue)
+            panel.bindCustom(listOf(button to config.action))
+            assertNull(queue.processNext(0) { error("Editing sent a media key") })
+            val result = activity.findViewById<TextView>(R.id.action_result)
+            for ((status, title, detail) in listOf(
+                Triple(ActionStatus.DENIED, "Blocked · PC volume up", activity.getString(R.string.pc_grant, "media.volumeup")),
+                Triple(ActionStatus.FAILED, "Media key failed · PC volume up", activity.getString(R.string.pc_check)),
+                Triple(ActionStatus.EXECUTED, "Sent · PC volume up", "Windows accepted the media key. Check the PC for the effect.")
+            )) {
+                button.performClick()
+                assertFalse(button.isEnabled)
+                button.performClick()
+                panel.complete(requireNotNull(queue.processNext(0) { request ->
+                    assertEquals("media.volumeup", request.action?.id)
+                    ProbeReply(feedback = ActionFeedback(status))
+                }))
+                assertTrue(result.text.startsWith(title))
+                assertTrue(result.text.toString().endsWith(detail))
+                assertTrue(button.isEnabled)
+                assertNull(queue.processNext(0) { error("Duplicate media key") })
+            }
+        }
+    }
+
     @Test fun editorOffersPcMacroSlotsAndReportsMacroOutcomes() {
         val initial = Bundle().apply {
             putBundle("pages", DeckPages(null, "Home").apply { create("Flows") }.save())

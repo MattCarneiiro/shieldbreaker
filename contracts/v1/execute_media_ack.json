@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "type": "execute_ack",
+  "requestId": "2b8e6f04-91d7-4c3a-8f52-d06b7a1e9c35",
+  "actionId": "media.playpause",
+  "status": "executed"
+}

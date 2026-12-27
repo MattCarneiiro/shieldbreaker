@@ -6,7 +6,7 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 
 internal enum class ActionFeedbackKind(val wireName: String) {
-    COUNTER("counter"), SHORTCUT("shortcut"), LAUNCH("launch"), SCRIPT("script"), MACRO("macro")
+    COUNTER("counter"), SHORTCUT("shortcut"), LAUNCH("launch"), SCRIPT("script"), MACRO("macro"), MEDIA("media")
 }
 
 internal enum class RemoteAction(
@@ -21,6 +21,13 @@ internal enum class RemoteAction(
     FIND("keyboard.find", ActionFeedbackKind.SHORTCUT, R.string.shortcut_find),
     OPEN_NOTEPAD("app.notepad", ActionFeedbackKind.LAUNCH, R.string.app_open_notepad, R.string.app_notepad),
     OPEN_CALCULATOR("app.calculator", ActionFeedbackKind.LAUNCH, R.string.app_open_calculator, R.string.app_calculator),
+    // Fixed keys. The tablet never sends a key code or a volume level.
+    MEDIA_PLAY_PAUSE("media.playpause", ActionFeedbackKind.MEDIA, R.string.media_play_pause),
+    MEDIA_NEXT("media.next", ActionFeedbackKind.MEDIA, R.string.media_next),
+    MEDIA_PREVIOUS("media.previous", ActionFeedbackKind.MEDIA, R.string.media_previous),
+    MEDIA_MUTE("media.mute", ActionFeedbackKind.MEDIA, R.string.media_mute),
+    MEDIA_VOLUME_UP("media.volumeup", ActionFeedbackKind.MEDIA, R.string.media_volume_up),
+    MEDIA_VOLUME_DOWN("media.volumedown", ActionFeedbackKind.MEDIA, R.string.media_volume_down),
     // The PC owner maps each slot to a file or folder. The tablet never sends or stores a path.
     OPEN_TARGET_1("open.slot1", ActionFeedbackKind.LAUNCH, R.string.target_open_1, R.string.target_1),
     OPEN_TARGET_2("open.slot2", ActionFeedbackKind.LAUNCH, R.string.target_open_2, R.string.target_2),
