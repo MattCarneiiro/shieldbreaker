@@ -59,6 +59,7 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
                         KeyboardShortcuts.SelectAllId or KeyboardShortcuts.FindId => "shortcut",
                         ApplicationLaunch.NotepadId or ApplicationLaunch.CalculatorId => "launch",
                         _ when TargetLaunch.IsId(actionId) => "launch",
+                        _ when ScriptLaunch.IsId(actionId) => "script",
                         _ => null
                     };
                     if (feedbackKind is null) return null;

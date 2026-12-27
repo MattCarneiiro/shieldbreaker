@@ -15,10 +15,11 @@
     },
     "actionId": {
       "enum": ["counter.increment", "counter.reset", "keyboard.selectall", "keyboard.find", "app.notepad", "app.calculator",
-        "open.slot1", "open.slot2", "open.slot3", "open.slot4"]
+        "open.slot1", "open.slot2", "open.slot3", "open.slot4",
+        "script.slot1", "script.slot2", "script.slot3", "script.slot4"]
     },
     "status": { "enum": ["executed", "denied", "duplicate", "limit", "failed"] },
-    "feedback": { "enum": ["counter", "shortcut", "launch"] },
+    "feedback": { "enum": ["counter", "shortcut", "launch", "script"] },
     "counterValue": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 }
   },
   "if": { "properties": { "type": { "const": "execute_ack" } } },
@@ -53,7 +54,11 @@
           {
             "if": { "properties": { "actionId": { "enum": ["keyboard.selectall", "keyboard.find"] } } },
             "then": { "properties": { "feedback": { "const": "shortcut" } } },
-            "else": { "properties": { "feedback": { "const": "launch" } } }
+            "else": {
+              "if": { "properties": { "actionId": { "pattern": "^script\\." } } },
+              "then": { "properties": { "feedback": { "const": "script" } } },
+              "else": { "properties": { "feedback": { "const": "launch" } } }
+            }
           }
         ]
       }

@@ -6,7 +6,7 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 
 internal enum class ActionFeedbackKind(val wireName: String) {
-    COUNTER("counter"), SHORTCUT("shortcut"), LAUNCH("launch")
+    COUNTER("counter"), SHORTCUT("shortcut"), LAUNCH("launch"), SCRIPT("script")
 }
 
 internal enum class RemoteAction(
@@ -25,7 +25,12 @@ internal enum class RemoteAction(
     OPEN_TARGET_1("open.slot1", ActionFeedbackKind.LAUNCH, R.string.target_open_1, R.string.target_1),
     OPEN_TARGET_2("open.slot2", ActionFeedbackKind.LAUNCH, R.string.target_open_2, R.string.target_2),
     OPEN_TARGET_3("open.slot3", ActionFeedbackKind.LAUNCH, R.string.target_open_3, R.string.target_3),
-    OPEN_TARGET_4("open.slot4", ActionFeedbackKind.LAUNCH, R.string.target_open_4, R.string.target_4);
+    OPEN_TARGET_4("open.slot4", ActionFeedbackKind.LAUNCH, R.string.target_open_4, R.string.target_4),
+    // The PC owner pins each script by path and hash. The tablet never sends a path, arguments or script text.
+    RUN_SCRIPT_1("script.slot1", ActionFeedbackKind.SCRIPT, R.string.script_run_1, R.string.script_1),
+    RUN_SCRIPT_2("script.slot2", ActionFeedbackKind.SCRIPT, R.string.script_run_2, R.string.script_2),
+    RUN_SCRIPT_3("script.slot3", ActionFeedbackKind.SCRIPT, R.string.script_run_3, R.string.script_3),
+    RUN_SCRIPT_4("script.slot4", ActionFeedbackKind.SCRIPT, R.string.script_run_4, R.string.script_4);
 
     val reportsCounter: Boolean get() = feedbackKind == ActionFeedbackKind.COUNTER
     val opensTarget: Boolean get() = id.startsWith("open.slot")

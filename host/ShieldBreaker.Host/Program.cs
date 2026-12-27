@@ -45,10 +45,13 @@ try
     }
     using var pairing = identity;
     bool windows = OperatingSystem.IsWindows();
+    var scripts = windows ? ScriptLaunch.Load(ScriptLaunch.DefaultPath()) : null;
+    var scriptRunner = ScriptRunner.CreateForWindows(Console.Out);
     var targets = windows ? TargetLaunch.Load(TargetLaunch.DefaultPath(), TargetLaunch.Probe,
         Environment.GetEnvironmentVariable("PATHEXT")) : null;
     var registry = ActionRegistry.CreateDemo(windows ? KeyboardShortcuts.TrySend : null,
-        windows ? ApplicationLaunch.TryStart : null, targets?.Targets, windows ? TargetLaunch.TryOpen : null);
+        windows ? ApplicationLaunch.TryStart : null, targets?.Targets, windows ? TargetLaunch.TryOpen : null,
+        scripts?.Scripts, scriptRunner is null ? null : scriptRunner.Run);
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry);
     if (server is not null)
@@ -64,6 +67,11 @@ try
     {
         foreach (var warning in targets.Warnings) Console.WriteLine(warning);
         if (targets.Targets.Count > 0) Console.WriteLine($"Launch targets loaded: {targets.Targets.Count}. See action.list.");
+    }
+    if (scripts is not null)
+    {
+        foreach (var warning in scripts.Warnings) Console.WriteLine(warning);
+        if (scripts.Scripts.Count > 0) Console.WriteLine($"Authorized scripts loaded: {scripts.Scripts.Count}. See action.list.");
     }
     var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, actions), runtime);

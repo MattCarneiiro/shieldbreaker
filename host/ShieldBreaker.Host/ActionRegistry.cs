@@ -65,7 +65,8 @@ internal sealed class ActionRegistry
 
     public static ActionRegistry CreateDemo(Func<KeyboardShortcut, bool>? sendShortcut = null,
         Func<DesktopApplication, bool>? startApplication = null,
-        IReadOnlyList<LaunchTarget>? targets = null, Func<LaunchTarget, bool>? openTarget = null)
+        IReadOnlyList<LaunchTarget>? targets = null, Func<LaunchTarget, bool>? openTarget = null,
+        IReadOnlyList<AuthorizedScript>? scripts = null, Func<AuthorizedScript, ActionOutcome>? runScript = null)
     {
         long count = 0;
         var definitions = new List<ActionDefinition>
@@ -101,6 +102,16 @@ internal sealed class ActionRegistry
                     () => openTarget(target)
                         ? new ActionOutcome($"Open requested: slot {target.Slot} ({kind}).")
                         : new ActionOutcome($"Could not open slot {target.Slot} ({kind}).", Succeeded: false)));
+            }
+        }
+        if (runScript is not null)
+        {
+            // Only pinned slots exist. A tap on an empty slot is reported as blocked.
+            foreach (var script in scripts ?? [])
+            {
+                string kind = script.Kind == ScriptKind.PowerShell ? "PowerShell" : "batch";
+                definitions.Add(new ActionDefinition(ScriptLaunch.Id(script.Slot), $"Run {kind} script: {script.Path}",
+                    () => runScript(script)));
             }
         }
         return new ActionRegistry(definitions.ToArray());

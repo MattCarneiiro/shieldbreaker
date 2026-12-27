@@ -200,7 +200,8 @@ public sealed class TargetLaunchTests : IDisposable
     private string Write(object value)
     {
         string file = Path.Combine(root, TargetLaunch.FileName);
-        File.WriteAllText(file, JsonSerializer.Serialize(value));
+        // A byte order mark, as Windows PowerShell 5.1 writes it, must not stop the load.
+        File.WriteAllText(file, JsonSerializer.Serialize(value), new System.Text.UTF8Encoding(true));
         return file;
     }
 

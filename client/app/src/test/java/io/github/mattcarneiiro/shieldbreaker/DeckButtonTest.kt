@@ -279,4 +279,52 @@ class DeckButtonTest {
             }
         }
     }
+
+    @Test fun editorOffersPcScriptSlotsAndReportsScriptOutcomes() {
+        val initial = Bundle().apply {
+            putBundle("pages", DeckPages(null, "Home").apply { create("Jobs") }.save())
+        }
+        Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
+            val activity = controller.get()
+            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
+            controls.findViewWithTag<View>("add_button").performClick()
+            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val name = editor.findViewById<EditText>(R.id.button_input)
+            val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
+            for (slot in 1..4) {
+                val action = RemoteAction.valueOf("RUN_SCRIPT_$slot")
+                assertEquals("Run PC script $slot", options.findViewWithTag<RadioButton>(action).text)
+            }
+            options.findViewWithTag<RadioButton>(RemoteAction.RUN_SCRIPT_2).performClick()
+            name.setText("Backup")
+            editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            val saved = requireNotNull(DeckLayoutStore(activity).load())
+            val config = DeckPages(saved.pages, "Home").buttons.single()
+            assertEquals(DeckButton("Backup", RemoteAction.RUN_SCRIPT_2), config)
+
+            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val panel = RemotePanel(activity)
+            val queue = RemoteActions()
+            panel.attach(queue)
+            panel.bindCustom(listOf(button to config.action))
+            assertNull(queue.processNext(0) { error("Editing ran a script") })
+            val result = activity.findViewById<TextView>(R.id.action_result)
+            for ((status, title, detail) in listOf(
+                Triple(ActionStatus.DENIED, "Blocked · PC script 2", "Pin this script on the PC, then run action.allow script.slot2."),
+                Triple(ActionStatus.FAILED, "Could not run · PC script 2", "It may still be running or changed since it was pinned. Check the Host console."),
+                Triple(ActionStatus.EXECUTED, "Script started · PC script 2", "The script runs on the PC. Its result stays in the Host console.")
+            )) {
+                button.performClick()
+                assertFalse(button.isEnabled)
+                panel.complete(requireNotNull(queue.processNext(0) { request ->
+                    assertEquals("script.slot2", request.action?.id)
+                    ProbeReply(feedback = ActionFeedback(status))
+                }))
+                assertTrue(result.text.startsWith(title))
+                assertTrue(result.text.toString().endsWith(detail))
+                assertTrue(button.isEnabled)
+                assertNull(queue.processNext(0) { error("Duplicate script run") })
+            }
+        }
+    }
 }
