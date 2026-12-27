@@ -15,6 +15,7 @@ dotnet run --project host/ShieldBreaker.Host
 | `host.status` | Confirm that the command loop responds. |
 | `host.connection` | Read the current listener and paired session state. |
 | `host.uptime` | Show the time since this Host runtime started. |
+| `host.window` | Show which process owns the window in front, after five seconds. |
 | `host.exit` | Stop reading, print elapsed seconds and exit normally. |
 
 Command IDs ignore case and surrounding whitespace. A blank line does nothing. An unknown ID prints the available commands and leaves the session running. End of input also closes the session. The prompt appears only in an interactive terminal.
@@ -63,6 +64,21 @@ Run the Windows Host in your normal desktop session with client 0.19.0 or later.
 | Ctrl+F | `action.allow keyboard.find` |
 
 Bring the intended app to the foreground before tapping. The Host sends the fixed chord to the active Windows input stream and reports whether Windows accepted all four events. An elevated app can block input from a normal Host. Release any held modifiers and the letter key before tapping. Use `action.revoke` with the same action ID to revoke its grant. Grants expire when the Host exits.
+
+## Media and volume keys
+
+Use the Windows Host with client 0.24.0 or later and run it in your normal desktop session. On a custom deck page, add a button for a media key, then connect the paired tablet. Each key needs its own grant.
+
+| Button | Grant in the Host console |
+| --- | --- |
+| PC play/pause | `action.allow media.playpause` |
+| PC next track | `action.allow media.next` |
+| PC previous track | `action.allow media.previous` |
+| PC mute toggle | `action.allow media.mute` |
+| PC volume up | `action.allow media.volumeup` |
+| PC volume down | `action.allow media.volumedown` |
+
+The Host sends the same key a media keyboard would. Windows decides which player receives a playback key, so no app needs to be in the foreground. The volume and mute keys act on the default output device, one step per tap. Mute is a toggle. The Host can't read the current volume, mute state or track. It reports only whether Windows accepted the key. It refuses a key you are already holding on the PC keyboard. An elevated foreground app can block input from a normal Host. Macros can use these action IDs as steps. Revoke a key using `action.revoke` with its action ID. Grants expire when the Host exits.
 
 ## Open Windows applications
 
@@ -144,10 +160,19 @@ The `if` object holds exactly one read-only check:
 | Check | True when |
 | --- | --- |
 | `{ "running": "notepad" }` | A process with this name is running. Use the name without `.exe` or a folder. |
+| `{ "foreground": "notepad" }` | A window of this process is in front on the PC. Use the name without `.exe`, as shown by `host.window`. Case is ignored. |
 | `{ "exists": "C:\\Users\\you\\Reports" }` | This absolute local file or folder exists. Network paths are not allowed. |
 | `{ "between": ["22:00", "06:30"] }` | The PC's local time is from the first value until just before the second. A window can cross midnight. |
 
 The Host checks the condition when the macro reaches that step, after any earlier pauses. Then it runs one branch. Branches contain only actions and pauses, not other conditions. Steps and pauses in both branches count toward the 16-step and 30-second limits. You must grant every action in both branches before the macro can start, even though only one branch runs. The Host console prints each condition's result and which branch ran.
+
+## Read the foreground window
+
+Type `host.window`, then switch to the window you want to check. The Host waits five seconds, because the console is in front while you type, and prints `Foreground process: Notepad.` The wait blocks only the console. An existing tablet connection keeps working.
+
+The Host reads only the name of the process that owns the window in front. It never reads window titles, which can show document names or messages. It never sends the process name to the tablet, and macro logs show only the name you configured. The Host prints **none** when Windows reports no window in front.
+
+Some Microsoft Store apps, including Calculator, run inside a shared frame. For them the name is `ApplicationFrameHost`, so a condition can't tell those apps apart.
 
 ## Share Host uptime
 

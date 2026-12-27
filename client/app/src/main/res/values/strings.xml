@@ -7,6 +7,8 @@
     <string name="tools_caption">Pair and verify</string>
     <string name="deck_locked">Connect to use</string>
     <string name="deck_wait">Waiting for the PC…</string>
+    <string name="deck_blocked">Blocked on the PC</string>
+    <string name="button_blocked">%1$s, blocked on the PC</string>
     <string name="deck_increment">Add one on Windows</string>
     <string name="deck_reset">Set the value to zero</string>
     <string name="tile_accessibility">%1$s, %2$s</string>
@@ -171,5 +173,13 @@
     <string name="macro_failed">Could not run · %1$s</string>
     <string name="macro_check">A step may need its own grant, or another macro is running. Check the Host console.</string>
     <string name="macro_grant">Define this macro on the PC, then run action.allow %1$s.</string>
+    <string name="media_play_pause">PC play/pause</string>
+    <string name="media_next">PC next track</string>
+    <string name="media_previous">PC previous track</string>
+    <string name="media_mute">PC mute toggle</string>
+    <string name="media_volume_up">PC volume up</string>
+    <string name="media_volume_down">PC volume down</string>
+    <string name="media_on_pc">Windows accepted the media key. Check the PC for the effect.</string>
+    <string name="media_failed">Media key failed · %1$s</string>
     <string name="app_launch_failed">Could not open · %1$s</string>
 </resources>

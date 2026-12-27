@@ -37,8 +37,17 @@ internal sealed record TimeBetween(TimeOnly From, TimeOnly To) : MacroCondition
     public override string ToString() => $"time is from {From:HH\\:mm} to {To:HH\\:mm}";
 }
 
+/// <summary>True while a window of the process with this name, without ".exe", is in front on the PC.</summary>
+internal sealed record ProcessInForeground(string Name) : MacroCondition
+{
+    internal override bool Evaluate(MacroEnvironment environment) =>
+        ForegroundWindow.Matches(environment.Foreground?.Invoke(), Name);
+    public override string ToString() => $"{Name} is in the foreground";
+}
+
 /// <summary>Local, read-only sources that conditions use. Tests replace them.</summary>
-internal sealed record MacroEnvironment(Func<string, bool> IsRunning, Func<string, bool> Exists, Func<TimeOnly> Now)
+internal sealed record MacroEnvironment(Func<string, bool> IsRunning, Func<string, bool> Exists, Func<TimeOnly> Now,
+    Func<string?>? Foreground = null)
 {
     internal static MacroEnvironment System { get; } = new(name =>
     {
@@ -46,7 +55,7 @@ internal sealed record MacroEnvironment(Func<string, bool> IsRunning, Func<strin
         foreach (var process in processes) process.Dispose();
         return processes.Length > 0;
     }, path => TargetLaunch.Canonical(path) is { } full && (File.Exists(full) || Directory.Exists(full)),
-        () => TimeOnly.FromDateTime(DateTime.Now));
+        () => TimeOnly.FromDateTime(DateTime.Now), ForegroundWindow.ProcessName);
 }
 
 /// <summary>One step of a macro: an existing action ID, a pause, or a condition with two plain branches.</summary>
@@ -209,10 +218,14 @@ internal static class MacroLaunch
     {
         if (condition.ValueKind != JsonValueKind.Object || condition.EnumerateObject().Count() != 1) return null;
         if (condition.TryGetProperty("running", out var running) && running.ValueKind == JsonValueKind.String &&
-            running.GetString() is string name && Regex.IsMatch(name, @"\A[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}\z") &&
-            !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            running.GetString() is string name && IsProcessName(name))
         {
             return new ProcessRunning(name);
+        }
+        if (condition.TryGetProperty("foreground", out var foreground) &&
+            foreground.ValueKind == JsonValueKind.String && foreground.GetString() is string front && IsProcessName(front))
+        {
+            return new ProcessInForeground(front);
         }
         if (condition.TryGetProperty("exists", out var exists) && exists.ValueKind == JsonValueKind.String &&
             exists.GetString() is string path && TargetLaunch.Canonical(path) is not null)
@@ -225,6 +238,9 @@ internal static class MacroLaunch
             return new TimeBetween(from, to);
         }
         return null;
+
+        static bool IsProcessName(string name) => Regex.IsMatch(name, @"\A[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}\z") &&
+            !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
 
         static TimeOnly? Time(JsonElement value) => value.ValueKind == JsonValueKind.String &&
             TimeOnly.TryParseExact(value.GetString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None,

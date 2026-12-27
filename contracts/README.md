@@ -40,6 +40,12 @@ Client 0.9.0 sends [state](v1/state.json) immediately after the opening heartbea
 
 The [schema](v1/state.schema.json) defines a complete snapshot. The Host supplies the listener transport (`usb` or `wifi`) and whole seconds since this Host process started. The maximum is TimeSpan.MaxValue in whole seconds. Use a plain unsigned decimal integer token. The client checks the outstanding request ID, message direction, transport and nondecreasing uptime on each socket. A fresh connection starts a new sequence. No timestamps, addresses, pairing material, device IDs or action requests are part of this exchange.
 
+## Version 1 · Allowed actions
+
+Client 0.25.0 opts in to button states by adding `"include": "allowedActions"` to [state](v1/state_actions.json). The [state_ack](v1/state_actions_ack.json) then also carries `allowedActions`, the IDs that currently hold a grant, in ordinal order without repeats. Upgrade the Host first, because an older Host closes the connection on the extra field. A request without it still receives the original five-field reply.
+
+The list never includes blocked actions, descriptions, paths or macro steps. The client ignores valid IDs it does not know and rejects malformed, repeated or unsorted ones. The list is for display only. The Host checks the grant again on every execute request.
+
 ## Version 1 · Paired counter actions
 
 Client 0.12.0 sends [execute](v1/execute.json) only after the first successful state exchange on a paired socket. The Host requires a mutually authenticated session opened by heartbeat. The [schema](v1/execute.schema.json) accepts only `counter.increment` and `counter.reset`. No arguments, command text or grant changes are supported. Invalid frames close the connection. A valid request receives [execute_ack](v1/execute_ack.json) with the same request ID and action ID.
@@ -79,6 +85,10 @@ Client 0.22.0 [runs a Host script](v1/execute_script.json) with a slot action ID
 
 Client 0.23.0 [runs a Host macro](v1/execute_macro.json) with a slot action ID, `macro.slot1` through `macro.slot4`, and `"feedback": "macro"`. The request never carries steps. The Host maps each slot to a list of its own action IDs and pauses that the PC owner defined. The [acknowledgement](v1/execute_macro_ack.json) has no counter value. `executed` means the macro started. Its steps then run on the Host, and their results stay in the Host console. `failed` means a step was not granted or another macro was still running. An unconfigured or ungranted slot returns `denied`.
 
+## Version 1 · Media keys
+
+Client 0.24.0 [sends a media key](v1/execute_media.json) with `"feedback": "media"` and a fixed action ID: `media.playpause`, `media.next`, `media.previous`, `media.mute`, `media.volumeup` or `media.volumedown`. The request never carries a key code or a volume level. The [acknowledgement](v1/execute_media_ack.json) has no counter value. `executed` means Windows accepted the key press and release. It does not report what is playing, the volume or the mute state. `failed` means the Host could not submit the complete press. The existing authentication, grants and request ID rules apply. Upgrade the Host before using these actions.
+
 ## Version 1 · Deck layout file
 
 The tablet exports and imports its deck layout as one UTF-8 JSON file. The file is never sent over the connection, and the Host doesn't read it. See the [example](v1/deck_layout.json) and the [schema](v1/deck_layout.schema.json).
@@ -103,7 +113,7 @@ Test-Json -Path v1/deck_layout.json -SchemaFile v1/deck_layout.schema.json
 
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All twenty-two examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All twenty-six examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -114,6 +124,8 @@ Test-Json -Path v1/heartbeat.json -SchemaFile v1/heartbeat.schema.json
 Test-Json -Path v1/heartbeat_ack.json -SchemaFile v1/heartbeat.schema.json
 Test-Json -Path v1/state.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/state_ack.json -SchemaFile v1/state.schema.json
+Test-Json -Path v1/state_actions.json -SchemaFile v1/state.schema.json
+Test-Json -Path v1/state_actions_ack.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json
@@ -128,6 +140,8 @@ Test-Json -Path v1/execute_script.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_script_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_macro.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_macro_ack.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_media.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_media_ack.json -SchemaFile v1/execute.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

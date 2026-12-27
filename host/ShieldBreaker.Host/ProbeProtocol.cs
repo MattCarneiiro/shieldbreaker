@@ -61,6 +61,7 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
                         _ when TargetLaunch.IsId(actionId) => "launch",
                         _ when ScriptLaunch.IsId(actionId) => "script",
                         _ when MacroLaunch.IsId(actionId) => "macro",
+                        _ when MediaKeys.IsId(actionId) => "media",
                         _ => null
                     };
                     if (feedbackKind is null) return null;
@@ -70,7 +71,24 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null)
                         : !isCounter) return null;
                     return Execute(actions, requestId, actionId, isCounter && hasFeedback);
                 }
-                if (fields != 3 || !type.ValueEquals("state")) return null;
+                if (!type.ValueEquals("state")) return null;
+                bool wantsActions = root.TryGetProperty("include", out var include);
+                if (fields != (wantsActions ? 4 : 3)) return null;
+                if (wantsActions)
+                {
+                    if (actions is null || include.ValueKind != JsonValueKind.String ||
+                        !include.ValueEquals("allowedActions")) return null;
+                    // Grants only. Descriptions can hold local paths and stay on the Host.
+                    return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
+                    {
+                        version = 1,
+                        type = "state_ack",
+                        requestId,
+                        transport = snapshot.Wifi ? "wifi" : "usb",
+                        uptimeSeconds = snapshot.UptimeSeconds,
+                        allowedActions = actions.AllowedIds()
+                    }), string.Empty, KeepOpen: true);
+                }
                 return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
                 {
                     version = 1,

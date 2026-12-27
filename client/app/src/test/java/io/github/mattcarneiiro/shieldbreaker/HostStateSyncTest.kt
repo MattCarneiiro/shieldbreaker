@@ -43,6 +43,23 @@ class HostStateSyncTest {
     }
 
     @Test
+    fun grantsAreReadOnlyWhenRequestedAndIgnoreUnknownActions() {
+        val asking = ProbeRequest(id, stateFor = Transport.USB, includeActions = true)
+        val grants = fixture("state_actions_ack")
+        assertEquals(fixture("state_actions").filterNot(Char::isWhitespace), asking.encode().decodeToString())
+        fun read(text: String) = asking.decode(text.toByteArray())?.snapshot?.allowed
+        assertEquals(setOf(RemoteAction.INCREMENT, RemoteAction.RUN_MACRO_1), read(grants))
+        assertEquals(emptySet<RemoteAction>(), read(grants.replace(Regex("\\[[^]]*]"), "[]")))
+        assertEquals(setOf(RemoteAction.RUN_MACRO_1), read(grants.replace("counter.increment", "future.action")))
+        assertNull(request.decode(grants.toByteArray()))
+        assertNull(asking.decode(ack.toByteArray()))
+        for (list in listOf("null", "\"counter.increment\"", "[1]", "[null]", "[\"\"]", "[\"Counter.reset\"]",
+            "[\"counter.reset\",\"counter.reset\"]", "[\"macro.slot1\",\"counter.reset\"]", "[[\"counter.reset\"]]"))
+            assertNull(list, asking.decode(grants.replace(Regex("\\[[^]]*]"), list).toByteArray()))
+        assertThrows(IllegalArgumentException::class.java) { ProbeRequest(id, includeActions = true) }
+    }
+
+    @Test
     fun snapshotsUseFreshIdsAndCannotMoveBackwardsWithinOneSocket() {
         val sync = HostStateSync(Transport.USB)
         var lastRequest = ""
