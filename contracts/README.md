@@ -129,9 +129,17 @@ Developer tools share one envelope in an established paired session. A request i
 
 Some types need a grant that the PC owner gives with `dev.allow` in the Host console. Without it the status is `blocked` and there is no `data`. Malformed requests and unknown fields close the connection. Frames stay within 1024 bytes unless a type documents a larger reply, up to 16 KiB. The client sends each request once and never retries it. Each type documents its own statuses and data.
 
+## Version 1 · Local server status
+
+[servers_status](v1/servers_status.json) is a [developer request](#version-1--developer-requests) with no arguments and no grant. The PC owner opts in by listing servers on the Host. [servers_status_ack](v1/servers_status_ack.json) has the status `ok` or `failed`. See the [schema](v1/servers_status.schema.json).
+
+On `ok`, `data.servers` lists up to 8 servers in the order of the Host's file. Each has a `name`, a `state` and `latencyMs`. The state is `up`, `down` or `unhealthy`, and the latency is a nonnegative integer in milliseconds, or null when the server is down. An empty list means that nothing is registered. `failed` carries no data. Ports, health paths and addresses stay on the Host.
+
+The reply frame can be up to 2048 bytes. The Host checks all servers in parallel within 1.2 seconds. Upgrade the Host first, because an older Host closes the connection on this type.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All thirty-two examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All thirty-four examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -150,6 +158,8 @@ Test-Json -Path v1/projects.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/projects_ack.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/git_status.json -SchemaFile v1/git_status.schema.json
 Test-Json -Path v1/git_status_ack.json -SchemaFile v1/git_status.schema.json
+Test-Json -Path v1/servers_status.json -SchemaFile v1/servers_status.schema.json
+Test-Json -Path v1/servers_status_ack.json -SchemaFile v1/servers_status.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json

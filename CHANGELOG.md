@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the state of owner-registered local development servers to the tablet and a `server.list` Host command (DEV-013).
 - Added the current Git branch and working-tree counts for the selected project (DEV-003).
 - Added session-scoped project selection on the tablet using registered Windows workspaces (DEV-002).
 - Added opt-in contextual deck pages based on PC foreground apps (MAC-012).

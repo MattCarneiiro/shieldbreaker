@@ -66,8 +66,13 @@ try
     if (workspaceRegistry.All.Count > 0)
         Console.WriteLine($"Workspaces loaded: {workspaceRegistry.All.Count}. See workspace.list.");
     var git = pairing is null ? null : GitStatus.FromPath();
+    var localServers = windows ? LocalServers.Load(LocalServers.DefaultPath()) : null;
+    foreach (var warning in localServers?.Warnings ?? []) Console.WriteLine(warning);
+    var servers = localServers?.Servers ?? LocalServers.Empty;
+    if (servers.All.Count > 0) Console.WriteLine($"Local servers loaded: {servers.All.Count}. See server.list.");
     // Developer requests from the tablet. Add one handler per line.
-    var dev = new DevRequests();
+    var dev = new DevRequests(
+        new ServersStatusRequest(servers));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,
@@ -96,7 +101,7 @@ try
     if (macroCount > 0) Console.WriteLine($"Macros loaded: {macroCount}. See action.list.");
     var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, WindowCommands.CreateDefault(Console.Out), actions,
-        new WorkspaceCommands(workspaceRegistry, Directory.Exists), new DevCommands(dev)), runtime);
+        new WorkspaceCommands(workspaceRegistry, Directory.Exists), new DevCommands(dev), new ServerCommands(servers)), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
 }

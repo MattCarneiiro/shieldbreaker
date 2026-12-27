@@ -35,6 +35,16 @@ Projects come from the workspace list registered on the PC. Their paths stay the
 
 After selecting a project, reopen **Projects** and tap **Git status**. The Host reports the current branch, detached HEAD or a branch with no commits, and the counts of staged, unstaged, untracked and conflicted entries. **Refresh** reads the current status again. It uses the local working tree and Git installation on the PC. File names and paths stay on the Host.
 
+## Developer tools
+
+In a paired session, the **Dev** button opens the developer tools. It stays disabled while disconnected and while a request is waiting for the PC.
+
+### Local servers
+
+Use the matching Host with a [local server list](../host/README.md#monitor-local-servers). **Dev → Local servers** shows each server with **Up**, **Unhealthy** or **Down** in words, and the latency for the first two. The dialog checks again every five seconds while it is open and updates in place. **Refresh** checks immediately. **Close**, Android Back, a lost connection or leaving the app stops the checks.
+
+Servers are registered on the PC, and an empty dialog says so. The tablet receives names, states and latencies, not ports or paths. It can't start or stop a server. An older Host closes the connection on this request, so update the Host first.
+
 ## Buttons
 
 On a custom page, tap **Add button**, enter a name and choose a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator**, a PC media key, **Open PC target 1** to **4**, **Run PC script 1** to **4** or **Run PC macro 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.

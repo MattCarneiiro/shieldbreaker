@@ -21,6 +21,7 @@ dotnet run --project host/ShieldBreaker.Host
 | `dev.allow <id>` | Allow one developer tool until the Host exits. |
 | `dev.revoke <id>` | Block that developer tool again. |
 | `workspace.list` | Show the registered [developer workspaces](#register-developer-workspaces). |
+| `server.list` | Check the registered [local servers](#monitor-local-servers) and show their state. |
 
 Command IDs ignore case and surrounding whitespace. A blank line does nothing. An unknown ID prints the available commands and leaves the session running. End of input also closes the session. The prompt appears only in an interactive terminal.
 
@@ -211,6 +212,42 @@ The current selection belongs to the authenticated socket. Disconnecting clears 
 Run the Host with Git for Windows available through an absolute directory on the Host's PATH. Register the root of a working tree, including a linked worktree if needed. Select it on client 0.29.0 or later. Open **Projects → Git status** to query the branch and local changes.
 
 The Host reads Git's machine-oriented status and keeps file names, paths and Git diagnostics on the PC. It disables optional index writes and lazy fetching. The query has a two-second time budget and excludes submodule changes. A repository with configured external clean or process filters reports Git status as unavailable for this query.
+
+## Monitor local servers
+
+The tablet can show whether your development servers on this PC are answering. You list them in `%LOCALAPPDATA%\ShieldBreaker\local-servers.json`:
+
+```json
+{
+  "version": 1,
+  "servers": [
+    { "name": "Web app", "port": 5173 },
+    { "name": "API", "port": 8080, "health": "/health" }
+  ]
+}
+```
+
+Register up to 8 servers in a file of at most 16 KB. Each entry has a `name`, a `port` and an optional `health` path, and no other fields:
+
+- A name follows the workspace rules: 1 to 32 letters, digits, single spaces, dots, hyphens or underscores, starting with a letter or digit. Names must differ by more than case.
+- A port is a whole number from 1 to 65535.
+- A health path starts with one `/` and has at most 128 characters. It can use letters, digits, `-._~!$&'()*+,;=:@/?` and `%` escapes. Fragments and backslashes are refused.
+
+Each skipped entry prints a warning, and the Host still starts. The Host reads the file at startup, so restart it after a change.
+
+There is no host field. The Host connects only to this PC, at 127.0.0.1 and then ::1, so a server that listens only on another address of the PC shows as down.
+
+| State | Without `health` | With `health` |
+| --- | --- | --- |
+| up | The port accepts a TCP connection. | The GET returns a 2xx or 3xx status. |
+| down | Neither address accepts. | Neither address accepts. |
+| unhealthy | Not used. | The port accepts, but the reply has another status, is not valid HTTP or comes too late. |
+
+The health check is one plain HTTP GET with `Host: localhost:<port>`. It uses no proxy, cookies or credentials, follows no redirect and reads only the headers. HTTPS is not supported: a health path on an HTTPS port shows as unhealthy, so register that server without `health`.
+
+The checks run in parallel within 1.2 seconds. Each address gets 400 ms to accept, because Windows takes about two seconds to refuse a closed port. The latency is the time to connect, plus the time to receive the headers when there is a health path.
+
+`server.list` shows each name, port, health path and current state on the console. The tablet receives names, states and latencies only. Listing a server is the opt-in, so the tablet needs no `dev.allow` grant. ShieldBreaker never starts or stops these servers.
 
 ## Contextual pages
 

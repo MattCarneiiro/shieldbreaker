@@ -209,4 +209,12 @@
     <string name="dev_menu_wait">Dev…</string>
     <string name="dev_menu_empty">No developer tools are available.</string>
     <string name="dev_blocked">Blocked on the PC. Run dev.list in the Host console to see the grant that this tool needs.</string>
+    <string name="servers_title">Local servers</string>
+    <string name="servers_refresh">Refresh</string>
+    <string name="servers_close">Close</string>
+    <string name="servers_empty">No local servers are registered. Add them to local-servers.json on the PC, then restart the Host.</string>
+    <string name="servers_failed">Could not check the servers on the Windows Host.</string>
+    <string name="server_up">Up · %1$d ms</string>
+    <string name="server_unhealthy">Unhealthy · %1$d ms</string>
+    <string name="server_down">Down</string>
 </resources>
