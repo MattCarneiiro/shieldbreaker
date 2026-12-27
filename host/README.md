@@ -212,6 +212,12 @@ Run the Host with Git for Windows available through an absolute directory on the
 
 The Host reads Git's machine-oriented status and keeps file names, paths and Git diagnostics on the PC. It disables optional index writes and lazy fetching. The query has a two-second time budget and excludes submodule changes. A repository with configured external clean or process filters reports Git status as unavailable for this query.
 
+## List Docker containers
+
+The tablet's **Dev** menu can list the containers of the Docker Engine on this PC. Run `dev.allow docker.read` first. The grant lasts until the Host exits, and `dev.revoke docker.read` removes it.
+
+The Host calls the Docker Engine API on the local `docker_engine` named pipe. It doesn't run `docker.exe`, ignores Docker contexts and `DOCKER_HOST`, and never connects to another machine. The Windows user needs the same access to the pipe as for the Docker CLI. The Host sends the short ID, name, image and state of up to 24 containers, running ones first. It reads at most 1 MiB from Docker within 1.5 seconds. `docker_unavailable` means that the pipe is missing or refused, or that the engine answered with a server error. Docker Desktop is never started for you.
+
 ## Contextual pages
 
 Create `%LOCALAPPDATA%\ShieldBreaker\profiles.json` on the Windows PC and restart the authenticated Host. For example:

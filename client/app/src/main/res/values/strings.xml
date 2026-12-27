@@ -209,4 +209,19 @@
     <string name="dev_menu_wait">Dev…</string>
     <string name="dev_menu_empty">No developer tools are available.</string>
     <string name="dev_blocked">Blocked on the PC. Run dev.list in the Host console to see the grant that this tool needs.</string>
+    <string name="docker_containers">Docker containers</string>
+    <string name="docker_refresh">Refresh</string>
+    <string name="docker_row">%1$s\n%2$s · %3$s</string>
+    <string name="docker_empty">Docker has no containers on the PC.</string>
+    <string name="docker_truncated">Partial list. Containers shown: %1$d.</string>
+    <string name="docker_unavailable">Docker is not running on the Windows Host.</string>
+    <string name="docker_failed">Could not list containers on the Windows Host.</string>
+    <string name="docker_created">Created</string>
+    <string name="docker_running">Running</string>
+    <string name="docker_paused">Paused</string>
+    <string name="docker_restarting">Restarting</string>
+    <string name="docker_removing">Removing</string>
+    <string name="docker_exited">Stopped</string>
+    <string name="docker_dead">Dead</string>
+    <string name="docker_unknown">Unknown state</string>
 </resources>

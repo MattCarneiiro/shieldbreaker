@@ -35,6 +35,10 @@ Projects come from the workspace list registered on the PC. Their paths stay the
 
 After selecting a project, reopen **Projects** and tap **Git status**. The Host reports the current branch, detached HEAD or a branch with no commits, and the counts of staged, unstaged, untracked and conflicted entries. **Refresh** reads the current status again. It uses the local working tree and Git installation on the PC. File names and paths stay on the Host.
 
+## Docker containers
+
+In a paired session, tap **Dev → Docker containers** to see the containers on the PC, with their image and state. Running containers come first. **Refresh** reads the list again. A long list is cut and says so. **Blocked on the PC** means that the Host needs `dev.allow docker.read`. [Host Docker settings](../host/README.md#list-docker-containers)
+
 ## Buttons
 
 On a custom page, tap **Add button**, enter a name and choose a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator**, a PC media key, **Open PC target 1** to **4**, **Run PC script 1** to **4** or **Run PC macro 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.

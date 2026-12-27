@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 Docker container list",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "container": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "image", "state"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[^/]" },
+        "image": { "type": "string", "minLength": 1, "maxLength": 96 },
+        "state": { "enum": ["created", "running", "paused", "restarting", "removing", "exited", "dead", "unknown"] }
+      }
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["docker_list", "docker_list_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": { "enum": ["ok", "docker_unavailable", "failed", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["containers", "truncated"],
+      "properties": {
+        "containers": { "type": "array", "maxItems": 24, "items": { "$ref": "#/$defs/container" } },
+        "truncated": { "type": "boolean" }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "docker_list_ack" } } },
+  "then": {
+    "required": ["status"],
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "maxProperties": 4 }
+  },
+  "else": { "maxProperties": 3 }
+}
