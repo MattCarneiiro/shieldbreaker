@@ -83,6 +83,7 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
     companion object {
         /** Add one tool per line, in roadmap order. */
         val TOOLS: List<DevTool> = listOf(
+            VsCodeTool,
             DockerTool,
         )
     }

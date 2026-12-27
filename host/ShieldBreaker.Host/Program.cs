@@ -70,6 +70,7 @@ try
     var docker = DockerEngine.Local();
     var listedContainers = new DockerListed();
     var dev = new DevRequests(
+        VsCodeOpen.CreateForWindows(),
         new DockerListRequest(docker, listedContainers),
         new DockerControlRequest(docker, listedContainers, Console.Out));
     await using var server = args.Length == 0 ? null :
