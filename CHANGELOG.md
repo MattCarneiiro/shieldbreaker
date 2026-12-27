@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added a macro condition and the `host.window` console command that read the foreground process name on the Host (MAC-011).
+- Added Host-authorized media and volume keys for custom deck buttons (MAC-010).
 - Added conditional macro steps that check a running process, a local path or a time window on the Host (MAC-009).
 - Added four Host-defined sequential macro slots for custom deck buttons (MAC-008).
 - Added four Host-pinned PowerShell and batch script slots for custom deck buttons (MAC-007).

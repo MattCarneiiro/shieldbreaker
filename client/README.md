@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.23.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.24.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -23,11 +23,13 @@ Select **Pages** on Home to switch pages or create one. On a custom page, open *
 
 ## Buttons
 
-On a custom page, tap **Add button**, enter a name and choose a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator**, **Open PC target 1** to **4**, **Run PC script 1** to **4** or **Run PC macro 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.
+On a custom page, tap **Add button**, enter a name and choose a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator**, a PC media key, **Open PC target 1** to **4**, **Run PC script 1** to **4** or **Run PC macro 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.
 
 Configured buttons follow the same rules as the Home PC shortcuts. They stay locked until a paired session is ready, pause while an action is pending and show the result below the page. The Host still checks each permission. Buttons reopen with their page. Deleting a page removes its buttons.
 
 For keyboard shortcuts, use the matching Windows Host and grant each action in the Host console. Bring the intended app to the foreground before tapping the tablet button. **Sent** means Windows accepted the key events for delivery. The effect depends on the foreground app. [Host shortcut commands](../host/README.md#keyboard-shortcuts)
+
+The media keys are **PC play/pause**, **PC next track**, **PC previous track**, **PC mute toggle**, **PC volume up** and **PC volume down**. They control the PC, not the tablet, and each needs its own grant on the matching Windows Host. **Sent** means Windows accepted the key. The tablet doesn't show the volume, mute state or track. [Host media commands](../host/README.md#media-and-volume-keys)
 
 Notepad and Calculator need separate grants on the matching Windows Host. **Launch requested** means Windows accepted the request to start the app. [Host application commands](../host/README.md#open-windows-applications)
 

@@ -123,6 +123,28 @@ class RemoteActionsTest {
     }
 
     @Test
+    fun mediaKeysUseTheirOwnFeedbackModeAndSendNoKeyData() {
+        val mediaId = UUID.fromString("2b8e6f04-91d7-4c3a-8f52-d06b7a1e9c35")
+        val playPause = ProbeRequest(mediaId, action = RemoteAction.MEDIA_PLAY_PAUSE)
+        val reply = fixture("execute_media_ack")
+        assertEquals(fixture("execute_media").filterNot(Char::isWhitespace), playPause.encode().decodeToString())
+        for (status in ActionStatus.entries) {
+            assertEquals(ActionFeedback(status), playPause.decode(reply.replace("executed", status.wireName).toByteArray())?.feedback)
+        }
+        assertNull(ProbeRequest(mediaId, action = RemoteAction.MEDIA_NEXT).decode(reply.toByteArray()))
+        assertNull(ProbeRequest(mediaId, action = RemoteAction.SELECT_ALL).decode(reply.toByteArray()))
+        assertNull(playPause.decode(reply.replace("{", "{\"counterValue\":1,").toByteArray()))
+        assertNull(playPause.decode(reply.replace("{", "{\"volume\":50,").toByteArray()))
+        val keys = RemoteAction.entries.filter { it.feedbackKind == ActionFeedbackKind.MEDIA }
+        assertEquals(listOf("media.playpause", "media.next", "media.previous", "media.mute", "media.volumeup",
+            "media.volumedown"), keys.map { it.id })
+        for (key in keys) {
+            val encoded = ProbeRequest(action = key).encode().decodeToString()
+            assertTrue(encoded.endsWith("\"actionId\":\"${key.id}\",\"feedback\":\"media\"}"))
+        }
+    }
+
+    @Test
     fun valueMustMatchTheActionAndUseUnsignedIntegerSpelling() {
         val reset = ProbeRequest(id, action = RemoteAction.RESET)
         val clear = ack.replace("counter.increment", "counter.reset")
