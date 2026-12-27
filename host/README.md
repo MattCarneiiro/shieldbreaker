@@ -197,6 +197,12 @@ Each skipped entry prints a warning, and the Host still starts. The Host reads t
 
 `workspace.list` prints each name with its path. It checks the folders again and marks one that disappeared with `[missing]`. Registering a workspace opens nothing, runs nothing and grants nothing. The tablet can't read the names or paths.
 
+## Select a project from the tablet
+
+Using Android client 0.28.0 or later, connect a paired session and tap **Projects**. The list shows available workspace names in configuration order. The Host rechecks each folder when serving a project request. A folder that disappears drops from the list. If it was selected, the selection clears on the next project request.
+
+The current selection belongs to the authenticated socket. Disconnecting clears it, including before automatic reconnection. The tablet receives names and selection status. Workspace paths remain on the Host, and selection grants no action permissions.
+
 ## Contextual pages
 
 Create `%LOCALAPPDATA%\ShieldBreaker\profiles.json` on the Windows PC and restart the authenticated Host. For example:

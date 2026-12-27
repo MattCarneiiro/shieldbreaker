@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.27.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.28.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -26,6 +26,12 @@ Select **Pages** on Home to switch pages or create one. On a custom page, open *
 Use the matching Host with a [profile configuration](../host/README.md#contextual-pages). Open **Pages** and turn on **Follow PC context**. When the Host reports a profile that matches a custom page name, the deck shows that page. Its buttons and widgets remain usable. Select a page manually to turn off automatic switching and edit it.
 
 An unmatched profile or a lost connection returns to your last manual page. The mode survives rotation and starts off on a fresh launch. Automatic page changes are temporary, so the saved selection and exported layout still use your last manual choice.
+
+## Projects
+
+In a paired session with the matching Host, tap **Projects** to see the available workspace names. Tap a name to select it. Open **Projects** again to view the checked selection or choose **Clear selection**. The selection ends when the session ends.
+
+Projects come from the workspace list registered on the PC. Their paths stay there. Selecting a project opens no files and runs no actions.
 
 ## Buttons
 

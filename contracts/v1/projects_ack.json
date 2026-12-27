@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "type": "projects_ack",
+  "requestId": "abbbf18d-c313-4c48-95d2-0964ba9a8392",
+  "projects": ["ShieldBreaker", "Notes"],
+  "selected": "ShieldBreaker",
+  "status": "selected"
+}

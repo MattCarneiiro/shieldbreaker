@@ -30,6 +30,11 @@
                     android:textColor="@color/secondary" android:textSize="14sp" />
             </LinearLayout>
             <Button
+                android:id="@+id/projects" style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content" android:layout_height="48dp"
+                android:minWidth="48dp" android:textAllCaps="false" android:enabled="false"
+                android:text="@string/projects" android:textColor="@color/lime" />
+            <Button
                 android:id="@+id/wifi" style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content" android:layout_height="48dp"
                 android:layout_marginEnd="14dp" android:minWidth="96dp" android:textAllCaps="false"

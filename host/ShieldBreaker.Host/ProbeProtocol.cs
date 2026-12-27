@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Encodings.Web;
 
 namespace ShieldBreaker.Host;
 
@@ -18,9 +19,14 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?
         AllowDuplicateProperties = false,
         MaxDepth = 1
     };
+    // Project labels are validated text in a binary-framed stream. UTF-8 keeps eight Unicode labels within one frame.
+    private static readonly JsonSerializerOptions ProjectReplyOptions = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
 
     internal Reply? Respond(ReadOnlyMemory<byte> message, bool allowIdentify = true,
-        bool authenticated = false, HostSnapshot? session = null)
+        bool authenticated = false, HostSnapshot? session = null, ProjectSelection? projects = null)
     {
         if (message.Length is < 1 or > MaxBytes) return null;
         try
@@ -47,6 +53,25 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?
             if (session is { } snapshot)
             {
                 if (!authenticated) return null;
+                if (type.ValueEquals("projects"))
+                {
+                    if (projects is null) return null;
+                    bool change = root.TryGetProperty("project", out var project);
+                    if (fields != (change ? 4 : 3)) return null;
+                    string? name = null;
+                    if (change && project.ValueKind != JsonValueKind.Null)
+                    {
+                        if (project.ValueKind != JsonValueKind.String || project.GetString() is not { } requested ||
+                            !WorkspaceRegistry.IsName(requested)) return null;
+                        name = requested;
+                    }
+                    var selection = projects.Describe(change, name);
+                    return new Reply(JsonSerializer.SerializeToUtf8Bytes(new
+                    {
+                        version = 1, type = "projects_ack", requestId, projects = selection.Names,
+                        selected = selection.Selected, status = selection.Status
+                    }, ProjectReplyOptions), string.Empty, KeepOpen: true);
+                }
                 if (type.ValueEquals("execute") && actions is not null &&
                     root.TryGetProperty("actionId", out var action) && action.ValueKind == JsonValueKind.String &&
                     action.GetString() is string actionId)

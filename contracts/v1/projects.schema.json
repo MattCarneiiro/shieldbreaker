@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 paired project selection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
+      "not": { "pattern": "  | $" }
+    },
+    "selection": { "anyOf": [{ "$ref": "#/$defs/name" }, { "type": "null" }] }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["projects", "projects_ack"] },
+    "requestId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "project": { "$ref": "#/$defs/selection" },
+    "projects": {
+      "type": "array", "maxItems": 8, "uniqueItems": true, "items": { "$ref": "#/$defs/name" }
+    },
+    "selected": { "$ref": "#/$defs/selection" },
+    "status": { "enum": ["listed", "selected", "cleared", "unavailable"] }
+  },
+  "if": { "properties": { "type": { "const": "projects_ack" } } },
+  "then": {
+    "required": ["projects", "selected", "status"],
+    "properties": { "project": false }
+  },
+  "else": { "properties": { "projects": false, "selected": false, "status": false } }
+}
