@@ -129,9 +129,13 @@ Developer tools share one envelope in an established paired session. A request i
 
 Some types need a grant that the PC owner gives with `dev.allow` in the Host console. Without it the status is `blocked` and there is no `data`. Malformed requests and unknown fields close the connection. Frames stay within 1024 bytes unless a type documents a larger reply, up to 16 KiB. The client sends each request once and never retries it. Each type documents its own statuses and data.
 
+## Version 1 · Open in VS Code
+
+Use [vscode_open](v1/vscode_open.json), a developer request with no arguments, to open the session's selected project in Visual Studio Code on the PC. It needs the `vscode.open` grant. The Host rechecks the folder before use. [vscode_open_ack](v1/vscode_open_ack.json) reports `opened`, `no_project`, `vscode_unavailable` or `failed`, or `blocked` without the grant. Only `opened` carries `data`, with the workspace name as `project`. `opened` means Windows started VS Code, not that a window appeared. Paths stay on the Host.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All thirty-two examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All thirty-four examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -150,6 +154,8 @@ Test-Json -Path v1/projects.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/projects_ack.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/git_status.json -SchemaFile v1/git_status.schema.json
 Test-Json -Path v1/git_status_ack.json -SchemaFile v1/git_status.schema.json
+Test-Json -Path v1/vscode_open.json -SchemaFile v1/vscode_open.schema.json
+Test-Json -Path v1/vscode_open_ack.json -SchemaFile v1/vscode_open.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json
