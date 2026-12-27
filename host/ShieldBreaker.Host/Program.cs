@@ -81,7 +81,7 @@ try
     int macroCount = registry.List().Count(action => MacroLaunch.IsId(action.Id));
     if (macroCount > 0) Console.WriteLine($"Macros loaded: {macroCount}. See action.list.");
     var actions = new ActionCommands(registry);
-    var session = new ConsoleSession(new CommandDispatcher(commands, actions), runtime);
+    var session = new ConsoleSession(new CommandDispatcher(commands, WindowCommands.CreateDefault(Console.Out), actions), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
 }
