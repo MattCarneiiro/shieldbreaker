@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added conditional macro steps that check a running process, a local path or a time window on the Host (MAC-009).
 - Added four Host-defined sequential macro slots for custom deck buttons (MAC-008).
 - Added four Host-pinned PowerShell and batch script slots for custom deck buttons (MAC-007).
 - Added four Host-configured file and folder targets for custom deck buttons (MAC-006).

@@ -131,6 +131,24 @@ Each step is either an `action` ID from `action.list` or a `delayMs` pause from 
 
 The steps run on the Host in order, one macro at a time. The tablet shows **Macro started** right away, and the Host console prints each step's result. A step that is blocked or fails stops the macro. Revoking a step's grant during a pause stops the macro at that step. Revoke a macro using `action.revoke`. Grants expire when the Host exits.
 
+### Conditional steps
+
+A step can also be a condition with a `then` list and an optional `else` list:
+
+```json
+{ "if": { "running": "notepad" }, "then": [ { "action": "keyboard.selectall" } ], "else": [ { "action": "app.notepad" } ] }
+```
+
+The `if` object holds exactly one read-only check:
+
+| Check | True when |
+| --- | --- |
+| `{ "running": "notepad" }` | A process with this name is running. Use the name without `.exe` or a folder. |
+| `{ "exists": "C:\\Users\\you\\Reports" }` | This absolute local file or folder exists. Network paths are not allowed. |
+| `{ "between": ["22:00", "06:30"] }` | The PC's local time is from the first value until just before the second. A window can cross midnight. |
+
+The Host checks the condition when the macro reaches that step, after any earlier pauses. Then it runs one branch. Branches contain only actions and pauses, not other conditions. Steps and pauses in both branches count toward the 16-step and 30-second limits. You must grant every action in both branches before the macro can start, even though only one branch runs. The Host console prints each condition's result and which branch ran.
+
 ## Share Host uptime
 
 After the first paired heartbeat the tablet can read the [Host snapshot](../contracts/README.md). The server takes the transport from the listener and reads the same monotonic runtime as `host.uptime`. It sends a complete sample on demand without calling the console dispatcher. The tablet may display a slightly older sample than a console query. A restart creates a fresh runtime.
