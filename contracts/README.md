@@ -129,6 +129,10 @@ Developer tools share one envelope in an established paired session. A request i
 
 Some types need a grant that the PC owner gives with `dev.allow` in the Host console. Without it the status is `blocked` and there is no `data`. Malformed requests and unknown fields close the connection. Frames stay within 1024 bytes unless a type documents a larger reply, up to 16 KiB. The client sends each request once and never retries it. Each type documents its own statuses and data.
 
+## Version 1 · Open in VS Code
+
+Use [vscode_open](v1/vscode_open.json), a developer request with no arguments, to open the session's selected project in Visual Studio Code on the PC. It needs the `vscode.open` grant. The Host rechecks the folder before use. [vscode_open_ack](v1/vscode_open_ack.json) reports `opened`, `no_project`, `vscode_unavailable` or `failed`, or `blocked` without the grant. Only `opened` carries `data`, with the workspace name as `project`. `opened` means Windows started VS Code, not that a window appeared. Paths stay on the Host.
+
 ## Version 1 · Docker container list
 
 [docker_list](v1/docker_list.json) asks for the containers of the Docker Engine on the PC and has no arguments. It needs the `docker.read` grant. [docker_list_ack](v1/docker_list_ack.json) has the status `ok`, `docker_unavailable` or `failed`, and the reply frame can be up to 4096 bytes. See the [schema](v1/docker_list.schema.json).
@@ -137,7 +141,7 @@ Only `ok` has `data`, with `containers` and `truncated`. Each container has an `
 
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All thirty-four examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All thirty-seven examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -156,6 +160,8 @@ Test-Json -Path v1/projects.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/projects_ack.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/git_status.json -SchemaFile v1/git_status.schema.json
 Test-Json -Path v1/git_status_ack.json -SchemaFile v1/git_status.schema.json
+Test-Json -Path v1/vscode_open.json -SchemaFile v1/vscode_open.schema.json
+Test-Json -Path v1/vscode_open_ack.json -SchemaFile v1/vscode_open.schema.json
 Test-Json -Path v1/docker_list.json -SchemaFile v1/docker_list.schema.json
 Test-Json -Path v1/docker_list_ack.json -SchemaFile v1/docker_list.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json

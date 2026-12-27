@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 open the selected project in VS Code",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["vscode_open", "vscode_open_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": { "enum": ["opened", "no_project", "vscode_unavailable", "failed", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project"],
+      "properties": { "project": { "type": "string", "minLength": 1, "maxLength": 32 } }
+    }
+  },
+  "if": { "properties": { "type": { "const": "vscode_open_ack" } } },
+  "then": {
+    "required": ["status"],
+    "if": { "properties": { "status": { "const": "opened" } } },
+    "then": { "required": ["data"] },
+    "else": { "maxProperties": 4 }
+  },
+  "else": { "maxProperties": 3 }
+}

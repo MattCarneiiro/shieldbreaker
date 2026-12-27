@@ -209,6 +209,11 @@
     <string name="dev_menu_wait">Dev…</string>
     <string name="dev_menu_empty">No developer tools are available.</string>
     <string name="dev_blocked">Blocked on the PC. Run dev.list in the Host console to see the grant that this tool needs.</string>
+    <string name="vscode_open">Open in VS Code</string>
+    <string name="vscode_opened">VS Code is opening %1$s on the PC.</string>
+    <string name="vscode_no_project">Choose a project under Projects first.</string>
+    <string name="vscode_unavailable">VS Code was not found on the PC.</string>
+    <string name="vscode_failed">Windows could not start VS Code.</string>
     <string name="docker_containers">Docker containers</string>
     <string name="docker_refresh">Refresh</string>
     <string name="docker_row">%1$s\n%2$s · %3$s</string>

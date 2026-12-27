@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.29.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.30.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -34,6 +34,10 @@ In a paired session with the matching Host, tap **Projects** to see the availabl
 Projects come from the workspace list registered on the PC. Their paths stay there. Selecting a project opens no files and runs no actions.
 
 After selecting a project, reopen **Projects** and tap **Git status**. The Host reports the current branch, detached HEAD or a branch with no commits, and the counts of staged, unstaged, untracked and conflicted entries. **Refresh** reads the current status again. It uses the local working tree and Git installation on the PC. File names and paths stay on the Host.
+
+## Open in VS Code
+
+Select a project, then tap **Dev** and **Open in VS Code** to open its folder in Visual Studio Code on the PC. The PC owner must first run `dev.allow vscode.open` in the Host console. A short notice names the project that VS Code is opening. A dialog explains when no project is selected, VS Code isn't installed or Windows couldn't start it. [Host requirements](../host/README.md#open-the-selected-project-in-vs-code)
 
 ## Docker containers
 
