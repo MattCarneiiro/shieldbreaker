@@ -135,7 +135,7 @@ Use [vscode_open](v1/vscode_open.json), a developer request with no arguments, t
 
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All thirty-four examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All thirty-five examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
