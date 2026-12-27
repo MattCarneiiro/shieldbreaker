@@ -129,9 +129,15 @@ Developer tools share one envelope in an established paired session. A request i
 
 Some types need a grant that the PC owner gives with `dev.allow` in the Host console. Without it the status is `blocked` and there is no `data`. Malformed requests and unknown fields close the connection. Frames stay within 1024 bytes unless a type documents a larger reply, up to 16 KiB. The client sends each request once and never retries it. Each type documents its own statuses and data.
 
+## Version 1 · Authorized tasks
+
+[tasks_list](v1/tasks_list.json) needs no arguments and no grant, because the PC owner's task file is the opt-in. [tasks_list_ack](v1/tasks_list_ack.json) has the status `ok` or `no_project`. A successful `data` object holds the selected `project` name, up to eight `tasks` with a `name` and a `kind`, and `last`. That is null, or the latest run of the Host when it belongs to the selected project: `name`, `kind`, `state`, `exitCode` and whole `seconds`. The state is `running`, `succeeded`, `failed`, `timed_out` or `stopped`. `exitCode` is null unless the process exited by itself. This reply can use frames of up to 4096 bytes. See the [schema](v1/tasks_list.schema.json).
+
+[tasks_run](v1/tasks_run.json) names one `task` of the selected project and needs the `task.run` grant. [tasks_run_ack](v1/tasks_run_ack.json) has no data and one of `started`, `no_project`, `not_found`, `busy`, `failed` or `blocked`. `started` means the process exists, not that it succeeded. A name of another kind returns `not_found`. No request carries a program, path, argument or output. See the [schema](v1/tasks_run.schema.json).
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All thirty-two examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All thirty-six examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -166,6 +172,10 @@ Test-Json -Path v1/execute_macro.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_macro_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_media.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_media_ack.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/tasks_list.json -SchemaFile v1/tasks_list.schema.json
+Test-Json -Path v1/tasks_list_ack.json -SchemaFile v1/tasks_list.schema.json
+Test-Json -Path v1/tasks_run.json -SchemaFile v1/tasks_run.schema.json
+Test-Json -Path v1/tasks_run_ack.json -SchemaFile v1/tasks_run.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

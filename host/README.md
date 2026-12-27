@@ -21,6 +21,9 @@ dotnet run --project host/ShieldBreaker.Host
 | `dev.allow <id>` | Allow one developer tool until the Host exits. |
 | `dev.revoke <id>` | Block that developer tool again. |
 | `workspace.list` | Show the registered [developer workspaces](#register-developer-workspaces). |
+| `task.list` | Show the [configured tasks](#run-configured-tasks) and the latest run. |
+| `task.output` | Show the end of the latest run's output. |
+| `task.stop` | Stop the running process and everything it started. |
 
 Command IDs ignore case and surrounding whitespace. A blank line does nothing. An unknown ID prints the available commands and leaves the session running. End of input also closes the session. The prompt appears only in an interactive terminal.
 
@@ -211,6 +214,33 @@ The current selection belongs to the authenticated socket. Disconnecting clears 
 Run the Host with Git for Windows available through an absolute directory on the Host's PATH. Register the root of a working tree, including a linked worktree if needed. Select it on client 0.29.0 or later. Open **Projects → Git status** to query the branch and local changes.
 
 The Host reads Git's machine-oriented status and keeps file names, paths and Git diagnostics on the PC. It disables optional index writes and lazy fetching. The query has a two-second time budget and excludes submodule changes. A repository with configured external clean or process filters reports Git status as unavailable for this query.
+
+## Run configured tasks
+
+The tablet can start commands that you list for a registered workspace in `%LOCALAPPDATA%\ShieldBreaker\workspace-tasks.json`:
+
+```json
+{
+  "version": 1,
+  "tasks": [
+    { "workspace": "ShieldBreaker", "name": "Lint", "kind": "task", "program": "C:\\Program Files\\nodejs\\npm.cmd", "args": ["run", "lint"] }
+  ]
+}
+```
+
+The file holds at most 16 tasks, 8 per workspace, in at most 16 KB. Each entry has exactly these fields:
+
+- `workspace` is a registered workspace name.
+- `name` follows the workspace name rules and is unique in its workspace, ignoring case.
+- `kind` is `task`.
+- `program` is the absolute local path of an existing `.exe`, `.cmd` or `.bat`.
+- `args` holds up to 16 strings of at most 256 characters without control characters.
+
+The Host reads the file at startup, so restart it after a change. Each skipped entry prints a warning. A `.exe` receives `args` as they are. A `.cmd` or `.bat` runs through `cmd.exe /d /s /c`, so its path and arguments can't contain `%`, `^`, `&`, `|`, `<`, `>`, `!` or quotes. The Host expands no variables and uses no other shell.
+
+Allow runs with `dev.allow task.run`. On the tablet, select the project and open **Dev → Run a task**. The process starts in that project's folder, after the Host checks the folder and the program again. It has no window, its standard input is closed and it inherits the Host's environment. A listed command runs code from the project, as it would in your terminal.
+
+Only one run is active at a time for the whole Host. After 30 minutes the Host stops the process and everything it started. `task.stop` and a Host exit do the same. A process that a finished command leaves behind, such as a build server, keeps running. The Host keeps the last 64 KiB of output in memory for `task.output`, never writes it to disk and never sends it to the tablet. Output is read as UTF-8, so accented text from programs that use another code page can show replacement characters.
 
 ## Contextual pages
 

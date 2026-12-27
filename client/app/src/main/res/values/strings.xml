@@ -209,4 +209,26 @@
     <string name="dev_menu_wait">Dev…</string>
     <string name="dev_menu_empty">No developer tools are available.</string>
     <string name="dev_blocked">Blocked on the PC. Run dev.list in the Host console to see the grant that this tool needs.</string>
+    <string name="task_menu">Run a task</string>
+    <string name="task_list_title">Tasks · %1$s</string>
+    <string name="task_empty">No tasks are configured for this project on the PC.</string>
+    <string name="task_confirm_title">Run this task?</string>
+    <string name="task_confirm">Run “%1$s” in %2$s on the PC?</string>
+    <string name="task_run">Run</string>
+    <string name="task_succeeded">Succeeded after %2$s. Exit code %1$d.</string>
+    <string name="task_failed">Failed after %2$s. Exit code %1$d.</string>
+    <string name="task_running">Running for %1$s.</string>
+    <string name="task_timed_out">Timed out after %1$s. The PC stopped it.</string>
+    <string name="task_stopped">Stopped on the PC after %1$s.</string>
+    <string name="task_seconds">%1$d s</string>
+    <string name="task_minutes">%1$d min %2$d s</string>
+    <string name="task_output_hint">The output stays on the PC. Run task.output in the Host console to read it.</string>
+    <string name="task_status">Last result</string>
+    <string name="task_status_title">%1$s · %2$s</string>
+    <string name="task_refresh">Refresh</string>
+    <string name="task_gone">The PC no longer has a result for this run.</string>
+    <string name="task_no_project">Select an available project first.</string>
+    <string name="task_not_found">That task isn\'t configured on the PC.</string>
+    <string name="task_busy">Another run is in progress on the PC. Only one runs at a time.</string>
+    <string name="task_not_started">The PC could not start it. Check the Host console.</string>
 </resources>
