@@ -66,9 +66,27 @@ try
     if (workspaceRegistry.All.Count > 0)
         Console.WriteLine($"Workspaces loaded: {workspaceRegistry.All.Count}. See workspace.list.");
     var git = pairing is null ? null : GitStatus.FromPath();
+    var taskConfiguration = windows ? TaskLaunch.Load(TaskLaunch.DefaultPath(), workspaceRegistry, File.Exists) : null;
+    foreach (var warning in taskConfiguration?.Warnings ?? []) Console.WriteLine(warning);
+    var tasks = taskConfiguration?.Tasks ?? [];
+    if (tasks.Count > 0) Console.WriteLine($"Tasks loaded: {tasks.Count}. See task.list.");
+    // Disposed after the server, so an exit also stops a running process tree.
+    using var taskRunner = new TaskRunner(Environment.SystemDirectory, line => Console.WriteLine(line));
     // Developer requests from the tablet. Add one handler per line.
+    var docker = DockerEngine.Local();
+    var listedContainers = new DockerListed();
     var wsl = WslDistributions.ForThisPc();
     var dev = new DevRequests(
+        VsCodeOpen.CreateForWindows(),
+        new DockerListRequest(docker, listedContainers),
+        new DockerControlRequest(docker, listedContainers, Console.Out),
+        new TaskListHandler(tasks, taskRunner),
+        new TaskRunHandler("tasks_run", new("task.run", "Run a configured task in the selected project."),
+            TaskKind.Task, tasks, taskRunner),
+        new TaskRunHandler("tests_run", new("test.run", "Run configured tests in the selected project."),
+            TaskKind.Test, tasks, taskRunner),
+        new TaskRunHandler("builds_run", new("build.run", "Run a configured build in the selected project."),
+            TaskKind.Build, tasks, taskRunner),
         new WslListRequest(wsl),
         new WslOpenRequest(wsl));
     await using var server = args.Length == 0 ? null :
@@ -99,7 +117,8 @@ try
     if (macroCount > 0) Console.WriteLine($"Macros loaded: {macroCount}. See action.list.");
     var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, WindowCommands.CreateDefault(Console.Out), actions,
-        new WorkspaceCommands(workspaceRegistry, Directory.Exists), new DevCommands(dev)), runtime);
+        new WorkspaceCommands(workspaceRegistry, Directory.Exists), new DevCommands(dev),
+        new TaskCommands(tasks, taskRunner)), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
 }

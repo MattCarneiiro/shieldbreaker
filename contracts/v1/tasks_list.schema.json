@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 selected project task list",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
+      "not": { "pattern": "  | $" }
+    },
+    "kind": { "enum": ["task", "test", "build"] },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind"],
+      "properties": { "name": { "$ref": "#/$defs/name" }, "kind": { "$ref": "#/$defs/kind" } }
+    },
+    "last": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "state", "exitCode", "seconds"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "kind": { "$ref": "#/$defs/kind" },
+        "state": { "enum": ["running", "succeeded", "failed", "timed_out", "stopped"] },
+        "exitCode": { "type": ["integer", "null"], "minimum": -2147483648, "maximum": 2147483647 },
+        "seconds": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "state": { "const": "succeeded" } } },
+          "then": { "properties": { "exitCode": { "const": 0 } } }
+        },
+        {
+          "if": { "properties": { "state": { "const": "failed" } } },
+          "then": { "properties": { "exitCode": { "type": "integer", "not": { "const": 0 } } } }
+        },
+        {
+          "if": { "properties": { "state": { "enum": ["running", "timed_out", "stopped"] } } },
+          "then": { "properties": { "exitCode": { "type": "null" } } }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["tasks_list", "tasks_list_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": { "enum": ["ok", "no_project"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project", "tasks", "last"],
+      "properties": {
+        "project": { "$ref": "#/$defs/name" },
+        "tasks": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/task" } },
+        "last": { "anyOf": [{ "$ref": "#/$defs/last" }, { "type": "null" }] }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "tasks_list_ack" } } },
+  "then": {
+    "required": ["status"],
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "maxProperties": 3 }
+}
