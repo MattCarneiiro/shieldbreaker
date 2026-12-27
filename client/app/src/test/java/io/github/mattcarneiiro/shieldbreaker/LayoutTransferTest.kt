@@ -28,6 +28,7 @@ import org.robolectric.shadows.ShadowToast
 @Config(sdk = [24, 35])
 class LayoutTransferTest {
     private val example = requireNotNull(javaClass.getResource("/deck_layout.json")).readText()
+        .replace("\r\n", "\n") // Git may check the example out with Windows line endings.
     private val file = Uri.parse("content://layout.test/file")
 
     @Test fun readsTheContractExampleAndRoundTripsEveryItem() {
@@ -66,6 +67,11 @@ class LayoutTransferTest {
             .replace("\"name\": \"Work\"", "\"name\": \" Work \"").replace("\"Count\"", "\"  Count \"")))
         assertEquals("Work", content.pages.selected.name)
         assertEquals("Count", content.pages.buttons.first().name)
+    }
+
+    @Test fun acceptsWindowsLineEndings() {
+        assertEquals(describe(requireNotNull(decode(example)).pages),
+            describe(requireNotNull(decode(example.replace("\n", "\r\n"))).pages))
     }
 
     @Test fun rejectsTheWholeFileOnAnyInvalidPart() {
