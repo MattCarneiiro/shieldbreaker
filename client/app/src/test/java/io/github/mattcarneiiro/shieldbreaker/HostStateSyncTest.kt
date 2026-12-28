@@ -78,4 +78,21 @@ class HostStateSyncTest {
         val fresh = HostStateSync(Transport.USB)
         assertEquals(0L, fresh.refresh { ProbeReply(snapshot = HostSnapshot(Transport.USB, 0)) }.uptimeSeconds)
     }
+
+    @Test
+    fun profileStateRequiresOptInAndAnExplicitNullableLabel() {
+        val profileId = UUID.fromString("abbbf18d-c313-4c48-95d2-0964ba9a8392")
+        val withProfile = ProbeRequest(profileId, stateFor = Transport.USB, includeActions = true, includeProfile = true)
+        val legacy = ProbeRequest(profileId, stateFor = Transport.USB, includeActions = true)
+        val reply = fixture("state_profile_ack")
+        assertEquals(fixture("state_profile").filterNot(Char::isWhitespace), withProfile.encode().decodeToString())
+        assertEquals(HostSnapshot(Transport.USB, 42, emptySet(), "Escrita"), withProfile.decode(reply.toByteArray())?.snapshot)
+        assertEquals(HostSnapshot(Transport.USB, 42, emptySet()),
+            withProfile.decode(reply.replace("\"Escrita\"", "null").toByteArray())?.snapshot)
+        assertNull(legacy.decode(reply.toByteArray()))
+        assertNull(withProfile.decode(reply.replace("\"profile\"", "\"process\"").toByteArray()))
+        assertNull(withProfile.decode(reply.replace("\"Escrita\"", "\"C:/users/private\"").toByteArray()))
+        assertNull(withProfile.decode(reply.replace("\"Escrita\"", "\"Escrita \"").toByteArray()))
+        assertNull(withProfile.decode(reply.replace("\"Escrita\"", "25").toByteArray()))
+    }
 }

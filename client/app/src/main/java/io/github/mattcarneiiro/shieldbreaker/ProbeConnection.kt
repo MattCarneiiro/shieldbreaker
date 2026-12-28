@@ -34,7 +34,8 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
 
     fun maintain(host: InetAddress?, tls: SSLSocketFactory, bindWifi: (Socket) -> Unit,
                  ready: () -> Unit, onActions: (RemoteActions) -> Unit,
-                 onResult: (ActionFeedback) -> Unit, onSnapshot: (HostSnapshot) -> Unit) {
+                 onResult: (ActionFeedback) -> Unit, includeProfile: () -> Boolean = { false },
+                 onSnapshot: (HostSnapshot) -> Unit) {
         val target = if (host == null) {
             InetSocketAddress("127.0.0.1", port)
         } else {
@@ -45,7 +46,7 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
         connect(target, tls).use { stream ->
             if (stream.roundTrip(ProbeRequest(heartbeat = true)) == null)
                 throw ProtocolException("Unexpected heartbeat response")
-            val sync = HostStateSync(if (host == null) Transport.USB else Transport.WIFI)
+            val sync = HostStateSync(if (host == null) Transport.USB else Transport.WIFI, includeProfile)
             RemoteActions().use { actions ->
                 val first = sync.refresh { stream.roundTrip(it) }
                 ready()

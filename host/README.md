@@ -197,6 +197,18 @@ Each skipped entry prints a warning, and the Host still starts. The Host reads t
 
 `workspace.list` prints each name with its path. It checks the folders again and marks one that disappeared with `[missing]`. Registering a workspace opens nothing, runs nothing and grants nothing. The tablet can't read the names or paths.
 
+## Contextual pages
+
+Create `%LOCALAPPDATA%\ShieldBreaker\profiles.json` on the Windows PC and restart the authenticated Host. For example:
+
+```json
+{"version":1,"profiles":[{"process":"notepad","profile":"Escrita"}]}
+```
+
+Use the process name printed by `host.window` without an `.exe` suffix. Match the profile label to a custom page on the tablet. A process gets one rule, with case-insensitive matching and up to 16 rules total. Labels can contain up to 32 letters, digits, spaces, dots, underscores and hyphens, starting with a letter or digit.
+
+The Host reads the foreground window only when an authenticated tablet requests contextual state. It returns the configured label or null. The process name and window details stay on the PC. The profile changes the displayed deck page and grants no action permissions.
+
 ## Share Host uptime
 
 After the first paired heartbeat the tablet can read the [Host snapshot](../contracts/README.md). The server takes the transport from the listener and reads the same monotonic runtime as `host.uptime`. It sends a complete sample on demand without calling the console dispatcher. The tablet may display a slightly older sample than a console query. A restart creates a fresh runtime.

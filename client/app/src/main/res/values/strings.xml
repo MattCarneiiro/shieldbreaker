@@ -182,4 +182,6 @@
     <string name="media_on_pc">Windows accepted the media key. Check the PC for the effect.</string>
     <string name="media_failed">Media key failed · %1$s</string>
     <string name="app_launch_failed">Could not open · %1$s</string>
+    <item type="id" name="automatic_profiles" />
+    <string name="automatic_profiles">Follow PC context</string>
 </resources>

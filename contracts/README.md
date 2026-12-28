@@ -111,9 +111,13 @@ A file never contains grants, pairing material, installation or page IDs, addres
 Test-Json -Path v1/deck_layout.json -SchemaFile v1/deck_layout.schema.json
 ```
 
+## Version 1 · Contextual profiles
+
+Client 0.27.0 requests [contextual state](v1/state_profile.json) by setting `include` to `allowedActionsAndProfile`. The [reply](v1/state_profile_ack.json) adds a required nullable `profile` field alongside `allowedActions`. It contains the Host-configured page label or null. Earlier plain and grants-only state requests keep their original shapes. Update the Host before enabling contextual state.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All twenty-six examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All twenty-eight examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -126,6 +130,8 @@ Test-Json -Path v1/state.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/state_ack.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/state_actions.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/state_actions_ack.json -SchemaFile v1/state.schema.json
+Test-Json -Path v1/state_profile.json -SchemaFile v1/state.schema.json
+Test-Json -Path v1/state_profile_ack.json -SchemaFile v1/state.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json
