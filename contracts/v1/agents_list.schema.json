@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 configured agent list",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
+      "not": { "pattern": "  | $" }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "available"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "kind": { "enum": ["codex", "claude_code"] },
+        "available": { "type": "boolean" }
+      }
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["agents_list", "agents_list_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": { "enum": ["ok", "no_project", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project", "agents"],
+      "properties": {
+        "project": { "$ref": "#/$defs/name" },
+        "agents": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/agent" } }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "agents_list_ack" } } },
+  "then": {
+    "required": ["status"],
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "maxProperties": 3 }
+}

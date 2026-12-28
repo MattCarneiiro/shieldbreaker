@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.38.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.39.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -74,6 +74,10 @@ In a paired session, tap **Dev → WSL** to see the distributions installed on t
 Use the matching Host with a [local server list](../host/README.md#monitor-local-servers). **Dev → Local servers** shows each server with **Up**, **Unhealthy** or **Down** in words, and the latency for the first two. The dialog checks again every five seconds while it is open and updates in place. **Refresh** checks immediately. **Close**, Android Back, a lost connection or leaving the app stops the checks.
 
 Servers are registered on the PC, and an empty dialog says so. The tablet receives names, states and latencies, not ports or paths. It can't start or stop a server. An older Host closes the connection on this request, so update the Host first.
+
+## AI agents
+
+Select a project and tap **Dev → AI agents** to see the agents that the PC owner configured. An agent is marked as not available when the Host can't start its program. The Host needs `dev.allow agent.read`. [Host agent setup](../host/README.md#ai-agents)
 
 ## Buttons
 
