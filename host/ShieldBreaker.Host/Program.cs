@@ -75,6 +75,7 @@ try
     // Developer requests from the tablet. Add one handler per line.
     var docker = DockerEngine.Local();
     var listedContainers = new DockerListed();
+    var wsl = WslDistributions.ForThisPc();
     var dev = new DevRequests(
         VsCodeOpen.CreateForWindows(),
         new DockerListRequest(docker, listedContainers),
@@ -85,7 +86,9 @@ try
         new TaskRunHandler("tests_run", new("test.run", "Run configured tests in the selected project."),
             TaskKind.Test, tasks, taskRunner),
         new TaskRunHandler("builds_run", new("build.run", "Run a configured build in the selected project."),
-            TaskKind.Build, tasks, taskRunner));
+            TaskKind.Build, tasks, taskRunner),
+        new WslListRequest(wsl),
+        new WslOpenRequest(wsl));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,

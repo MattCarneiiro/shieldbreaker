@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a WSL developer tool that lists the PC's distributions and opens a terminal for one of them (DEV-012).
 - Added running Host-configured builds from the tablet's developer menu (DEV-010).
 - Added running Host-configured tests from the tablet's developer menu (DEV-009).
 - Added running Host-configured tasks in the selected project from the tablet's developer menu (DEV-008).

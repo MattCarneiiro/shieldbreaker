@@ -268,6 +268,19 @@ Give an entry `"kind": "test"` to list it under **Dev → Run tests** instead, a
 
 Give an entry `"kind": "build"` to list it under **Dev → Run a build** instead, and allow it with `dev.allow build.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
 
+## WSL distributions
+
+In a paired session, tap **Dev → WSL** on the tablet. Listing and opening each need a grant:
+
+| Tablet | Grant in the Host console |
+| --- | --- |
+| List the distributions | `dev.allow wsl.read` |
+| Open a terminal for one | `dev.allow wsl.open` |
+
+The Host reads the names, the WSL version and the default distribution of the current Windows user from `HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss`. It asks `%SystemRoot%\System32\wsl.exe --list --running --quiet` which ones are running, with a time limit of 1.5 seconds. Listing doesn't start a distribution. If the check fails, the tablet shows an error instead of a state. The list holds up to 16 distributions, the default first. It hides `docker-desktop` and `docker-desktop-data`, which Docker Desktop uses internally. A name longer than 64 characters, with control characters or with a leading hyphen is skipped with a console note.
+
+Opening starts the distribution in a new console window on the PC with `wsl.exe --distribution <name> --cd <folder>`. The folder is the selected project's folder, or the Linux home folder without one. The tablet sends only the name, and the Host matches it against the registry again. **Opening** on the tablet means Windows started `wsl.exe`. An error from WSL itself appears only in that window. The `--cd` option needs a current WSL release.
+
 ## Contextual pages
 
 Create `%LOCALAPPDATA%\ShieldBreaker\profiles.json` on the Windows PC and restart the authenticated Host. For example:
