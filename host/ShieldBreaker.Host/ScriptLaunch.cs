@@ -27,7 +27,7 @@ internal static class ScriptLaunch
     internal const string FileName = "authorized-scripts.json";
 
     // cmd.exe expands or splits on these characters even inside quotes, so batch paths may not contain them.
-    private static readonly char[] BatchSpecial = ['%', '^', '&', '|', '<', '>', '!', '"'];
+    internal static readonly char[] BatchSpecial = ['%', '^', '&', '|', '<', '>', '!', '"'];
     private static readonly JsonDocumentOptions Options = new() { AllowDuplicateProperties = false, MaxDepth = 3 };
 
     internal static string Id(int slot) => $"script.slot{slot}";

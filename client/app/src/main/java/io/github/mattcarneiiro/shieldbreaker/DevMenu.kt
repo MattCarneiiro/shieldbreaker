@@ -85,6 +85,7 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
         val TOOLS: List<DevTool> = listOf(
             VsCodeTool,
             DockerTool,
+            TaskTool(TaskKind.TASK),
         )
     }
 }
