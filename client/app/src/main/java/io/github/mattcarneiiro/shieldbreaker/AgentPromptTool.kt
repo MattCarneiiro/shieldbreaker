@@ -14,8 +14,8 @@ import android.widget.TextView
 import java.util.UUID
 
 /** Why the PC took the prompt or not. */
-internal enum class PromptStatus(val wire: String, val message: Int) {
-    ACCEPTED("accepted", R.string.agent_prompt_sent),
+internal enum class PromptStatus(val wire: String, val message: Int = 0) {
+    ACCEPTED("accepted"),
     NO_PROJECT("no_project", R.string.task_no_project),
     NOT_FOUND("not_found", R.string.agent_prompt_not_found),
     GONE("gone", R.string.agent_prompt_gone),
@@ -165,11 +165,8 @@ internal object NewSessionOption : AgentOption {
     override val label = R.string.agent_new_session
 
     override fun open(menu: DevMenu, project: String, agent: AgentInfo) {
-        AgentPromptForm(menu, project, agent.name, AgentPromptForm.NEW) {
-            menu.show(AlertDialog.Builder(menu.context)
-                .setTitle(menu.context.getString(R.string.agent_title, agent.name, project))
-                .setMessage(R.string.agent_prompt_sent)
-                .setPositiveButton(android.R.string.ok, null))
+        AgentPromptForm(menu, project, agent.name, AgentPromptForm.NEW) { session ->
+            AgentSessionDialog(menu, project, agent.name, session).show()
         }.show()
     }
 }

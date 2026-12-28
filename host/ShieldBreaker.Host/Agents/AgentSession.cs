@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace ShieldBreaker.Host;
 
 internal enum AgentPrompt { Accepted, Busy, Ended }
@@ -21,6 +23,8 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
 {
     internal const int MaxEvents = 400;
     internal const int MaxEventChars = 2000;
+    // The longest text of one event as JSON. It leaves room in the reply frame for the rest of an agent_events reply.
+    internal const int MaxEventBytes = 6 * 1024;
 
     private readonly TimeProvider time = clock ?? TimeProvider.System;
     private readonly Lock gate = new();
@@ -183,18 +187,26 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
         turnSeconds = Elapsed();
     }
 
-    /// <summary>Splits long text, so that one event always fits a tablet frame.</summary>
+    /// <summary>
+    /// Splits long text, so that one event always fits a tablet frame. Some characters need up to six bytes each, so
+    /// the length in characters is not enough.
+    /// </summary>
     private void Add(AgentEventKind kind, string text)
     {
         string clean = LogReadHandler.Clean(text).Trim();
         while (clean.Length > 0)
         {
-            int length = Math.Min(MaxEventChars, clean.Length);
-            if (length < clean.Length && char.IsHighSurrogate(clean[length - 1])) length--;
+            int length = Whole(clean, Math.Min(MaxEventChars, clean.Length));
+            while (JsonSerializer.SerializeToUtf8Bytes(clean[..length], ProbeProtocol.DisplayReplyOptions).Length >
+                MaxEventBytes) length = Whole(clean, length / 2);
             events.Enqueue(new(kind, clean[..length]));
             totalEvents++;
             if (events.Count > MaxEvents) events.Dequeue();
             clean = clean[length..];
         }
     }
+
+    /// <summary>A part never ends between the two halves of a character.</summary>
+    private static int Whole(string text, int length) =>
+        length < text.Length && char.IsHighSurrogate(text[length - 1]) ? length - 1 : length;
 }

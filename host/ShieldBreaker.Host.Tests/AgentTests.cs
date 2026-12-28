@@ -164,7 +164,7 @@ public sealed class AgentTests : IDisposable
         session.Event(AgentEventKind.Message, " \u001b[1mone\r\n\ttwo\u0007 ");
         session.Event(AgentEventKind.Message, " \r\n ");
         Assert.Equal("[1mone\n\ttwo", Assert.Single(session.Read(0, 10).Events).Text);
-        session.Event(AgentEventKind.Message, "x" + string.Concat(Enumerable.Repeat("😀", 1500)));
+        session.Event(AgentEventKind.Message, "x" + new string('a', 1998) + string.Concat(Enumerable.Repeat("😀", 501)));
         var part = session.Read(1, 10);
         Assert.Equal([1999, 1002], part.Events.Select(item => item.Text.Length));
         Assert.Equal((3L, false, false), (part.Next, part.Skipped, part.More));

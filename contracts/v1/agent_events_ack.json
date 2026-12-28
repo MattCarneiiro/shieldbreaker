@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "type": "agent_events_ack",
+  "requestId": "9b4f2d61-7a3c-4e58-8c1d-2f6a9e0b5c34",
+  "status": "ok",
+  "data": {
+    "agent": "Codex",
+    "session": 1,
+    "cursor": "1:2",
+    "events": [
+      { "kind": "prompt", "text": "Fix the failing test." },
+      { "kind": "message", "text": "The parser drops the last line.\nI changed one condition." }
+    ],
+    "skipped": false,
+    "more": false
+  }
+}

@@ -122,8 +122,8 @@ class AgentPromptToolTest {
         val sent = answer(""""status":"accepted","data":{"session":3}""")
         assertTrue(sent, """"agent":"Codex","session":"0","text":"Fix it\nplease"""" in sent)
         assertFalse(form.isShowing)
-        assertEquals("The PC accepted the prompt.", shadowOf(dialog).message.toString())
-        assertNull(queue.take())
+        assertEquals("Codex · Scratch", title(dialog))
+        assertTrue(requireNotNull(queue.take()).encode().decodeToString().contains(""""cursor":"3:0""""))
         assertEquals("", input(open()).text.toString())
     }
 

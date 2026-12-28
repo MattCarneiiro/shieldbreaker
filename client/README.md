@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.41.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.42.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -79,9 +79,11 @@ Servers are registered on the PC, and an empty dialog says so. The tablet receiv
 
 Select a project and tap **Dev → AI agents** to see the agents that the PC owner configured. An agent is marked as not available when the Host can't start its program. The Host needs `dev.allow agent.read`. [Host agent setup](../host/README.md#ai-agents)
 
-Tap an agent and **Continue a saved session** to see up to 10 of its conversations in the project, with their last change. Choose one and confirm. The Host also needs `dev.allow agent.prompt`. An earlier session of that agent in the project is closed, unless it is working. This version only reports that the session is running. An older Host closes the connection on this request.
+Tap an agent and **Continue a saved session** to see up to 10 of its conversations in the project, with their last change. Choose one and confirm. The Host also needs `dev.allow agent.prompt`. An earlier session of that agent in the project is closed, unless it is working. The session screen then opens. An older Host closes the connection on this request.
 
 Choose an agent and tap **New session** to write the first prompt. The text has up to 500 characters, and the counter turns amber above that. **Send** delivers it once. When the PC refuses it or the tablet can't send it, the text stays in the field. The tablet keeps unsent text in memory until the PC accepts it or the app stops. A new session closes an earlier one of that agent that is not working. The Host needs `dev.allow agent.prompt`.
+
+After **Send**, the session screen follows what the agent does. Your prompts, the agent's messages, its activities, notes from the Host and errors each have their own prefix. The screen asks for news every second while it is open, follows the end of the text while you are there and keeps up to 24,000 characters in memory. **Prompt** writes the next prompt and returns to the screen.
 
 ## Buttons
 
