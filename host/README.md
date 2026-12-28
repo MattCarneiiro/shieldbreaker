@@ -218,6 +218,12 @@ Select a project on the tablet and run `dev.allow vscode.open` in the Host conso
 
 The Host rechecks the folder and starts `Code.exe` from `%LOCALAPPDATA%\Programs\Microsoft VS Code` or, if it isn't there, from `%ProgramFiles%\Microsoft VS Code`. It doesn't search `PATH` or use a shell, so VS Code Insiders, portable copies and other locations aren't found. The folder is the only argument, and VS Code's Workspace Trust still applies. `VSCODE_*` and `ELECTRON_RUN_AS_NODE` variables aren't passed on, which matters when the Host runs in a VS Code terminal. `ELECTRON_NO_ATTACH_CONSOLE` is set, so VS Code doesn't write its log lines into the Host console. The Host doesn't wait for VS Code, so success means Windows started it, not that a window appeared.
 
+## List Docker containers
+
+The tablet's **Dev** menu can list the containers of the Docker Engine on this PC. Run `dev.allow docker.read` first. The grant lasts until the Host exits, and `dev.revoke docker.read` removes it.
+
+The Host calls the Docker Engine API on the local `docker_engine` named pipe. It doesn't run `docker.exe`, ignores Docker contexts and `DOCKER_HOST`, and never connects to another machine. The Windows user needs the same access to the pipe as for the Docker CLI. The Host sends the short ID, name, image and state of up to 24 containers, running ones first. It reads at most 1 MiB from Docker within 1.5 seconds. `docker_unavailable` means that the pipe is missing or refused, or that the engine answered with a server error. Docker Desktop is never started for you.
+
 ## Contextual pages
 
 Create `%LOCALAPPDATA%\ShieldBreaker\profiles.json` on the Windows PC and restart the authenticated Host. For example:

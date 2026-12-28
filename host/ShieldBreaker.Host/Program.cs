@@ -67,8 +67,10 @@ try
         Console.WriteLine($"Workspaces loaded: {workspaceRegistry.All.Count}. See workspace.list.");
     var git = pairing is null ? null : GitStatus.FromPath();
     // Developer requests from the tablet. Add one handler per line.
+    var docker = DockerEngine.Local();
     var dev = new DevRequests(
-        VsCodeOpen.CreateForWindows());
+        VsCodeOpen.CreateForWindows(),
+        new DockerListRequest(docker));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,

@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.30.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.31.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -38,6 +38,10 @@ After selecting a project, reopen **Projects** and tap **Git status**. The Host 
 ## Open in VS Code
 
 Select a project, then tap **Dev** and **Open in VS Code** to open its folder in Visual Studio Code on the PC. The PC owner must first run `dev.allow vscode.open` in the Host console. A short notice names the project that VS Code is opening. A dialog explains when no project is selected, VS Code isn't installed or Windows couldn't start it. [Host requirements](../host/README.md#open-the-selected-project-in-vs-code)
+
+## Docker containers
+
+In a paired session, tap **Dev → Docker containers** to see the containers on the PC, with their image and state. Running containers come first. **Refresh** reads the list again. A long list is cut and says so. **Blocked on the PC** means that the Host needs `dev.allow docker.read`. [Host Docker settings](../host/README.md#list-docker-containers)
 
 ## Buttons
 
