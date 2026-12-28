@@ -14,9 +14,17 @@ The tablet sends only names and fixed choices. It never sends a path, a program 
 
 ## Check Git status
 
-Choose a project, open **Projects** again and tap **Git status**. It shows the branch and how many entries are staged, modified, untracked or in conflict. **Refresh** reads it again. No permission is needed. File names stay on the PC.
+Choose a project, open **Projects** again and tap **Git status**. It shows the branch and how many entries are staged, modified, untracked or in conflict. **Refresh** reads it again. No permission is needed for this summary, and file names stay on the PC.
 
-The folder must be the root of the repository, the one that holds `.git`. Git must be on the `PATH` of the Host. The Host ignores your global and system Git settings and submodules. It can't report a repository that has a clean or process filter in its settings.
+The folder must be the root of the repository, the one that holds `.git`. Git must be on the `PATH` of the Host. The Host ignores submodules and your global and system Git settings, except `core.autocrlf`. It can't report a repository that has a clean or process filter in its settings.
+
+## See what changed
+
+1. Type `dev.allow git.diff` in the Host console. A diff can hold secrets from your files, so this has its own permission.
+2. In the Git status dialog, tap **View changes**. The button appears when tracked files have staged or unstaged changes.
+3. Tap a file to see its diff. **Back** returns one screen.
+
+A file with staged and unstaged edits appears twice. Added lines start with `+` and are green. Removed lines start with `-` and are amber. A renamed file appears as one deleted and one added file. Untracked files, conflicts, submodules, symbolic links and the lines of binary files are not shown. The list has up to 200 files and says when more exist. A diff is cut at 64 KB. The tablet can only look: it can't stage, commit or discard anything.
 
 ## The Dev menu
 

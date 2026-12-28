@@ -49,8 +49,8 @@ public sealed class ContractTests
         foreach (string name in new[]
         {
             "execute", "execute_feedback", "execute_shortcut", "execute_launch", "execute_open", "execute_script",
-            "execute_macro", "execute_media", "state", "state_actions", "state_profile", "projects", "git_status",
-            "vscode_open", "docker_list", "docker_control", "servers_status", "wsl_list", "wsl_open", "agents_list"
+            "execute_macro", "execute_media", "state", "state_actions", "state_profile", "projects", "git_status", "git_changes",
+            "git_change", "vscode_open", "docker_list", "docker_control", "servers_status", "wsl_list", "wsl_open", "agents_list"
         })
             await Match(tablet, name);
 

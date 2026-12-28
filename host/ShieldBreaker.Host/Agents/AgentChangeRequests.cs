@@ -58,7 +58,7 @@ internal sealed partial class AgentChangeHandler(AgentHub hub) : IDevRequest
     internal const int ReplyBytes = 16 * 1024;
 
     // Room for the names, the numbers and the envelope of the reply.
-    private const int EnvelopeBytes = 256;
+    internal const int EnvelopeBytes = 256;
 
     public string Type => "agent_change";
     public DevPermission? Permission => AgentPermissions.Read;
@@ -92,14 +92,14 @@ internal sealed partial class AgentChangeHandler(AgentHub hub) : IDevRequest
     }
 
     /// <summary>The length of a text as JSON, without its quotes. Some characters need up to six bytes.</summary>
-    private static int Bytes(string text) =>
+    internal static int Bytes(string text) =>
         JsonSerializer.SerializeToUtf8Bytes(text, ProbeProtocol.DisplayReplyOptions).Length - 2;
 
     /// <summary>
     /// A part holds as many whole lines as fit. Only a line that is longer than a part by itself is divided, never
     /// between the two halves of a character.
     /// </summary>
-    private static int PartEnd(string text, int start, int budget)
+    internal static int PartEnd(string text, int start, int budget)
     {
         int end = start, used = 0, first = 0;
         while (end < text.Length)

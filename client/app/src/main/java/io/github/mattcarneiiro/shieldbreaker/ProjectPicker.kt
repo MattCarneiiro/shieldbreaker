@@ -22,6 +22,9 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
     override var current: String? = null
         private set
     private var onSelected: ((Boolean) -> Unit)? = null
+
+    /** Opens the changed files of a project from its Git status. */
+    var onViewChanges: (String) -> Unit = {}
     private var requests: ProjectRequests? = null
     private var pending: ProjectCommand? = null
     private var dialog: AlertDialog? = null
@@ -51,6 +54,10 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
         if (!send(ProjectCommand.Select(name))) return false
         onSelected = done
         return true
+    }
+
+    fun showGitStatus() {
+        send(ProjectCommand.GitStatus)
     }
 
     fun receive(reply: ProjectReply) {
@@ -99,12 +106,14 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
             }
             "$branch\n\n$detail"
         }
-        dialog = AlertDialog.Builder(context)
+        val builder = AlertDialog.Builder(context)
             .setTitle(summary?.let { context.getString(R.string.git_project, it.project) } ?: context.getString(R.string.git_status))
             .setMessage(message)
             .setNeutralButton(R.string.git_refresh) { _, _ -> send(ProjectCommand.GitStatus) }
             .setPositiveButton(android.R.string.ok, null)
-            .show()
+        if (summary != null && summary.staged + summary.modified > 0)
+            builder.setNegativeButton(R.string.git_view_changes) { _, _ -> onViewChanges(summary.project) }
+        dialog = builder.show()
     }
 
     private fun show(reply: ProjectReply) {

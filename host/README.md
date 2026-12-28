@@ -216,6 +216,10 @@ Run the Host with Git for Windows available through an absolute directory on the
 
 The Host reads Git's machine-oriented status and keeps file names, paths and Git diagnostics on the PC. It disables optional index writes and lazy fetching. The query has a two-second time budget and excludes submodule changes. A repository with configured external clean or process filters reports Git status as unavailable for this query.
 
+`core.autocrlf` is the one setting that the Host takes from your own Git configuration. Without it, every line of a file with Windows line endings would count as changed.
+
+`dev.allow git.diff` lets the tablet open **View changes** from that dialog. It lists the staged and unstaged changes of tracked files and shows the diff of one file at a time. The Host runs `git diff` with external diff programs and text conversion off, under the same time budget. The tablet can ask only for a file of the latest list. File names and content leave the PC, so allow it only for projects whose content may appear on the tablet. The console never prints them.
+
 ### Open the selected project in VS Code
 
 Select a project on the tablet and run `dev.allow vscode.open` in the Host console. **Dev → Open in VS Code** then opens that folder on the PC. The tablet sends no path or argument.

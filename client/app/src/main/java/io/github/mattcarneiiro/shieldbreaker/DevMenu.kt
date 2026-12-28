@@ -1,6 +1,7 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.AlertDialog
+import android.os.Handler
 import android.widget.Button
 
 /** One entry of the Developer menu. Open runs on the main thread after the user picks the entry. */
@@ -72,6 +73,13 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
         return true
     }
 
+    /** Sends as soon as no other request is waiting, as long as the dialog is open. */
+    fun <T : Any> submitFor(dialog: AlertDialog, handler: Handler, request: DevRequest<T>, onReply: (T) -> Unit) {
+        if (!dialog.isShowing) return
+        val sent = submit(request) { if (dialog.isShowing) onReply(it) }
+        if (!sent) handler.postDelayed({ submitFor(dialog, handler, request, onReply) }, RETRY_MILLIS)
+    }
+
     fun sessionOpened(screen: AlertDialog, session: Long) {
         sessionScreen = screen to session
         onSessionSeen(session)
@@ -100,6 +108,8 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
     }
 
     companion object {
+        private const val RETRY_MILLIS = 250L
+
         /** Add one tool per line, in roadmap order. */
         val TOOLS: List<DevTool> = listOf(
             VsCodeTool,

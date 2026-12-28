@@ -72,6 +72,7 @@ Use `dev.allow <id>`.
 | `test.run` | Run the tests of the selected project. |
 | `build.run` | Run a build of the selected project. |
 | `log.read` | Read the output of the latest run in the selected project. |
+| `git.diff` | Read the uncommitted changes of the selected project, with file names and contents. |
 | `wsl.read` | List the WSL distributions. |
 | `wsl.open` | Open a terminal for one of them on the PC. |
 | `agent.read` | See your agents, their sessions, what they write and the files they change. |

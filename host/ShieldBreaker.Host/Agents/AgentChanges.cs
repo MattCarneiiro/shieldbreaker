@@ -75,7 +75,7 @@ internal sealed class AgentChanges
     }
 
     /// <summary>Keeps the whole lines from the start that fit.</summary>
-    private static string Cut(string text, int maxBytes)
+    internal static string Cut(string text, int maxBytes)
     {
         if (Encoding.UTF8.GetByteCount(text) <= maxBytes) return text;
         int bytes = 0, end = 0;

@@ -26,6 +26,8 @@ public sealed class SecurityPermissionTests
         ["builds_run"] = "build.run",
         ["docker_control"] = "docker.control",
         ["docker_list"] = "docker.read",
+        ["git_change"] = "git.diff",
+        ["git_changes"] = "git.diff",
         ["logs_read"] = "log.read",
         ["servers_status"] = null,
         ["tasks_list"] = null,
@@ -44,6 +46,8 @@ public sealed class SecurityPermissionTests
         var saved = new AgentSavedSessions(agents);
         var docker = new DockerEngine(new HttpClientHandler());
         var listed = new DockerListed();
+        var git = new GitDiff(null);
+        var changes = new GitListed();
         var wsl = new WslDistributions(null, () => throw new InvalidOperationException(),
             (_, _) => throw new InvalidOperationException(), _ => throw new InvalidOperationException());
         IDevRequest[] requests =
@@ -56,6 +60,8 @@ public sealed class SecurityPermissionTests
             new TaskRunHandler("tests_run", new("test.run", "Tests."), TaskKind.Test, [], runner),
             new TaskRunHandler("builds_run", new("build.run", "Build."), TaskKind.Build, [], runner),
             new LogReadHandler(runner),
+            new GitChangesHandler(git, changes),
+            new GitChangeHandler(git, changes),
             new WslListRequest(wsl),
             new WslOpenRequest(wsl),
             new ServersStatusRequest(LocalServers.Empty),

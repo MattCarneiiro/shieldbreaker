@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.48.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.49.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -34,6 +34,8 @@ In a paired session with the matching Host, tap **Projects** to see the availabl
 Projects come from the workspace list registered on the PC. Their paths stay there. Selecting a project opens no files and runs no actions.
 
 After selecting a project, reopen **Projects** and tap **Git status**. The Host reports the current branch, detached HEAD or a branch with no commits, and the counts of staged, unstaged, untracked and conflicted entries. **Refresh** reads the current status again. It uses the local working tree and Git installation on the PC. File names and paths stay on the Host.
+
+**View changes** appears when tracked files have staged or unstaged changes. With the `git.diff` grant, it lists them and shows the diff of the file you tap. **Back** returns to the list and then to the status. [GitChangesTool](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/GitChangesTool.kt) keeps nothing after the screens close.
 
 ## Developer tools
 

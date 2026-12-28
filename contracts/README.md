@@ -246,6 +246,18 @@ A cursor is `new` or `<host run>:<position>`. `new` returns only the cursor wher
 
 On `ok`, `data` holds the next `cursor`, the `notices` in order and `skipped`, which says that older notices are gone. Each notice has the `kind`, the `agent` name, the `project` and the `session` number. The kinds are `completed`, `failed`, `ended` for a program that ended without being asked to, and `waiting` for a turn that needs an approval. An interrupted turn and a session that the user ends give no notice. The Host keeps the latest 32 notices in memory and leaves out sessions that are no longer listed. The reply frame can be up to 4096 bytes, and notices that do not fit come with the next cursor. See the [schema](v1/agent_notices.schema.json).
 
+## Version 1 · Git changes
+
+[git_changes](v1/git_changes.json) lists the staged and unstaged changes of tracked files in the selected project and needs the `git.diff` grant. It has no arguments. [git_changes_ack](v1/git_changes_ack.json) has the status `ok`, `no_project`, `not_repository`, `git_unavailable` or `failed`.
+
+On `ok`, `data` holds the `project` name, the `changes`, staged ones first, and `skipped`, which says that the list is not complete. Each change has an `id`, a `path`, `staged`, a `kind`, the `added` and `removed` line counts and `binary`. The kinds are `added`, `modified` and `deleted`. The path is relative to the project, and a long one is shortened in the middle to 120 characters. An `id` is valid until the next list. This reply can use frames of up to 16384 bytes. See the [schema](v1/git_changes.schema.json).
+
+## Version 1 · Git change
+
+[git_change](v1/git_change.json) asks for one part of a diff and needs the `git.diff` grant. Its `change` is `id:position` in decimal. The first request uses position `0` and reads the file again. Each later one uses `next` of the last reply and continues the same text. [git_change_ack](v1/git_change_ack.json) adds the status `gone`, for an `id` that is not in the latest list of the selected project.
+
+On `ok`, `data` holds the `path`, the `text`, `next` and `truncated`, with the same rules as in [agent change](#version-1--agent-change). The text has only the lines of the diff, without the headers of Git. This reply can use frames of up to 16384 bytes. See the [schema](v1/git_change.schema.json).
+
 ## Version 1 · Agent changes
 
 [agent_changes](v1/agent_changes.json) lists the files that one `session` changed in the selected project and needs the `agent.read` grant. [agent_changes_ack](v1/agent_changes_ack.json) has the status `ok`, `no_project` or `gone`. `gone` means that the selected project has no session with this number.
@@ -293,6 +305,10 @@ Test-Json -Path v1/projects.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/projects_ack.json -SchemaFile v1/projects.schema.json
 Test-Json -Path v1/git_status.json -SchemaFile v1/git_status.schema.json
 Test-Json -Path v1/git_status_ack.json -SchemaFile v1/git_status.schema.json
+Test-Json -Path v1/git_changes.json -SchemaFile v1/git_changes.schema.json
+Test-Json -Path v1/git_changes_ack.json -SchemaFile v1/git_changes.schema.json
+Test-Json -Path v1/git_change.json -SchemaFile v1/git_change.schema.json
+Test-Json -Path v1/git_change_ack.json -SchemaFile v1/git_change.schema.json
 Test-Json -Path v1/vscode_open.json -SchemaFile v1/vscode_open.schema.json
 Test-Json -Path v1/vscode_open_ack.json -SchemaFile v1/vscode_open.schema.json
 Test-Json -Path v1/docker_list.json -SchemaFile v1/docker_list.schema.json
