@@ -370,6 +370,8 @@ A `claude_code` agent is the `claude.exe` of Claude Code, installed and signed i
 
 When Claude Code asks before a tool, the Host declines. Your Claude Code settings can still allow tools without asking, so check them.
 
+Claude Code has no command that lists conversations, and the Host doesn't read its files. So only the conversations that this Host opened can be continued, after their first completed turn. `%LOCALAPPDATA%\ShieldBreaker\claude-sessions.json` keeps the ID, project folder and time of up to 10 per project and 80 in total, never what was written. Delete the file to empty the list.
+
 ## Contextual pages
 
 Create `%LOCALAPPDATA%\ShieldBreaker\profiles.json` on the Windows PC and restart the authenticated Host. For example:
