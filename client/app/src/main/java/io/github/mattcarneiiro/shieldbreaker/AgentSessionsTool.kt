@@ -120,6 +120,7 @@ internal object AgentSessionsTool : DevTool {
     /** Sent once. A lost reply is not repeated, and the list shows what happened. */
     private fun end(menu: DevMenu, entry: AgentSessionEntry, title: String) {
         val sent = menu.submit(AgentCloseRequest(entry.session.id)) { reply ->
+            if (reply == AgentCloseReply.CLOSED || reply == AgentCloseReply.GONE) menu.onSessionSeen(entry.session.id)
             when (reply) {
                 AgentCloseReply.CLOSED -> open(menu)
                 AgentCloseReply.BUSY -> tell(menu, title, menu.context.getString(R.string.agent_sessions_busy))

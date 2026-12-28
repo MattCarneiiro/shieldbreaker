@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.45.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.46.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -90,6 +90,8 @@ A line above the text says what the agent does, and **Prompt** works only while 
 **Stop** asks the agent to end its turn, without a confirmation. It works while the agent works or waits for an approval and shows **Stopping…** until the turn ends. Changes that the agent already made stay. The Host needs `dev.allow agent.cancel`. Without it, the blocked message replaces the screen.
 
 **Dev → Agent sessions** lists the sessions of every project, the one used latest first, with the agent, the project, the start of the first prompt, the state and how many of the four run. **Open** shows the session screen. For a session of another project, the tablet asks before it switches the project. **End session** asks for confirmation, then removes the session and closes its program on the PC. The saved conversation is not deleted. A session that is starting, working or waiting can't be ended: stop it first. The list needs `dev.allow agent.read`, and ending needs `dev.allow agent.cancel`. Two sessions that may write in the same project can change the same file.
+
+While the tablet is connected, a banner over the header says that an agent finished, failed or ended on its own, for example **Codex in Demo finished.**, and counts the sessions with news. Tap it to open the session, with a question first when the session is in another project. **Dismiss** removes all notices. The banner lies over the header, so no deck button moves while you use it, and it does not appear for the session on the screen. When you disconnect, it hides so that **Connect** is free, and it returns with the next connection. It is not an Android notification: there is no sound and no new permission. What happens while the app is closed appears when you connect again, as long as the Host keeps running. The Host needs `dev.allow agent.read`. A Host without notices closes the connection on the question, so the app stops asking after two attempts until you disconnect.
 
 ## Buttons
 

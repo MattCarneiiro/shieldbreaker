@@ -356,6 +356,8 @@ With `agent.read`, the tablet also follows what a session does: the prompts, the
 
 The same grant covers the state of a session, such as working or idle, and how its latest turn ended.
 
+It also covers notices. While connected, the tablet asks which sessions finished a turn, failed or ended on their own, and shows a banner. A notice holds the kind, the agent and project names and the session number, never what was written. The Host keeps the latest 32 in memory and prints nothing about them.
+
 `dev.allow agent.cancel` lets the tablet stop a running turn and end a session that does nothing, and `agent.stop` in the console stops every running turn without a grant. The Host asks the agent to stop and keeps the session for the next prompt. An agent that still works 10 seconds later loses its session, and the Host ends its program. Changes that the agent already made stay.
 
 ### Codex

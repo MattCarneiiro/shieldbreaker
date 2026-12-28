@@ -149,6 +149,7 @@ internal class AgentSessionDialog(
             .setPositiveButton(R.string.agent_session_close, null)
             .setNeutralButton(R.string.agent_session_prompt) { _, _ -> prompt() }
             .setNegativeButton(R.string.agent_session_stop, null))
+        menu.sessionOpened(dialog, session)
         // Closing, a lost connection and a stopped Activity all dismiss the dialog.
         dialog.setOnDismissListener { handler.removeCallbacks(tick) }
         // A plain button listener would close the screen.
