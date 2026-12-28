@@ -24,6 +24,7 @@ Find the message that you see, then read its cause and what to do. App messages 
 | `adb` is not recognized | Platform-Tools is not on the path. | Add it to the path, or pass `-Adb` with the full path of `adb.exe` to the script. |
 | `adb devices` shows `unauthorized` | The tablet has not accepted this PC. | Unlock the tablet and accept **Allow USB debugging**. |
 | `adb devices` shows nothing | A charge-only cable, or USB debugging is off. | Use a data cable and check **Developer options**. |
+| `adb devices` shows nothing after the tablet restarted | The running `adb` server missed its return. | Unplug the cable and plug it in again. If that does not help, close other programs that use `adb`, run `adb kill-server` and try again. |
 | The install reports an incompatible update | The installed app was signed on another PC. | Export your [layout](deck.md#export-and-import-the-layout), then uninstall the app. This deletes its pairing and pages, so [pair again](#start-the-pairing-again). |
 
 ## Pairing is refused
@@ -77,6 +78,7 @@ Wi-Fi needs a pairing that you made over USB. Start the Host with `.\scripts\Sta
 | **Use a private IPv4 address, such as 192.168.1.10.** | The app accepts only a private IPv4 address. | Type the address that the script shows. |
 | **Wi-Fi unavailable** | The tablet has no active Wi-Fi network without a VPN. | Connect to Wi-Fi and turn off the VPN. |
 | **Wi-Fi not verified** or **Wi-Fi · Reconnecting…** | The tablet can't reach the PC. | Check the list below. |
+| The tablet joins the network in the Android settings and leaves it again | The network uses WPA3. The tablet could not stay on a WPA3 network in our tests. | Put the tablet on a WPA2 network that reaches the PC. Many routers can offer one. |
 | **Wi-Fi verification unavailable. Check the pairing and local address.** | The Host could not start on that address. | Check the address and the pairing. |
 
 Check these:
@@ -86,7 +88,7 @@ Check these:
 3. The router does not isolate Wi-Fi clients. Guest networks often do.
 4. Windows Firewall lets inbound TCP 38472 reach the Host.
 
-ShieldBreaker creates and changes no firewall rule. Windows may ask you about the Host when it first listens. You decide what to allow. If you add a rule, limit it to that port and to private networks. USB needs no firewall change.
+ShieldBreaker creates and changes no firewall rule. Windows may ask you about the Host when it first listens. You decide what to allow. If you answer **Allow** there, Windows lets that program receive connections on every port and from every address. If you add a rule, limit it to that port and to private networks. USB needs no firewall change.
 
 ## Blocked on the PC
 

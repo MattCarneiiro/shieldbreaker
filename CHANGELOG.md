@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added WPA3 networks and a restarted tablet to the troubleshooting page, and made the test of the task time limit independent of the speed of the PC (QA-005).
 - Added the user documentation in `docs/`, from installation to troubleshooting, with a Host test for its configuration examples, commands and permissions (QA-006).
 - Hardened the Host and the tablet after a security review: a peer without the pairing can't block the tablet, listed scripts and targets can't be replaced by a file with a similar name, direction marks show as escapes and developer dialogs ignore covered taps (QA-003).
 - Added integration and contract tests for the Host and the client, and `scripts/Test-All.ps1` to run every test (QA-001).
