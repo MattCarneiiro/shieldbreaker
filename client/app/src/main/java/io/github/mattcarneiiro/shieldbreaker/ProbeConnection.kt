@@ -37,6 +37,7 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                  onResult: (ActionFeedback) -> Unit, includeProfile: () -> Boolean = { false },
                  onProjectsReady: (ProjectRequests) -> Unit = {},
                  onProjectReply: (ProjectReply) -> Unit = {},
+                 onGitStatus: (GitStatusReply) -> Unit = {},
                  onSnapshot: (HostSnapshot) -> Unit) {
         val target = if (host == null) {
             InetSocketAddress("127.0.0.1", port)
@@ -58,10 +59,17 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                 onSnapshot(first)
                 while (!socket.isClosed) {
                     projects.take()?.let { command ->
-                        val request = ProjectRequest(command)
-                        val reply = stream.roundTrip(request.encode())?.let(request::decode)
-                            ?: throw ProtocolException("Invalid project acknowledgement")
-                        onProjectReply(reply)
+                        if (command == ProjectCommand.GitStatus) {
+                            val request = GitStatusRequest()
+                            val reply = stream.roundTrip(request.encode())?.let(request::decode)
+                                ?: throw ProtocolException("Invalid Git status acknowledgement")
+                            onGitStatus(reply)
+                        } else {
+                            val request = ProjectRequest(command)
+                            val reply = stream.roundTrip(request.encode())?.let(request::decode)
+                                ?: throw ProtocolException("Invalid project acknowledgement")
+                            onProjectReply(reply)
+                        }
                     }
                     val nextRefresh = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
                     while (!socket.isClosed) {

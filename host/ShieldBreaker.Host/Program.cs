@@ -65,9 +65,11 @@ try
     var workspaceRegistry = workspaces?.Registry ?? WorkspaceRegistry.Empty;
     if (workspaceRegistry.All.Count > 0)
         Console.WriteLine($"Workspaces loaded: {workspaceRegistry.All.Count}. See workspace.list.");
+    var git = pairing is null ? null : GitStatus.FromPath();
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
-            activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry);
+            activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,
+            gitStatus: git is null ? null : git.Read);
     if (server is not null)
     {
         Console.WriteLine(wifi is not null ? $"Authenticated Wi-Fi ready on {wifi}:{server.Port}."

@@ -192,4 +192,16 @@
     <string name="project_cleared">Project selection cleared.</string>
     <string name="project_unavailable">That project is no longer available on the PC.</string>
     <string name="project_clear">Clear selection</string>
+    <string name="git_status">Git status</string>
+    <string name="git_project">Git · %1$s</string>
+    <string name="git_branch">Branch · %1$s</string>
+    <string name="git_initial">Branch · %1$s (no commits)</string>
+    <string name="git_detached">Detached HEAD</string>
+    <string name="git_clean">Working tree clean</string>
+    <string name="git_counts">Staged · %1$d\nModified but unstaged · %2$d\nUntracked entries · %3$d\nConflicts · %4$d</string>
+    <string name="git_refresh">Refresh</string>
+    <string name="git_no_project">Select an available project first.</string>
+    <string name="git_not_repository">The selected folder is not a Git working tree root.</string>
+    <string name="git_unavailable">Git is unavailable on the Windows Host.</string>
+    <string name="git_failed">Could not read Git status on the Windows Host.</string>
 </resources>

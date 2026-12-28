@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicReference
 internal sealed interface ProjectCommand {
     data object ListAvailable : ProjectCommand
     data object Clear : ProjectCommand
+    data object GitStatus : ProjectCommand
     data class Select(val name: String) : ProjectCommand
 }
 
@@ -23,6 +24,9 @@ internal enum class ProjectStatus(val wireName: String) {
 
 internal data class ProjectReply(val names: List<String>, val selected: String?, val status: ProjectStatus)
 
+internal fun validProjectName(name: String) = name.length in 1..32 && name.first().isLetterOrDigit() &&
+    !name.endsWith(' ') && "  " !in name && name.all { it.isLetterOrDigit() || it in " .-_" }
+
 /** One queue per socket. Closing a connection discards its queued project request. */
 internal class ProjectRequests {
     private val queued = AtomicReference<ProjectCommand?>()
@@ -31,6 +35,8 @@ internal class ProjectRequests {
 }
 
 internal class ProjectRequest(private val command: ProjectCommand, private val id: UUID = UUID.randomUUID()) {
+    init { require(command != ProjectCommand.GitStatus) }
+
     fun encode(): ByteArray = JsonObject().apply {
         addProperty("version", 1)
         addProperty("type", "projects")
@@ -39,6 +45,7 @@ internal class ProjectRequest(private val command: ProjectCommand, private val i
             ProjectCommand.ListAvailable -> Unit
             ProjectCommand.Clear -> add("project", JsonNull.INSTANCE)
             is ProjectCommand.Select -> addProperty("project", command.name)
+            ProjectCommand.GitStatus -> error("Git status uses a separate request")
         }
     }.toString().toByteArray()
 
@@ -93,6 +100,7 @@ internal class ProjectRequest(private val command: ProjectCommand, private val i
                 ProjectStatus.UNAVAILABLE -> command.name !in available
                 else -> false
             }
+            ProjectCommand.GitStatus -> false
         }
         return if (matches) ProjectReply(available, selected, result) else null
     }
@@ -103,9 +111,7 @@ internal class ProjectRequest(private val command: ProjectCommand, private val i
         reader.beginArray()
         while (reader.hasNext()) {
             val name = reader.stringOrNull() ?: return null
-            if (name.length !in 1..32 || !name.first().isLetterOrDigit() ||
-                name.endsWith(' ') || "  " in name || name.any { !it.isLetterOrDigit() && it !in " .-_" } ||
-                names.size == 8 || name in names) return null
+            if (!validProjectName(name) || names.size == 8 || name in names) return null
             names.add(name)
         }
         reader.endArray()

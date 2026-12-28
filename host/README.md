@@ -203,6 +203,12 @@ Using Android client 0.28.0 or later, connect a paired session and tap **Project
 
 The current selection belongs to the authenticated socket. Disconnecting clears it, including before automatic reconnection. The tablet receives names and selection status. Workspace paths remain on the Host, and selection grants no action permissions.
 
+### Git status for a registered project
+
+Run the Host with Git for Windows available through an absolute directory on the Host's PATH. Register the root of a working tree, including a linked worktree if needed. Select it on client 0.29.0 or later. Open **Projects → Git status** to query the branch and local changes.
+
+The Host reads Git's machine-oriented status and keeps file names, paths and Git diagnostics on the PC. It disables optional index writes and lazy fetching. The query has a two-second time budget and excludes submodule changes. A repository with configured external clean or process filters reports Git status as unavailable for this query.
+
 ## Contextual pages
 
 Create `%LOCALAPPDATA%\ShieldBreaker\profiles.json` on the Windows PC and restart the authenticated Host. For example:

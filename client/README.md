@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.28.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.29.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -32,6 +32,8 @@ An unmatched profile or a lost connection returns to your last manual page. The 
 In a paired session with the matching Host, tap **Projects** to see the available workspace names. Tap a name to select it. Open **Projects** again to view the checked selection or choose **Clear selection**. The selection ends when the session ends.
 
 Projects come from the workspace list registered on the PC. Their paths stay there. Selecting a project opens no files and runs no actions.
+
+After selecting a project, reopen **Projects** and tap **Git status**. The Host reports the current branch, detached HEAD or a branch with no commits, and the counts of staged, unstaged, untracked and conflicted entries. **Refresh** reads the current status again. It uses the local working tree and Git installation on the PC. File names and paths stay on the Host.
 
 ## Buttons
 
