@@ -58,7 +58,7 @@ public class DockerListTests
     public void BlockedOrMalformedRequestsNeverReachDocker()
     {
         var docker = new FakeDocker();
-        var dev = new DevRequests(new DockerListRequest(new DockerEngine(docker)));
+        var dev = new DevRequests(new DockerListRequest(new DockerEngine(docker), new DockerListed()));
         var protocol = new ProbeProtocol(dev: dev);
         Assert.Equal("docker.read", Assert.Single(dev.Permissions).Id);
         Assert.Contains("\"status\":\"blocked\"", Encoding.UTF8.GetString(Respond(Fixture("docker_list"))!.Body));
@@ -108,7 +108,7 @@ public class DockerListTests
         var entries = Enumerable.Range(0, 24)
             .Select(i => FakeDocker.Container(i, new string('n', 64), "running", new string('i', 96))).ToArray();
         var engine = new DockerEngine(new FakeDocker(FakeDocker.List(entries)));
-        var dev = new DevRequests(new DockerListRequest(engine));
+        var dev = new DevRequests(new DockerListRequest(engine, new DockerListed()));
         dev.SetAllowed("docker.read", true);
         var reply = new ProbeProtocol(dev: dev).Respond(Fixture("docker_list"), authenticated: true,
             session: new HostSnapshot(false, 1), projects: new ProjectSelection(WorkspaceRegistry.Empty, _ => true))!;
@@ -211,7 +211,7 @@ public class DockerListTests
 
     private static JsonNode Send(FakeDocker docker, byte[] message, out string log)
     {
-        var dev = new DevRequests(new DockerListRequest(new DockerEngine(docker)));
+        var dev = new DevRequests(new DockerListRequest(new DockerEngine(docker), new DockerListed()));
         dev.SetAllowed("docker.read", true);
         var reply = new ProbeProtocol(dev: dev).Respond(message, authenticated: true,
             session: new HostSnapshot(false, 1), projects: new ProjectSelection(WorkspaceRegistry.Empty, _ => true));

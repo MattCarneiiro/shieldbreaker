@@ -139,9 +139,24 @@ Use [vscode_open](v1/vscode_open.json), a developer request with no arguments, t
 
 Only `ok` has `data`, with `containers` and `truncated`. Each container has an `id` of 12 lowercase hex characters, a `name` of up to 64 characters without a leading slash, an `image` of up to 96 characters and a `state`: `created`, `running`, `paused`, `restarting`, `removing`, `exited`, `dead` or `unknown`. Running containers come first, then the rest, each group by name. The Host sends at most 24 and sets `truncated` when it leaves any out. Environment, ports, mounts, labels and commands never leave the PC.
 
+## Version 1 · Docker container control
+
+[docker_control](v1/docker_control.json) starts, stops or restarts one container. Its string arguments are `container`, the 12-character ID from [docker_list](v1/docker_list_ack.json), and `operation`, one of `start`, `stop` or `restart`. It needs the `docker.control` grant, separate from `docker.read`. [docker_control_ack](v1/docker_control_ack.json) has no `data`. See the [schema](v1/docker_control.schema.json).
+
+| Status | Meaning |
+| --- | --- |
+| `requested` | The Host sent the operation to Docker in the background. The outcome stays on the Host console. |
+| `not_found` | The ID was not in the latest list sent on this connection, or the container is gone. |
+| `not_applicable` | The current state doesn't allow it. Start needs `created` or `exited`. Stop and restart need `running`. |
+| `busy` | An earlier operation on this container has not finished. |
+| `docker_unavailable` | The Host could not reach Docker to check the container. |
+| `failed` | Docker's answer to that check was not usable. |
+
+The Host reads the container's state again before acting. `requested` does not mean that the operation succeeded. Send `docker_list` again to see the state. The client never resends a control request.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All thirty-seven examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All thirty-nine examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -164,6 +179,8 @@ Test-Json -Path v1/vscode_open.json -SchemaFile v1/vscode_open.schema.json
 Test-Json -Path v1/vscode_open_ack.json -SchemaFile v1/vscode_open.schema.json
 Test-Json -Path v1/docker_list.json -SchemaFile v1/docker_list.schema.json
 Test-Json -Path v1/docker_list_ack.json -SchemaFile v1/docker_list.schema.json
+Test-Json -Path v1/docker_control.json -SchemaFile v1/docker_control.schema.json
+Test-Json -Path v1/docker_control_ack.json -SchemaFile v1/docker_control.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json

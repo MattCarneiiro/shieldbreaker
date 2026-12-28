@@ -68,9 +68,11 @@ try
     var git = pairing is null ? null : GitStatus.FromPath();
     // Developer requests from the tablet. Add one handler per line.
     var docker = DockerEngine.Local();
+    var listedContainers = new DockerListed();
     var dev = new DevRequests(
         VsCodeOpen.CreateForWindows(),
-        new DockerListRequest(docker));
+        new DockerListRequest(docker, listedContainers),
+        new DockerControlRequest(docker, listedContainers, Console.Out));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,

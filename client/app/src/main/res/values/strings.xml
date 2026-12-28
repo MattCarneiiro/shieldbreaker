@@ -218,7 +218,7 @@
     <string name="docker_refresh">Refresh</string>
     <string name="docker_row">%1$s\n%2$s · %3$s</string>
     <string name="docker_empty">Docker has no containers on the PC.</string>
-    <string name="docker_truncated">Partial list. Containers shown: %1$d.</string>
+    <string name="docker_partial">Docker containers (partial list)</string>
     <string name="docker_unavailable">Docker is not running on the Windows Host.</string>
     <string name="docker_failed">Could not list containers on the Windows Host.</string>
     <string name="docker_created">Created</string>
@@ -229,4 +229,18 @@
     <string name="docker_exited">Stopped</string>
     <string name="docker_dead">Dead</string>
     <string name="docker_unknown">Unknown state</string>
+    <string name="docker_details">Image: %1$s\nState: %2$s\nID: %3$s</string>
+    <string name="docker_no_actions">No actions are available in this state.</string>
+    <string name="docker_back">Back</string>
+    <string name="docker_start">Start</string>
+    <string name="docker_stop">Stop</string>
+    <string name="docker_restart">Restart</string>
+    <string name="docker_confirm_start">Start the container %1$s on the PC?</string>
+    <string name="docker_confirm_stop">Stop the container %1$s on the PC?</string>
+    <string name="docker_confirm_restart">Restart the container %1$s on the PC?</string>
+    <string name="docker_requested">%1$s requested for %2$s. The PC runs it in the background. Tap Refresh to see the state.</string>
+    <string name="docker_not_found">This container is no longer in the list. Tap Refresh.</string>
+    <string name="docker_not_applicable">The container changed state, so this action no longer applies. Tap Refresh.</string>
+    <string name="docker_busy">Another operation on this container is still running.</string>
+    <string name="docker_control_failed">The Windows Host could not request this action.</string>
 </resources>

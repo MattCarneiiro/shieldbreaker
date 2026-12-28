@@ -28,11 +28,14 @@ internal sealed class DockerEngine
     // Both stay below the two seconds that a developer request may take.
     private static readonly TimeSpan ReadBudget = TimeSpan.FromMilliseconds(1500);
     private static readonly TimeSpan ConnectBudget = TimeSpan.FromMilliseconds(500);
+    // Stop and restart wait for the container, so this one runs outside the request.
+    private static readonly TimeSpan ControlBudget = TimeSpan.FromSeconds(60);
     private static readonly string[] States = ["created", "running", "paused", "restarting", "removing", "exited", "dead"];
     private readonly HttpClient client;
     private readonly TimeSpan readBudget;
+    private readonly TimeSpan controlBudget;
 
-    internal DockerEngine(HttpMessageHandler transport, TimeSpan? readBudget = null)
+    internal DockerEngine(HttpMessageHandler transport, TimeSpan? readBudget = null, TimeSpan? controlBudget = null)
     {
         client = new HttpClient(transport)
         {
@@ -41,6 +44,7 @@ internal sealed class DockerEngine
             Timeout = Timeout.InfiniteTimeSpan
         };
         this.readBudget = readBudget ?? ReadBudget;
+        this.controlBudget = controlBudget ?? ControlBudget;
     }
 
     internal static DockerEngine Local() => new(PipeTransport(PipeName));
@@ -85,6 +89,39 @@ internal sealed class DockerEngine
             or JsonException or InvalidOperationException)
         {
             return new("failed", []);
+        }
+    }
+
+    /// <summary>
+    /// Starts, stops or restarts the container with this full ID. Returns a short outcome for the local console
+    /// instead of throwing for engine failures.
+    /// </summary>
+    internal async Task<string> ControlAsync(string fullId, string operation)
+    {
+        using var budget = new CancellationTokenSource(controlBudget);
+        try
+        {
+            using var response = await client.PostAsync($"containers/{fullId}/{operation}", null, budget.Token)
+                .WaitAsync(budget.Token);
+            return response.StatusCode switch
+            {
+                HttpStatusCode.NoContent => "done",
+                HttpStatusCode.NotModified => "already in that state",
+                HttpStatusCode.NotFound => "the container no longer exists",
+                var status => $"failed with HTTP {(int)status}"
+            };
+        }
+        catch (HttpRequestException error) when (error.HttpRequestError == HttpRequestError.ConnectionError)
+        {
+            return "Docker is unavailable";
+        }
+        catch (OperationCanceledException)
+        {
+            return "no answer in time, check the container in Docker";
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException)
+        {
+            return "failed, check the container in Docker";
         }
     }
 
