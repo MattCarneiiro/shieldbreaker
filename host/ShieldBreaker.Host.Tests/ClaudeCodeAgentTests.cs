@@ -292,6 +292,103 @@ public sealed class ClaudeCodeAgentTests
         Assert.Empty(claude.Calls);
     }
 
+    private static string Use(string id, string tool, object input) => Assistant(JsonSerializer.Serialize(
+        new { type = "tool_use", id, name = tool, input }));
+
+    private static string Result(string id, bool failed = false, string parent = "null") =>
+        $$$"""{"type":"user","parent_tool_use_id":{{{parent}}},"message":{"content":[{"type":"tool_result","tool_use_id":"{{{id}}}","is_error":{{{(failed ? "true" : "false")}}},"content":"x"}]}}""";
+
+    private static object Replace(string path, string before, string after) =>
+        new { file_path = path, old_string = before, new_string = after };
+
+    [Fact]
+    public void AnEditBecomesAChangeWhenItsToolSucceeds()
+    {
+        Ready().Prompt("Hello");
+        claude.Says(Use("1", "Edit", Replace(@"C:\Work\Shield\src\a.cs", "one\ntwo", "one\nthree")),
+            Use("2", "Write", new { file_path = "notes.txt", content = "first\nsecond\n" }),
+            Use("3", "MultiEdit", new
+            {
+                file_path = @"C:\Work\Shield\b.cs",
+                edits = new object[]
+                {
+                    new { old_string = "a", new_string = "b" },
+                    new { old_string = "c", new_string = "", replace_all = true }
+                }
+            }));
+        Assert.Empty(claude.Changes);
+        claude.Says(Result("2"), Result("1"), Result("3"), Result("1"), Result("unknown"));
+        Assert.Equal(
+        [
+            new AgentChange("notes.txt", AgentChangeKind.Modified, "+first\n+second"),
+            new AgentChange(@"src\a.cs", AgentChangeKind.Modified, "@@\n one\n-two\n+three"),
+            new AgentChange("b.cs", AgentChangeKind.Modified, "@@\n-a\n+b\n@@ every occurrence @@\n-c")
+        ], claude.Changes);
+    }
+
+    [Fact]
+    public void AFailedToolChangesNothingAndASubagentDoes()
+    {
+        Ready().Prompt("Hello");
+        claude.Says(Use("1", "Edit", Replace("a.cs", "a", "b")), Result("1", failed: true), Result("1"));
+        Assert.Empty(claude.Changes);
+        claude.Calls.Clear();
+        claude.Says(Assistant(JsonSerializer.Serialize(new
+        {
+            type = "tool_use", id = "2", name = "Edit", input = Replace("sub.cs", "a", "b")
+        }), ",\"parent_tool_use_id\":\"task\""), Result("2", parent: "\"task\""));
+        Assert.Equal("sub.cs", Assert.Single(claude.Changes).Path);
+        // Its steps still don't become events.
+        Assert.Empty(claude.Calls);
+    }
+
+    [Theory]
+    [InlineData("Read", "{\"file_path\":\"a\"}")]
+    [InlineData("Edit", "{\"file_path\":\"a\",\"old_string\":\"a\"}")]
+    [InlineData("Edit", "{\"old_string\":\"a\",\"new_string\":\"b\"}")]
+    [InlineData("MultiEdit", "{\"file_path\":\"a\",\"edits\":[]}")]
+    [InlineData("MultiEdit", "{\"file_path\":\"a\",\"edits\":\"x\"}")]
+    [InlineData("Write", "{\"file_path\":\"a\",\"content\":1}")]
+    public void AnotherToolOrAnUnreadableInputChangesNothing(string tool, string input)
+    {
+        Ready().Prompt("Hello");
+        claude.Says(Assistant($$"""{"type":"tool_use","id":"1","name":"{{tool}}","input":{{input}}}"""),
+            Result("1"), """{"type":"user","message":{"content":"text"}}""");
+        Assert.Empty(claude.Changes);
+    }
+
+    [Fact]
+    public void AnEditWithoutAResultIsForgottenAtTheEndOfTheTurn()
+    {
+        var connection = Ready();
+        connection.Prompt("Hello");
+        claude.Says(Use("1", "Edit", Replace("a.cs", "a", "b")), FakeClaude.Completed, Result("1"));
+        connection.Prompt("Again");
+        claude.Says(Result("1"));
+        Assert.Empty(claude.Changes);
+    }
+
+    [Fact]
+    public void TheWaitingEditsAreLimited()
+    {
+        Ready().Prompt("Hello");
+        for (int number = 0; number <= ClaudeEdits.MaxWaiting; number++)
+            claude.Says(Use($"{number}", "Write", new { file_path = $"{number}", content = "a" }));
+        claude.Says(Result("0"), Result("1"));
+        Assert.Equal("1", Assert.Single(claude.Changes).Path);
+
+        string content = string.Concat(Enumerable.Repeat("0123456789\n", ClaudeEdits.MaxDiffChars / 8));
+        claude.Says(Use("long", "Write", new { file_path = "long", content }), Result("long"));
+        Assert.Equal(ClaudeEdits.MaxDiffChars, claude.Changes[^1].Diff.Length);
+
+        // Even one huge line reaches the Host long enough to be marked as cut.
+        claude.Says(Use("line", "Write", new { file_path = "line", content = new string('x', 600_000) }),
+            Result("line"));
+        var changes = new AgentChanges();
+        changes.Add(claude.Changes[^1]);
+        Assert.True(changes.Find(1)!.Truncated);
+    }
+
     [Fact]
     public void ASessionRunsATurnThroughTheHub()
     {
@@ -302,12 +399,15 @@ public sealed class ClaudeCodeAgentTests
         Assert.Equal(AgentStart.Started, hub.Start(FakeClaude.Definition(), project, null, out var session));
         Assert.Equal(AgentPrompt.Accepted, session!.Prompt("Hello"));
         claude.Says(FakeClaude.Opened, Ask("a", "Bash", """{"command":"git push"}"""),
+            Use("e", "Edit", Replace("a.cs", "secret", "value")), Result("e"),
             Assistant("""{"type":"text","text":"Declined."}"""), FakeClaude.Completed);
 
         Assert.Equal((AgentState.Idle, AgentTurn.Completed), (session.Snapshot.State, session.Snapshot.LastTurn));
         Assert.Equal(claude.Commands[0].Arguments[^1], session.SavedId);
-        Assert.Equal([AgentEventKind.Prompt, AgentEventKind.Notice, AgentEventKind.Message],
+        Assert.Equal([AgentEventKind.Prompt, AgentEventKind.Notice, AgentEventKind.Activity, AgentEventKind.Message],
             session.Read(0, 10).Events.Select(item => item.Kind));
+        Assert.Equal("a.cs", Assert.Single(session.Changes.List().NewestFirst).Path);
+        Assert.DoesNotContain("secret", string.Concat(log));
         Assert.Contains(Response("a", """{"behavior":"deny","message":"Declined by the user."}"""), claude.Sent);
         Assert.DoesNotContain("git push", string.Concat(log));
     }

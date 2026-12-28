@@ -22,6 +22,7 @@ internal sealed class FakeClaude : IAgentTransport, IAgentSink
     internal List<AgentCommand> Commands { get; } = [];
     internal List<string> Sent { get; } = [];
     internal List<string> Calls { get; } = [];
+    internal List<AgentChange> Changes { get; } = [];
     internal Action<AgentApproval>? OnApproval { get; set; }
     internal bool Disposed { get; private set; }
 
@@ -51,6 +52,8 @@ internal sealed class FakeClaude : IAgentTransport, IAgentSink
     public void Ready(string savedId) => Calls.Add($"ready {savedId}");
 
     public void Event(AgentEventKind kind, string text) => Calls.Add($"{kind}: {text}");
+
+    public void Changed(AgentChange change) => Changes.Add(change);
 
     public void TurnEnded(AgentTurn result, string? error = null) =>
         Calls.Add(error is null ? $"turn {result}" : $"turn {result}: {error}");

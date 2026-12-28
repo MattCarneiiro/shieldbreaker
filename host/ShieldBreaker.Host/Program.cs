@@ -112,6 +112,8 @@ try
         new AgentResumeHandler(savedAgents),
         new AgentPromptHandler(agents),
         new AgentEventsHandler(agents),
+        new AgentChangesHandler(agents),
+        new AgentChangeHandler(agents),
         new AgentStateHandler(agents),
         new AgentCancelHandler(agents),
         new AgentSessionsHandler(agents),

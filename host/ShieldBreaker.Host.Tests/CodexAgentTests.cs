@@ -8,6 +8,7 @@ public sealed class CodexAgentTests
     {
         internal List<string> Calls { get; } = [];
         internal List<AgentApproval> Approvals { get; } = [];
+        internal List<AgentChange> Changes { get; } = [];
         internal Action<AgentApproval>? OnApproval { get; set; }
         internal Action<string>? OnReady { get; set; }
 
@@ -18,6 +19,7 @@ public sealed class CodexAgentTests
         }
 
         public void Event(AgentEventKind kind, string text) => Calls.Add($"{kind} {text}");
+        public void Changed(AgentChange change) => Changes.Add(change);
         public void TurnEnded(AgentTurn result, string? error = null) => Calls.Add($"turn {result} {error}".TrimEnd());
 
         public void RequestApproval(AgentApproval approval)
@@ -243,6 +245,47 @@ public sealed class CodexAgentTests
             "Activity Failed to change: A.cs", "Activity Declined changes: A.cs", "Activity Used tool: docs/search",
             "Activity Tool failed: docs/search", "Activity Searched the web: xunit", "turn Completed"
         ], sink.Take());
+    }
+
+    private static string FileChange(string id, string status, params string[] changes) =>
+        $$"""{"type":"fileChange","id":"{{id}}","status":"{{status}}","changes":[{{string.Join(',', changes)}}]}""";
+
+    private static string FileUpdate(string path, string kind, string diff, string extra = "") =>
+        $$"""{"path":"{{path}}","kind":{"type":"{{kind}}"{{extra}}},"diff":"{{diff}}"}""";
+
+    [Fact]
+    public void AppliedFileChangesAreReportedWithTheirDiffs()
+    {
+        Working();
+        Item(FileChange("a", "completed",
+            FileUpdate(@"C:\\Work\\Shield\\new.txt", "add", "one\\n\\n- two\\n"),
+            FileUpdate("old.txt", "delete", "gone\\n"),
+            FileUpdate("a.cs", "update", "@@ -1 +1 @@\\n-a\\n+b\\n"),
+            FileUpdate(@"C:\\Work\\Shield\\b.cs", "update",
+                "@@ -1 +1 @@\\n-c\\n+d\\n\\n\\nMoved to: C:\\\\Work\\\\Shield\\\\src\\\\c.cs",
+                """, "move_path":"C:\\Work\\Shield\\src\\c.cs" """)));
+        Assert.Equal(
+        [
+            new AgentChange("new.txt", AgentChangeKind.Added, "+one\n+\n+- two"),
+            new AgentChange("old.txt", AgentChangeKind.Deleted, "-gone"),
+            new AgentChange("a.cs", AgentChangeKind.Modified, "@@ -1 +1 @@\n-a\n+b\n"),
+            new AgentChange(@"b.cs → src\c.cs", AgentChangeKind.Modified, "@@ -1 +1 @@\n-c\n+d\n")
+        ], sink.Changes);
+    }
+
+    [Fact]
+    public void OnlyACompletedFileChangeOfThisConversationIsReportedOnce()
+    {
+        Working();
+        string update = FileUpdate("a.cs", "update", "@@ -1 +1 @@\\n-a\\n+b");
+        Notify("item/started", $"\"item\":{FileChange("a", "inProgress", update)}");
+        Item(FileChange("f", "failed", update));
+        Item(FileChange("d", "declined", update));
+        Item(FileChange("s", "completed", update), thread: "S");
+        Assert.Empty(sink.Changes);
+        Item(FileChange("a", "completed", update));
+        Item(FileChange("a", "completed", update));
+        Assert.Single(sink.Changes);
     }
 
     [Fact]

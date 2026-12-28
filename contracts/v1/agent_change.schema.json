@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 agent change",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["agent_change", "agent_change_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "change": { "type": "string", "pattern": "^[1-9][0-9]{0,17}:[1-9][0-9]{0,17}:(0|[1-9][0-9]{0,17})$" },
+    "status": { "enum": ["ok", "no_project", "gone", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "kind", "text", "next", "truncated"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        },
+        "kind": { "enum": ["added", "modified", "deleted"] },
+        "text": { "type": "string", "pattern": "^[^\\u0000-\\u0008\\u000B-\\u001F\\u007F-\\u009F]*$" },
+        "next": { "type": ["integer", "null"], "minimum": 1 },
+        "truncated": { "type": "boolean" }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "agent_change_ack" } } },
+  "then": {
+    "required": ["status"],
+    "properties": { "change": false },
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "required": ["change"], "maxProperties": 4 }
+}
