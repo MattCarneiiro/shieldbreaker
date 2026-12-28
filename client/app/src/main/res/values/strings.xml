@@ -392,4 +392,19 @@
     <string name="agent_notice_count">%1$s %2$d sessions have news.</string>
     <string name="agent_notice_close">Dismiss</string>
     <string name="agent_notice_offline">Connect to the PC to open this session.</string>
+    <string name="agent_changes">Changes</string>
+    <string name="agent_changes_title">Changes · %1$s · %2$s</string>
+    <string name="agent_changes_title_partial">Changes · %1$s · %2$s · not all shown</string>
+    <string name="agent_changes_back">Back</string>
+    <string name="agent_changes_loading">Looking for changes…</string>
+    <string name="agent_changes_empty">No file changes in this session yet. Only the edits that the agent reports appear here. Changes made by terminal commands or by other programs are not shown.</string>
+    <string name="agent_change_entry">%1$s\n%2$s</string>
+    <string name="agent_change_entry_cut">%1$s · cut</string>
+    <string name="agent_change_summary">%1$s · +%2$d −%3$d</string>
+    <string name="agent_change_added">Added</string>
+    <string name="agent_change_modified">Modified</string>
+    <string name="agent_change_deleted">Deleted</string>
+    <string name="agent_change_cut">The PC cut this diff, so only its start is shown.</string>
+    <string name="agent_change_empty">No lines to show.</string>
+    <string name="agent_change_gone">This change is no longer available.</string>
 </resources>

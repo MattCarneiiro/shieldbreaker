@@ -22,6 +22,14 @@ internal enum AgentEventKind { Prompt, Message, Activity, Notice, Error }
 
 internal sealed record AgentEvent(AgentEventKind Kind, string Text);
 
+internal enum AgentChangeKind { Added, Modified, Deleted }
+
+/// <summary>
+/// One file that the agent changed. The path is relative to the project, and a renamed file has "old → new". The
+/// diff marks lines with +, - or a space and the start of a part with @@.
+/// </summary>
+internal sealed record AgentChange(string Path, AgentChangeKind Kind, string Diff);
+
 /// <summary>Something the agent may only do after an answer. The ID belongs to the adapter.</summary>
 internal sealed record AgentApproval(string Id, string Title, string Detail);
 
@@ -69,6 +77,9 @@ internal interface IAgentSink
     void Ready(string savedId);
 
     void Event(AgentEventKind kind, string text);
+
+    /// <summary>A file changed. Called only after the change was applied.</summary>
+    void Changed(AgentChange change);
 
     void TurnEnded(AgentTurn result, string? error = null);
 

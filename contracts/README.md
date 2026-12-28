@@ -246,6 +246,18 @@ A cursor is `new` or `<host run>:<position>`. `new` returns only the cursor wher
 
 On `ok`, `data` holds the next `cursor`, the `notices` in order and `skipped`, which says that older notices are gone. Each notice has the `kind`, the `agent` name, the `project` and the `session` number. The kinds are `completed`, `failed`, `ended` for a program that ended without being asked to, and `waiting` for a turn that needs an approval. This Host version never sends `waiting`. An interrupted turn and a session that the user ends give no notice. The Host keeps the latest 32 notices in memory and leaves out sessions that are no longer listed. The reply frame can be up to 4096 bytes, and notices that do not fit come with the next cursor. See the [schema](v1/agent_notices.schema.json).
 
+## Version 1 · Agent changes
+
+[agent_changes](v1/agent_changes.json) lists the files that one `session` changed in the selected project and needs the `agent.read` grant. [agent_changes_ack](v1/agent_changes_ack.json) has the status `ok`, `no_project` or `gone`. `gone` means that the selected project has no session with this number.
+
+On `ok`, `data` holds the `agent` name, the `changes`, newest first, and `skipped`. Each change has an `id`, a `path`, a `kind`, the `added` and `removed` line counts and `truncated`. The kinds are `added`, `modified` and `deleted`. The path is relative to the project, a renamed file has `old → new` and a long path is shortened in the middle to 120 characters. `skipped` says that older changes are missing. This reply can use frames of up to 8192 bytes. See the [schema](v1/agent_changes.schema.json).
+
+## Version 1 · Agent change
+
+[agent_change](v1/agent_change.json) asks for one part of a diff and needs the `agent.read` grant. Its `change` is `session:change:position` in decimal. The first request uses position `0`, and each later one uses `next` of the last reply. [agent_change_ack](v1/agent_change_ack.json) has the status `ok`, `no_project` or `gone`. `gone` means that the session or the change is no longer there.
+
+On `ok`, `data` holds the `path`, the `kind`, the `text`, `next` and `truncated`. A line of the text starts with `+` for an added line, `-` for a removed one, a space for an unchanged one or `@@` for the start of a part of the file. A part ends after a line break, and only a line that doesn't fit a frame by itself is divided, never inside a character. `next` is null after the last part. `truncated` says that the Host kept only the start of the diff. The text has no control characters except line feeds and tabs. This reply can use frames of up to 16384 bytes. See the [schema](v1/agent_change.schema.json).
+
 ## Offline check
 
 From this directory in PowerShell 7.5 or later, run the following checks. All examples should return true. Changing version to 2 should return false.
@@ -321,6 +333,10 @@ Test-Json -Path v1/agent_close.json -SchemaFile v1/agent_close.schema.json
 Test-Json -Path v1/agent_close_ack.json -SchemaFile v1/agent_close.schema.json
 Test-Json -Path v1/agent_notices.json -SchemaFile v1/agent_notices.schema.json
 Test-Json -Path v1/agent_notices_ack.json -SchemaFile v1/agent_notices.schema.json
+Test-Json -Path v1/agent_changes.json -SchemaFile v1/agent_changes.schema.json
+Test-Json -Path v1/agent_changes_ack.json -SchemaFile v1/agent_changes.schema.json
+Test-Json -Path v1/agent_change.json -SchemaFile v1/agent_change.schema.json
+Test-Json -Path v1/agent_change_ack.json -SchemaFile v1/agent_change.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json

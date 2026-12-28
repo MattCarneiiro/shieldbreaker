@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the files that an agent changed in a session, with the diff of each one, to the tablet (AI-012).
 - Added a banner on the tablet for an agent that finished, failed or ended while its session is not on the screen (AI-011).
 - Added several agent sessions per project, with a list on the tablet to open or end them (AI-010).
 - Added a list of the Claude Code conversations that the Host opened, so they can be continued (AI-009).

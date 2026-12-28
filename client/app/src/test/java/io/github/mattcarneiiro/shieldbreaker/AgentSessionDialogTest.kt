@@ -109,7 +109,7 @@ class AgentSessionDialogTest {
 
     private fun content(dialog: AlertDialog) = shadowOf(dialog).view as LinearLayout
     private fun status(dialog: AlertDialog) = content(dialog).getChildAt(0) as TextView
-    private fun scroll(dialog: AlertDialog) = content(dialog).getChildAt(1) as ScrollView
+    private fun scroll(dialog: AlertDialog) = content(dialog).getChildAt(2) as ScrollView
     private fun output(dialog: AlertDialog) = scroll(dialog).getChildAt(0) as TextView
     private fun text(dialog: AlertDialog) = output(dialog).text.toString()
 

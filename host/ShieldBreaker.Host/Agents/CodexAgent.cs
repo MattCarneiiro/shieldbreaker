@@ -393,6 +393,8 @@ internal sealed class CodexConnection(string folder, string? savedId, AgentAcces
         if (shown.Text is not { } text) return;
         if (CodexWire.Text(item, "id") is { } id && !shownItems.Add(id)) return;
         calls.Add(() => sink.Event(shown.Kind, text));
+        if (CodexWire.Text(item, "type") != "fileChange" || CodexWire.Text(item, "status") != "completed") return;
+        foreach (var change in AppliedChanges(item)) calls.Add(() => sink.Changed(change));
     }
 
     private static string? DescribeCommand(JsonElement item)
@@ -439,8 +441,30 @@ internal sealed class CodexConnection(string folder, string? savedId, AgentAcces
         return string.Join(", ", changes.EnumerateArray()
             .Select(change => CodexWire.Text(change, "path"))
             .OfType<string>()
-            .Select(path => Path.IsPathFullyQualified(path) ? Path.GetRelativePath(folder, path) : path)
+            .Select(Relative)
             .Distinct(StringComparer.Ordinal));
+    }
+
+    private string Relative(string path) =>
+        Path.IsPathFullyQualified(path) ? Path.GetRelativePath(folder, path) : path;
+
+    private IEnumerable<AgentChange> AppliedChanges(JsonElement item)
+    {
+        if (CodexWire.Field(item, "changes") is not { ValueKind: JsonValueKind.Array } changes) yield break;
+        foreach (var change in changes.EnumerateArray())
+        {
+            if (CodexWire.Text(change, "path") is not { } path) continue;
+            var kind = CodexWire.Field(change, "kind") ?? default;
+            var what = CodexWire.Text(kind, "type") switch
+            {
+                "add" => AgentChangeKind.Added,
+                "delete" => AgentChangeKind.Deleted,
+                _ => AgentChangeKind.Modified
+            };
+            string? movedTo = CodexWire.Text(kind, "move_path");
+            string diff = AgentDiff.FromCodex(what, CodexWire.Text(change, "diff") ?? "", movedTo);
+            yield return new(movedTo is null ? Relative(path) : $"{Relative(path)} → {Relative(movedTo)}", what, diff);
+        }
     }
 
     private static AgentApproval CommandApproval(string key, JsonElement parameters)

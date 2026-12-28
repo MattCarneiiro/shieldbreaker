@@ -45,6 +45,7 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start, ClaudeSessi
         private readonly Dictionary<string, JsonElement> approvals = new(StringComparer.Ordinal);
         private readonly HashSet<string> askedIds = new(StringComparer.Ordinal);
         private readonly HashSet<string> toolIds = new(StringComparer.Ordinal);
+        private readonly ClaudeEdits edits = new(path => Relative(folder, path));
         private IAgentTransport? transport;
         private string? heldPrompt;
         private bool ready;
@@ -71,6 +72,7 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start, ClaudeSessi
                 if (closed) return;
                 running = true;
                 interrupting = false;
+                edits.Clear();
                 if (ready) SendPrompt(text);
                 else heldPrompt = text;
             }
@@ -145,6 +147,9 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start, ClaudeSessi
                 case "assistant":
                     Answered(message);
                     break;
+                case "user":
+                    foreach (var change in edits.Returned(message)) sink.Changed(change);
+                    break;
                 case "result":
                     Finished(message);
                     break;
@@ -217,10 +222,13 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start, ClaudeSessi
 
         private void Answered(JsonElement message)
         {
-            // Subagents report their own steps. The main conversation reports what came of them.
-            if (Text(message, "parent_tool_use_id") is not null) return;
             var content = Field(Field(message, "message"), "content");
             if (content.ValueKind != JsonValueKind.Array) return;
+            // Subagents change files too.
+            foreach (var block in content.EnumerateArray())
+                if (Text(block, "type") == "tool_use") edits.Asked(block);
+            // Subagents report their own steps. The main conversation reports what came of them.
+            if (Text(message, "parent_tool_use_id") is not null) return;
             // The result repeats the text of a failed request, and it becomes the error of the turn.
             bool failed = Field(message, "error").ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null);
             foreach (var block in content.EnumerateArray())
@@ -251,6 +259,8 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start, ClaudeSessi
                 running = false;
                 interrupted = interrupting;
             }
+            // An edit without a result by now was not applied in this turn.
+            edits.Clear();
             if (success)
             {
                 // Saved first, so that the list holds the conversation when the turn is over.
@@ -295,7 +305,7 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start, ClaudeSessi
         private string Activity(string tool, JsonElement input) => tool switch
         {
             "Bash" or "PowerShell" when Text(input, "command") is { } command => $"{tool}: {command}",
-            "Edit" or "Write" or "Read" when Text(input, "file_path") is { } path => $"{tool}: {Relative(path)}",
+            "Edit" or "Write" or "Read" when Text(input, "file_path") is { } path => $"{tool}: {Relative(folder, path)}",
             _ => tool
         };
 
@@ -305,13 +315,13 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start, ClaudeSessi
             string? target = Text(input, "command");
             if (target is null &&
                 (Text(input, "file_path") ?? Text(input, "notebook_path") ?? Text(input, "path")) is { } path)
-                target = Relative(path);
+                target = Relative(folder, path);
             target ??= Text(input, "url");
             if (target is not null) return new(requestId, Short($"{tool}: {target}"), target);
             return new(requestId, tool, input.ValueKind == JsonValueKind.Object ? input.GetRawText() : tool);
         }
 
-        private string Relative(string path)
+        private static string Relative(string folder, string path)
         {
             try
             {

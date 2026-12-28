@@ -9,6 +9,7 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -110,6 +111,12 @@ internal class AgentSessionDialog(
     }
     private val output = TextView(context).apply { textSize = 14f }
     private val scroll = ScrollView(context).apply { addView(output) }
+    // Buttons for the session, above the text, so that the dialog's own buttons keep their places.
+    private val actions = LinearLayout(context)
+    private val changes = Button(context, null, android.R.attr.buttonStyleSmall).apply {
+        setText(R.string.agent_changes)
+        setOnClickListener { AgentChangesScreen(menu, project, agent, session, ::reopen).show() }
+    }
     private var follow = true
     private val handler = Handler(Looper.getMainLooper())
     private val shown = SpannableStringBuilder()
@@ -144,6 +151,7 @@ internal class AgentSessionDialog(
                 minimumWidth = context.resources.displayMetrics.widthPixels
                 minimumHeight = context.resources.displayMetrics.heightPixels
                 addView(status)
+                addView(actions.apply { addView(changes) })
                 addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             })
             .setPositiveButton(R.string.agent_session_close, null)
@@ -211,6 +219,7 @@ internal class AgentSessionDialog(
             tell(context.getString(
                 if (reply == AgentEventsReply.Gone) R.string.agent_prompt_gone else R.string.task_no_project))
             promptButton.isEnabled = false
+            changes.isEnabled = false
             runState = null
             stopping = false
             stopQueued = false

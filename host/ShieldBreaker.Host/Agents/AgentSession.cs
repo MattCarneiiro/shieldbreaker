@@ -71,6 +71,9 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
         get { lock (gate) return used; }
     }
 
+    /// <summary>The files that the agent changed in this session.</summary>
+    internal AgentChanges Changes { get; } = new();
+
     internal AgentSnapshot Snapshot
     {
         get
@@ -178,6 +181,12 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
     {
         lock (gate)
             if (state != AgentState.Ended) Add(kind, text);
+    }
+
+    public void Changed(AgentChange change)
+    {
+        lock (gate)
+            if (state != AgentState.Ended) Changes.Add(change);
     }
 
     public void TurnEnded(AgentTurn result, string? error = null)

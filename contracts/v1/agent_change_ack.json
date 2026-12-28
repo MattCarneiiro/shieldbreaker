@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "type": "agent_change_ack",
+  "requestId": "8d1b4f06-93a2-4c7e-b5d8-2a6c0e9f7143",
+  "status": "ok",
+  "data": {
+    "path": "src\\Parser.cs",
+    "kind": "modified",
+    "text": "@@ -7,2 +7,2 @@\n var line = reader.ReadLine();\n-if (line == \"\") break;\n+if (line is null) break;",
+    "next": null,
+    "truncated": false
+  }
+}
