@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "type": "agent_approval_ack",
+  "requestId": "6a1f3c82-9d4b-4e07-b5a1-3c8e2f9d7b64",
+  "status": "ok",
+  "data": {
+    "agent": "Codex",
+    "approval": {
+      "id": 1,
+      "title": "Run git push",
+      "detail": "Command:\n    git push\nAgent's reason (text of the agent, not a part of the command):\n    Publish the branch",
+      "seconds": 300
+    },
+    "waiting": 1
+  }
+}

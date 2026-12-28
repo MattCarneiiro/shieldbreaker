@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.os.Looper
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.Button
 import android.widget.EditText
@@ -109,6 +110,7 @@ class AgentSessionDialogTest {
 
     private fun content(dialog: AlertDialog) = shadowOf(dialog).view as LinearLayout
     private fun status(dialog: AlertDialog) = content(dialog).getChildAt(0) as TextView
+    private fun actions(dialog: AlertDialog) = content(dialog).getChildAt(1) as LinearLayout
     private fun scroll(dialog: AlertDialog) = content(dialog).getChildAt(2) as ScrollView
     private fun output(dialog: AlertDialog) = scroll(dialog).getChildAt(0) as TextView
     private fun text(dialog: AlertDialog) = output(dialog).text.toString()
@@ -252,7 +254,7 @@ class AgentSessionDialogTest {
             part(state = "starting") to "Starting…",
             part(seconds = 12) to "Working for 12 s",
             part(seconds = 75) to "Working for 1 min 15 s",
-            part(state = "waiting") to "Waiting for an approval on the PC"
+            part(state = "waiting") to "Waiting for your approval"
         )) {
             answer(tail)
             assertEquals(line, status(dialog).text.toString())
@@ -268,6 +270,28 @@ class AgentSessionDialogTest {
         idle(1_000)
         answer(part(state = "idle"))
         assertEquals("Ready.", status(dialog).text.toString())
+    }
+
+    @Test fun aWaitingSessionOffersItsRequest() = withScreen {
+        val dialog = open()
+        val button = actions(dialog).getChildAt(1) as Button
+        assertEquals("Review request", button.text.toString())
+        assertEquals(View.GONE, button.visibility)
+        answer(part(state = "waiting"))
+        assertEquals(View.VISIBLE, button.visibility)
+        idle(1_000)
+        answer(part())
+        assertEquals(View.GONE, button.visibility)
+        idle(1_000)
+        answer(part(state = "waiting"))
+        button.performClick()
+        idle()
+        assertFalse(dialog.isShowing)
+        assertEquals("Request · Codex · Scratch", shadowOf(this@AgentSessionDialogTest.dialog).title.toString())
+        answer(""""status":"gone"""", "agent_approval")
+        this@AgentSessionDialogTest.dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertEquals("Codex · Scratch", shadowOf(this@AgentSessionDialogTest.dialog).title.toString())
     }
 
     @Test fun anEndedSessionIsReadOnceAndNotAskedAgain() = withScreen {

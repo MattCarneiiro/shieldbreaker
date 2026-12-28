@@ -10,13 +10,15 @@ internal enum AgentClose { Closed, Busy, Gone }
 
 /// <summary>Owns the agent sessions. An agent can have several in one project.</summary>
 internal sealed class AgentHub(IReadOnlyList<AgentDefinition> agents, IReadOnlyList<IAgentAdapter> adapters,
-    Action<string> log, Func<string, bool>? fileExists = null, TimeProvider? clock = null) : IDisposable
+    Action<string> log, Func<string, bool>? fileExists = null, TimeProvider? clock = null,
+    Func<bool>? mayApprove = null) : IDisposable
 {
     internal const int MaxRunning = 4;
     internal const int MaxSessions = 8;
 
     private readonly Func<string, bool> exists = fileExists ?? File.Exists;
     private readonly Lock gate = new();
+    private readonly AgentApprovalDesk approvals = new(mayApprove);
     private readonly List<AgentSession> sessions = [];
     private long started;
     // Counts the creations and prompts of all sessions, so that they can be ordered by their latest use.
@@ -72,7 +74,7 @@ internal sealed class AgentHub(IReadOnlyList<AgentDefinition> agents, IReadOnlyL
             long id = started + 1;
             var opened = new AgentSession(id, agent, workspace.Name, log, clock,
                 () => Interlocked.Increment(ref uses), savedId,
-                kind => Notices.Add(new(kind, agent.Name, workspace.Name, id)));
+                kind => Notices.Add(new(kind, agent.Name, workspace.Name, id)), approvals);
             try
             {
                 opened.Connect(adapter.Open(agent, workspace.Path, savedId, opened));

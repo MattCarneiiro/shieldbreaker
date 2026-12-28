@@ -16,6 +16,8 @@ internal sealed class AgentSessionsHandler(AgentHub hub) : IDevRequest
 
     public DevReply Respond(JsonElement root, DevSession session)
     {
+        // A request that lost its grant or its time must not show as waiting.
+        foreach (var item in hub.Sessions()) item.CheckApprovals();
         var listed = hub.Recent().Select(item => (Session: item, Snapshot: item.Snapshot)).ToArray();
         int running = listed.Count(item => item.Snapshot.State != AgentState.Ended);
         var items = listed.Select(item => new

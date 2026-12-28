@@ -23,6 +23,7 @@ internal sealed class FakeClaude : IAgentTransport, IAgentSink
     internal List<string> Sent { get; } = [];
     internal List<string> Calls { get; } = [];
     internal List<AgentChange> Changes { get; } = [];
+    internal List<AgentApproval> Approvals { get; } = [];
     internal Action<AgentApproval>? OnApproval { get; set; }
     internal bool Disposed { get; private set; }
 
@@ -60,7 +61,8 @@ internal sealed class FakeClaude : IAgentTransport, IAgentSink
 
     public void RequestApproval(AgentApproval approval)
     {
-        Calls.Add($"approval {approval.Id} | {approval.Title} | {approval.Detail}");
+        Approvals.Add(approval);
+        Calls.Add($"approval {approval.Id} | {approval.Title}");
         OnApproval?.Invoke(approval);
     }
 

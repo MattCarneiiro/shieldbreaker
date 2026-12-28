@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "type": "agent_answer",
+  "requestId": "f2b8d4a7-1c6e-4a95-8d30-7e5b9c1a4f28",
+  "session": "1",
+  "approval": "1",
+  "decision": "allow"
+}

@@ -100,7 +100,10 @@ internal sealed class CodexConnection(string folder, string? savedId, AgentAcces
     private readonly Dictionary<string, JsonElement> approvals = new(StringComparer.Ordinal);
     private readonly HashSet<string> endedTurns = new(StringComparer.Ordinal);
     private readonly HashSet<string> shownItems = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string> changedFiles = new(StringComparer.Ordinal);
+    // What each file change of the turn would write, or null when it can't be shown.
+    private readonly Dictionary<string, string?> changedFiles = new(StringComparer.Ordinal);
+    // The item of each waiting file approval.
+    private readonly Dictionary<string, string> fileApprovals = new(StringComparer.Ordinal);
     private IAgentTransport? transport;
     private bool initialized;
     private bool closed;
@@ -140,6 +143,7 @@ internal sealed class CodexConnection(string folder, string? savedId, AgentAcces
             retryShown = false;
             shownItems.Clear();
             changedFiles.Clear();
+            fileApprovals.Clear();
             if (thread is not null) StartTurn();
         }
     }
@@ -248,9 +252,38 @@ internal sealed class CodexConnection(string folder, string? savedId, AgentAcces
         }
         if (approvals.Values.Any(waiting => JsonElement.DeepEquals(waiting, id))) return;
         string key = $"codex-{++approvalCount}";
+        string? item = command ? null : CodexWire.Text(parameters, "itemId");
+        var (detail, refusal) = command ? CodexApproval.Command(parameters, folder)
+            : CodexApproval.Files(parameters, item is null ? null : changedFiles.GetValueOrDefault(item));
+        string title = command ? CommandTitle(parameters) : "Change files";
+        if (refusal is not null)
+        {
+            Decide(id, allow: false);
+            calls.Add(() => sink.Event(AgentEventKind.Notice,
+                $"Declined: {AgentApprovalText.Title(title)}. {refusal}"));
+            return;
+        }
         approvals.Add(key, id.Clone());
-        var approval = command ? CommandApproval(key, parameters) : FileApproval(key, parameters);
+        if (item is not null) fileApprovals.Add(key, item);
+        var approval = new AgentApproval(key, title, detail);
         calls.Add(() => sink.RequestApproval(approval));
+    }
+
+    /// <summary>Keeps what an item would change. A request for an earlier form of it is declined.</summary>
+    private void KeepChange(string item, JsonElement changes, List<Action> calls)
+    {
+        string? shown = CodexApproval.Changes(changes, folder);
+        if (changedFiles.TryGetValue(item, out var known) && known == shown) return;
+        changedFiles[item] = shown;
+        foreach (string key in fileApprovals.Where(entry => entry.Value == item).Select(entry => entry.Key).ToArray())
+        {
+            fileApprovals.Remove(key);
+            if (!approvals.Remove(key, out var id)) continue;
+            Decide(id, allow: false);
+            calls.Add(() => sink.ApprovalClosed(key));
+            calls.Add(() => sink.Event(AgentEventKind.Notice,
+                "Declined: Change files. The change was rewritten after the request."));
+        }
     }
 
     private void Notification(string method, JsonElement parameters, List<Action> calls)
@@ -264,7 +297,10 @@ internal sealed class CodexConnection(string folder, string? savedId, AgentAcces
                 break;
             case "item/started" when CodexWire.Text(item, "type") == "fileChange" &&
                 CodexWire.Text(item, "id") is { } changing:
-                changedFiles[changing] = Files(item);
+                KeepChange(changing, CodexWire.Field(item, "changes") ?? default, calls);
+                break;
+            case "item/fileChange/patchUpdated" when CodexWire.Text(parameters, "itemId") is { } patched:
+                KeepChange(patched, CodexWire.Field(parameters, "changes") ?? default, calls);
                 break;
             case "item/completed":
                 Completed(item, calls);
@@ -467,25 +503,15 @@ internal sealed class CodexConnection(string folder, string? savedId, AgentAcces
         }
     }
 
-    private static AgentApproval CommandApproval(string key, JsonElement parameters)
+    /// <summary>A short line for the event list. The detail always holds the whole command line.</summary>
+    private static string CommandTitle(JsonElement parameters)
     {
-        // The title is short. The detail always holds the whole command line that would run.
-        string? command = CodexWire.Text(parameters, "command");
-        string title = ShownCommand(parameters) is not { } shown ? "Run a command"
-            : $"Run {Shorten(string.Join(' ', shown.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), TitleChars)}";
-        return new(key, title, Lines(command, CodexWire.Text(parameters, "reason")));
+        if (ShownCommand(parameters) is not { } shown) return "Run a command";
+        // Only plain spaces and line ends are joined. Other blank characters stay visible as escapes.
+        string line = string.Join(' ', AgentApprovalText.Escape(shown)
+            .Split([' ', '\t', '\n'], StringSplitOptions.RemoveEmptyEntries));
+        return $"Run {Shorten(line, TitleChars)}";
     }
-
-    private AgentApproval FileApproval(string key, JsonElement parameters)
-    {
-        string? item = CodexWire.Text(parameters, "itemId");
-        string? root = CodexWire.Text(parameters, "grantRoot");
-        return new(key, "Change files", Lines(item is null ? null : changedFiles.GetValueOrDefault(item),
-            CodexWire.Text(parameters, "reason"), root is null ? null : $"Also asks to write in: {root}"));
-    }
-
-    private static string Lines(params string?[] parts) =>
-        string.Join('\n', parts.Where(part => !string.IsNullOrEmpty(part)));
 
     private static string Shorten(string text, int limit)
     {

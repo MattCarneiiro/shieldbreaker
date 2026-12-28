@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 agent approval request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
+      "not": { "pattern": "  | $" }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "detail", "seconds"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 201 },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 14336 },
+        "seconds": { "type": "integer", "minimum": 0, "maximum": 300 }
+      }
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["agent_approval", "agent_approval_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "session": { "type": "string", "pattern": "^[1-9][0-9]{0,17}$" },
+    "status": { "enum": ["ok", "gone", "no_project", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent", "approval", "waiting"],
+      "properties": {
+        "agent": { "$ref": "#/$defs/name" },
+        "approval": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/approval" }] },
+        "waiting": { "type": "integer", "minimum": 0, "maximum": 8 }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "agent_approval_ack" } } },
+  "then": {
+    "required": ["status"],
+    "properties": { "session": false },
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "required": ["session"], "maxProperties": 4 }
+}

@@ -84,14 +84,16 @@ try
         new CodexAdapter(AgentProcess.Start),
         new ClaudeCodeAdapter(AgentProcess.Start, new ClaudeSessionStore(ClaudeSessionStore.DefaultPath())),
     ];
-    using var agents = new AgentHub(agentConfiguration?.Agents ?? [], agentAdapters, line => Console.WriteLine(line));
+    // The hub is created before the grants, so it reads them through this variable when an agent asks.
+    DevRequests? dev = null;
+    using var agents = new AgentHub(agentConfiguration?.Agents ?? [], agentAdapters, line => Console.WriteLine(line),
+        mayApprove: () => dev?.IsAllowed(AgentPermissions.Approve.Id) == true);
     if (agents.Agents.Count > 0) Console.WriteLine($"Agents loaded: {agents.Agents.Count}. See agent.list.");
     var savedAgents = new AgentSavedSessions(agents);
     // Developer requests from the tablet. Add one handler per line.
     var docker = DockerEngine.Local();
     var listedContainers = new DockerListed();
     var wsl = WslDistributions.ForThisPc();
-    DevRequests dev = null!;
     dev = new DevRequests(
         VsCodeOpen.CreateForWindows(),
         new DockerListRequest(docker, listedContainers),
@@ -118,7 +120,9 @@ try
         new AgentCancelHandler(agents),
         new AgentSessionsHandler(agents),
         new AgentCloseHandler(agents),
-        new AgentNoticesHandler(agents, () => dev.IsAllowed(AgentPermissions.Read.Id)));
+        new AgentNoticesHandler(agents, () => dev?.IsAllowed(AgentPermissions.Read.Id) == true),
+        new AgentApprovalHandler(agents),
+        new AgentAnswerHandler(agents));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,

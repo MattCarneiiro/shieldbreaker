@@ -362,7 +362,7 @@
     <string name="agent_no_session">No session of this agent runs in this project.</string>
     <string name="agent_state_starting">Starting…</string>
     <string name="agent_state_working">Working for %1$s</string>
-    <string name="agent_state_waiting">Waiting for an approval on the PC</string>
+    <string name="agent_state_waiting">Waiting for your approval</string>
     <string name="agent_state_ready">Ready.</string>
     <string name="agent_state_ended">The session ended.</string>
     <string name="agent_turn_completed">The latest turn completed.</string>
@@ -407,4 +407,14 @@
     <string name="agent_change_cut">The PC cut this diff, so only its start is shown.</string>
     <string name="agent_change_empty">No lines to show.</string>
     <string name="agent_change_gone">This change is no longer available.</string>
+    <string name="agent_review_request">Review request</string>
+    <string name="agent_approval_title">Request · %1$s · %2$s</string>
+    <string name="agent_approval_info">The PC declines this request if no answer arrives within %1$s. Allow works after you have seen the end.</string>
+    <string name="agent_approval_more">%1$d requests wait. This is the oldest one.</string>
+    <string name="agent_approval_allow">Allow</string>
+    <string name="agent_approval_decline">Decline</string>
+    <string name="agent_approval_later">Later</string>
+    <string name="agent_approval_none">Nothing waits for an answer.</string>
+    <string name="agent_approval_gone">This request no longer waits.</string>
+    <string name="agent_approval_not_sent">Not sent. The tablet is busy or disconnected. Try again.</string>
 </resources>

@@ -358,9 +358,19 @@ The same grant covers the state of a session, such as working or idle, and how i
 
 It also covers the files that the agent changed, with their diffs, which hold file content. The Host takes them from what the agent reports, not from Git or the disk. Changes made by terminal commands or by other programs are missing. Each session keeps its newest 50 changes and at most 512 KB of text in memory, and a diff is cut after 64 KB. The console shows one line when the tablet opens a diff, without the path.
 
-It also covers notices. While connected, the tablet asks which sessions finished a turn, failed or ended on their own, and shows a banner. A notice holds the kind, the agent and project names and the session number, never what was written. The Host keeps the latest 32 in memory and prints nothing about them.
+It also covers notices. While connected, the tablet asks which sessions finished a turn, failed, ended on their own or ask for an approval, and shows a banner. A notice holds the kind, the agent and project names and the session number, never what was written. The Host keeps the latest 32 in memory and prints nothing about them.
 
 `dev.allow agent.cancel` lets the tablet stop a running turn and end a session that does nothing, and `agent.stop` in the console stops every running turn without a grant. The Host asks the agent to stop and keeps the session for the next prompt. An agent that still works 10 seconds later loses its session, and the Host ends its program. Changes that the agent already made stay.
+
+### Approvals
+
+`dev.allow agent.approve` lets the tablet allow or decline what an agent asks to do. It starts blocked, and without it the Host declines every request at once. The tablet also needs `agent.read` to see a request. Allow only what you would run on this PC yourself.
+
+A request waits for an answer for 5 minutes, and then the Host declines it. Up to 8 requests of a session wait, oldest first. The Host also declines a request that it can't show whole on the tablet, such as a very large file or command, or one with something that the Host doesn't know. The session's events say why. The end of the turn, **Stop** and the end of the session close every request.
+
+After `dev.revoke agent.approve`, the waiting requests are declined at the next request of the tablet or when they expire. An answer covers one action once. The Host never accepts an action for the whole session and never changes the agent's rules.
+
+The tablet shows the command or the change itself. Control, invisible and direction characters appear as `\uXXXX`, so that nothing hides or reorders the text. The agent's own reason is shown apart and is not a part of the command. The console shows one line per answer, with the agent, the project and the decision, never the text.
 
 ### Codex
 
@@ -368,13 +378,13 @@ Set `program` to `codex.exe` and sign in to Codex on the PC first. For each sess
 
 To list saved sessions, the Host starts a second `codex.exe app-server` for at most 10 seconds. It asks for up to 10 conversations of the project folder, including those from the Codex command line and VS Code, and closes it.
 
-A `read` agent runs in the `read-only` sandbox and a `write` agent in `workspace-write`. Codex asks for approval when it needs more, and the Host declines every approval for now. The Host never turns approvals off and never gives full access. Subagents can't ask for anything. Questions and other requests of Codex are answered as not supported. When a turn is interrupted, the Host also asks Codex to end the commands that still run.
+A `read` agent runs in the `read-only` sandbox and a `write` agent in `workspace-write`. Codex asks for approval when it needs more, and the tablet can answer it, as described in [Approvals](#approvals). A command shows its text, its folder when that is not the project, and any network access or extra permissions. A file change shows each path and diff. The Host declines a change that also asks to write in a folder until the session ends, because that allows more than one action. The Host never turns approvals off and never gives full access. Subagents can't ask for anything. Questions and other requests of Codex are answered as not supported. When a turn is interrupted, the Host also asks Codex to end the commands that still run.
 
 ### Claude Code
 
 A `claude_code` agent is the `claude.exe` of Claude Code, installed and signed in on this PC. The adapter was written for version 2.1.332. The Host runs one process without a window for each conversation, in the project folder, and exchanges JSON lines with it. `access` chooses the permission mode: `read` is `manual` and `write` is `acceptEdits`. The Host never uses `bypassPermissions`, `auto` or `dontAsk`.
 
-When Claude Code asks before a tool, the Host declines. Your Claude Code settings can still allow tools without asking, so check them.
+When Claude Code asks before a tool, the tablet can answer, as described in [Approvals](#approvals). `Edit`, `MultiEdit` and `Write` show the path with the old and new text. Every other tool shows its whole input. Your Claude Code settings can still allow tools without asking, so check them.
 
 Claude Code has no command that lists conversations, and the Host doesn't read its files. So only the conversations that this Host opened can be continued, after their first completed turn. `%LOCALAPPDATA%\ShieldBreaker\claude-sessions.json` keeps the ID, project folder and time of up to 10 per project and 80 in total, never what was written. Delete the file to empty the list.
 

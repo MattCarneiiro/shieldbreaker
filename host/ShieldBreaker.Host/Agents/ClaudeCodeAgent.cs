@@ -309,16 +309,17 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start, ClaudeSessi
             _ => tool
         };
 
-        /// <summary>The title names the tool and its target. The detail holds the whole command or path.</summary>
+        /// <summary>The title names the tool and its target. The detail holds everything the tool would do.</summary>
         private AgentApproval Approval(string requestId, string tool, JsonElement input)
         {
             string? target = Text(input, "command");
             if (target is null &&
                 (Text(input, "file_path") ?? Text(input, "notebook_path") ?? Text(input, "path")) is { } path)
-                target = Relative(folder, path);
+                target = AgentApprovalText.ShortPath(folder, path);
             target ??= Text(input, "url");
-            if (target is not null) return new(requestId, Short($"{tool}: {target}"), target);
-            return new(requestId, tool, input.ValueKind == JsonValueKind.Object ? input.GetRawText() : tool);
+            // Escaped before it is cut, so that nothing hidden ends the title.
+            string title = target is null ? tool : Short($"{tool}: {AgentApprovalText.Escape(target)}");
+            return new(requestId, title, ClaudeApproval.Detail(tool, input, target, folder));
         }
 
         private static string Relative(string folder, string path)

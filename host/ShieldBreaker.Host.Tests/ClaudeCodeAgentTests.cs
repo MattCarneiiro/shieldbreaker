@@ -200,7 +200,9 @@ public sealed class ClaudeCodeAgentTests
         var connection = Ready();
         claude.Says(Ask("a", "Bash", """{"command":"git push","timeout":5}"""));
         claude.Says(Ask("a", "Bash", """{"command":"git push","timeout":5}"""));
-        Assert.Equal(["approval a | Bash: git push | git push"], claude.Calls);
+        Assert.Equal(["approval a | Bash: git push"], claude.Calls);
+        Assert.Equal("Tool:\n    Bash\nTarget:\n    git push\nInput:\n    {\n      \"command\": \"git push\"," +
+            "\n      \"timeout\": 5\n    }", claude.Approvals[0].Detail);
         Assert.Empty(claude.Sent);
         connection.Answer("a", allow: true);
         connection.Answer("a", allow: false);
@@ -215,7 +217,9 @@ public sealed class ClaudeCodeAgentTests
         var connection = Ready();
         claude.OnApproval = approval => connection.Answer(approval.Id, allow: false);
         claude.Says(Ask("a", "Write", """{"file_path":"C:\\Work\\Shield\\a.txt","content":"x"}"""));
-        Assert.Equal([@"approval a | Write: a.txt | a.txt"], claude.Calls);
+        Assert.Equal([@"approval a | Write: a.txt"], claude.Calls);
+        Assert.Equal("Tool:\n    Write\nFile:\n    a.txt\nNew content of the whole file:\n+ x",
+            claude.Approvals[0].Detail);
         Assert.Equal([Response("a", """{"behavior":"deny","message":"Declined by the user."}""")], claude.Sent);
     }
 
@@ -231,12 +235,16 @@ public sealed class ClaudeCodeAgentTests
             Ask("e", "Grep", """{"pattern":"x","path":"C:\\Work\\Shield\\src"}"""));
         Assert.Equal(
         [
-            $"approval a | {("Bash: " + command)[..80]}… | {command}",
-            "approval b | Bash: git add .… | git add .\ngit commit",
-            "approval c | WebFetch: https://example.com | https://example.com",
-            """approval d | mcp__files__remove | {"id":7}""",
-            "approval e | Grep: src | src"
+            $"approval a | {("Bash: " + command)[..80]}…",
+            "approval b | Bash: git add .…",
+            "approval c | WebFetch: https://example.com",
+            "approval d | mcp__files__remove",
+            "approval e | Grep: src"
         ], claude.Calls);
+        Assert.Contains($"Target:\n    {command}\n", claude.Approvals[0].Detail);
+        Assert.Contains("Target:\n    git add .\n    git commit\n", claude.Approvals[1].Detail);
+        Assert.Contains("\"id\": 7", claude.Approvals[3].Detail);
+        Assert.Contains("\"pattern\": \"x\"", claude.Approvals[4].Detail);
     }
 
     [Fact]

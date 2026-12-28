@@ -354,7 +354,7 @@ public sealed class CodexAgentTests
         Ask("7", fields: "\"command\":\"pwsh -Command 'git push'\",\"commandActions\":[{\"type\":\"unknown\",\"command\":\"git push\"}]");
         Ask("8", fields: "\"command\":\"a; b\",\"commandActions\":[{\"command\":\"a\"},{\"command\":\"b\"}]");
         Assert.Equal(["approval codex-1 Run git push", "approval codex-2 Run a; b"], sink.Take());
-        Assert.Equal("pwsh -Command 'git push'", sink.Approvals[0].Detail);
+        Assert.Equal("Command:\n    pwsh -Command 'git push'", sink.Approvals[0].Detail);
     }
 
     [Fact]
@@ -365,7 +365,8 @@ public sealed class CodexAgentTests
         Ask("7");
         Ask("\"7\"", fields: "\"reason\":null");
         Assert.Equal(["approval codex-1 Run git push origin", "approval codex-2 Run a command"], sink.Take());
-        Assert.Equal("git  push\norigin\nNeeds network", sink.Approvals[0].Detail);
+        Assert.Equal("Command:\n    git  push\n    origin\n" +
+            "Agent's reason (text of the agent, not a part of the command):\n    Needs network", sink.Approvals[0].Detail);
         Assert.Empty(program.Take());
 
         connection.Answer("codex-2", allow: false);
@@ -378,15 +379,60 @@ public sealed class CodexAgentTests
         Assert.Empty(sink.Take());
     }
 
+    private void Changing(string item, string diff, string method = "item/started") => Notify(method,
+        method == "item/started"
+            ? $"\"item\":{{\"type\":\"fileChange\",\"id\":\"{item}\",\"changes\":[{Change(diff)}]}}"
+            : $"\"itemId\":\"{item}\",\"changes\":[{Change(diff)}]");
+
+    private static string Change(string diff) =>
+        $"{{\"path\":\"C:\\\\Work\\\\Shield\\\\A.cs\",\"kind\":{{\"type\":\"update\"}},\"diff\":\"{diff}\"}}";
+
     [Fact]
-    public void AFileApprovalNamesTheFiles()
+    public void AFileApprovalShowsTheChangeOfItsItem()
     {
         Working();
-        Notify("item/started", "\"item\":{\"type\":\"fileChange\",\"id\":\"e\",\"changes\":[{\"path\":\"C:\\\\Work\\\\Shield\\\\A.cs\"}]}");
+        Changing("e", "+one");
         Ask("1", "item/fileChange/requestApproval", "\"itemId\":\"e\",\"reason\":\"Fix\"");
-        Ask("2", "item/fileChange/requestApproval", "\"itemId\":\"missing\",\"grantRoot\":\"D:\\\\Data\"");
-        Assert.Equal(["approval codex-1 Change files", "approval codex-2 Change files"], sink.Take());
-        Assert.Equal(["A.cs\nFix", @"Also asks to write in: D:\Data"], sink.Approvals.Select(item => item.Detail));
+        Assert.Equal(["approval codex-1 Change files"], sink.Take());
+        Assert.Equal("Change file:\n    A.cs\nDiff:\n    +one\n" +
+            "Agent's reason (text of the agent, not a part of the change):\n    Fix", sink.Approvals[0].Detail);
+        Assert.Empty(program.Take());
+    }
+
+    [Fact]
+    public void AFileApprovalWithoutAKnownChangeIsDeclined()
+    {
+        Working();
+        Ask("2", "item/fileChange/requestApproval", "\"itemId\":\"missing\"");
+        Notify("item/started", "\"item\":{\"type\":\"fileChange\",\"id\":\"n\",\"changes\":[{\"path\":\"A.cs\"}]}");
+        Ask("3", "item/fileChange/requestApproval", "\"itemId\":\"n\"");
+        Ask("4", fields: "\"command\":\"ls\",\"scope\":\"session\"");
+        Assert.Empty(sink.Approvals);
+        Assert.Equal([Decision("2", false), Decision("3", false), Decision("4", false)], program.Take());
+        Assert.Equal(["Notice Declined: Change files. The Host doesn't know which files would change.",
+            "Notice Declined: Change files. The Host doesn't know which files would change.",
+            "Notice Declined: Run ls. It asks for something that the Host can't show."], sink.Take());
+    }
+
+    [Theory]
+    [InlineData("item/started")]
+    [InlineData("item/fileChange/patchUpdated")]
+    public void ARewrittenChangeDeclinesItsWaitingRequest(string method)
+    {
+        var connection = Working();
+        Changing("e", "+one");
+        Ask("1", "item/fileChange/requestApproval", "\"itemId\":\"e\"");
+        sink.Take();
+        Changing("e", "+one", method);
+        Assert.Empty(sink.Take());
+        Changing("e", "+two", method);
+        Assert.Equal(["closed codex-1", "Notice Declined: Change files. The change was rewritten after the request."],
+            sink.Take());
+        Assert.Equal([Decision("1", false)], program.Take());
+        connection.Answer("codex-1", allow: true);
+        Assert.Empty(program.Take());
+        Ask("2", "item/fileChange/requestApproval", "\"itemId\":\"e\"");
+        Assert.Contains("+two", sink.Approvals[^1].Detail);
     }
 
     [Fact]
