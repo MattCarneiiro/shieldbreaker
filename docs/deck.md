@@ -1,0 +1,82 @@
+# Arrange your deck
+
+The **deck** is the main screen of the app. It opens on the last page that you chose. You can arrange it without a connection.
+
+## Home
+
+The **Home** page has four fixed shortcuts that you can't change.
+
+| Shortcut | What it does |
+| --- | --- |
+| **PC counter +1** | Adds one to a test counter on the PC. |
+| **Reset PC counter** | Sets that counter to zero. |
+| **Touch test** | Four pads that count your taps, without the PC. |
+| **USB tools** | Pair and verify the tablet, test the cable and identify this app. |
+
+The two PC shortcuts stay locked until the tablet is connected. Use **Control deck** or Android Back to return from a tool. The icon at the upper right shows or hides the Android system bars.
+
+## Pages
+
+Make your own pages for different activities.
+
+- Tap **Pages** to switch pages.
+- **New page** creates an empty page. Its name is unique and has at most 64 characters.
+- While a page of yours is shown, **Pages** also offers **Rename** and **Delete**. Deleting a page removes its buttons and widgets and returns to **Home**.
+
+The app saves every change on the tablet at once. Nothing is stored on the PC.
+
+## Buttons
+
+On one of your pages:
+
+1. Tap **Add button**.
+2. Type a **Button name** of at most 24 characters, unique on that page.
+3. Choose one action and tap **OK**.
+
+Tap **Edit** next to a button to change its name or action. **Remove** is in the same dialog and asks for confirmation.
+
+A button only asks the PC to do an action. The PC must [allow that action](pc-actions.md#allow-an-action) first. A button that is not allowed shows a lock. The app checks the permissions again about every five seconds.
+
+## Widgets
+
+Tap **Add widget** to put information on a page. A page can hold each widget once.
+
+| Widget | What it shows |
+| --- | --- |
+| **Clock** | The time on the tablet. |
+| **Connection** | The state of the connection. |
+| **Host uptime** | How long the Host has been running, or **Not connected**. |
+
+Widgets only show information. They never ask the PC to do anything.
+
+## Theme
+
+Tap **Theme** and choose **Original** or **High contrast**.
+
+## Export and import the layout
+
+Keep a copy of your pages, or move them to another installation.
+
+- Tap **Layout → Export to a file** and choose where to save `shieldbreaker-layout.json`.
+- Tap **Layout → Import from a file** and choose a file. Read the summary, then tap **Replace**. It replaces all your pages, buttons, widgets and the theme.
+
+The file holds names, action IDs, widgets and the theme. It holds no pairing, address or PC path. A file can be at most 256 KB, with 64 pages and 64 buttons on a page. A file that is not valid changes nothing.
+
+Opening the file picker leaves the app, so it ends the connection. Tap **Connect** again afterwards.
+
+## Contextual pages
+
+The deck can follow the program that you use on the PC. When Notepad is in front, for example, the tablet shows your page **Writing**.
+
+1. On the tablet, create a page named **Writing**.
+2. On the PC, type `host.window` in the Host console and switch to the program within five seconds. It prints the process name.
+3. Add the rule to [profiles.json](configuration.md#profilesjson) and restart the Host.
+4. Connect, tap **Pages** and turn on **Follow PC context**.
+
+The profile name and the page name match without regard to case. When no rule matches, or the connection drops, the deck returns to the last page that you chose. Choosing a page by hand turns the option off. It is also off when you open the app again.
+
+While the deck shows a page that it chose by itself, **Edit** and **Add button** are hidden. Choose the page by hand to edit it.
+
+The PC sends only the profile name. The program name and the window title stay on the PC. A profile grants no permission.
+
+[Documentation index](README.md)

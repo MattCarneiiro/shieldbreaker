@@ -1,0 +1,161 @@
+# Get started
+
+This guide takes you from nothing to your first action: you tap a button on the tablet and the PC answers.
+
+ShieldBreaker has two parts. The **Host** is a console program on your Windows PC. The **app** runs on your SHIELD Tablet K1. In these docs, the **PC owner** is the person who uses the Host console, and the **paired tablet** is the one tablet that the PC trusts.
+
+No release is published yet. You build the Host and the app from the source code.
+
+## What you need
+
+- A Windows 11 PC.
+- A SHIELD Tablet K1. The app needs Android 7.0 or later.
+- A USB cable that carries data, not only power.
+- [Git](https://git-scm.com/download/win).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+- A JDK, version 17.
+- The Android SDK with Platform 35, Build Tools 35.0.0 and Platform-Tools. Android Studio can install them.
+
+The first build downloads more files, so the PC needs an internet connection.
+
+## Get the code
+
+Open PowerShell and go to the folder where you want the project. Run these commands:
+
+```powershell
+git clone https://github.com/MattCarneiiro/shieldbreaker.git
+```
+
+```powershell
+cd shieldbreaker
+```
+
+Run every other command in this guide from this folder, the project folder.
+
+## Tell PowerShell where the tools are
+
+These settings last until you close the PowerShell window. Set them again in a new window.
+
+Point `JAVA_HOME` at your JDK 17 folder. Replace the example path:
+
+```powershell
+$env:JAVA_HOME = 'C:\path\to\jdk-17'
+```
+
+Point `ANDROID_HOME` at the Android SDK. This is the usual folder of an Android Studio install:
+
+```powershell
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+```
+
+Add `adb` to the path. The pairing and start scripts use it.
+
+```powershell
+$env:Path += ";$env:ANDROID_HOME\platform-tools"
+```
+
+Windows may refuse to run the scripts of this project. If it does, allow local scripts in this window only:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+```
+
+Programs that you start from this window get the same policy. That includes the Host and the PowerShell scripts that it runs for you.
+
+## Prepare the tablet
+
+1. On the tablet, open **Settings → About tablet** and tap **Build number** seven times.
+2. Open **Settings → Developer options** and turn on **USB debugging**.
+3. Connect the tablet to the PC with the cable.
+4. Accept the **Allow USB debugging** question on the tablet.
+5. On the PC, check that the tablet is listed as `device`:
+
+```powershell
+adb devices
+```
+
+Use USB debugging only with a PC that you trust. Connect only one Android device while you follow this guide.
+
+## Build and install the app
+
+Build the app:
+
+```powershell
+.\client\gradlew.bat -p client assembleDebug
+```
+
+Install it on the tablet:
+
+```powershell
+adb -d install -r client\app\build\outputs\apk\debug\app-debug.apk
+```
+
+## Pair the tablet
+
+Pairing gives the PC and the tablet each other's identity. You do it once.
+
+1. On the tablet, open **ShieldBreaker**.
+2. Tap **USB tools**, then **Pair USB**, then **Prepare**. Wait for **Ready to pair**.
+3. On the PC, make sure that no Host is running. Then run:
+
+```powershell
+.\scripts\Pair-USB.ps1
+```
+
+The script builds the Host and ends with **Pins enrolled. Start the authenticated USB listener and tap Verify.** If it stops with an error, see [Pairing is refused](troubleshooting.md#pairing-is-refused).
+
+## Start the Host and connect
+
+Start the Host:
+
+```powershell
+.\scripts\Start-UsbTest.ps1 -Authenticated
+```
+
+Wait for **Authenticated USB ready on 127.0.0.1:38471.** This window is now the Host console. Leave it open. You type [Host commands](console.md) here.
+
+On the tablet:
+
+1. Go back to the **Control deck**. Tap **Control deck** or use Android Back.
+2. Tap **Connect**.
+3. Choose **USB**, then tap **Connect**.
+
+The header shows **USB · Connected**. The console shows **Paired session opened.**
+
+## Run your first action
+
+Every action starts blocked. The **PC counter +1** tile shows **Blocked on the PC**. To allow it, type this in the Host console:
+
+```text
+action.allow counter.increment
+```
+
+The console answers **Allowed: counter.increment.** Wait a few seconds for the tile to unlock. Then tap **PC counter +1** on the tablet.
+
+The tablet shows **PC counter · 1** and **Added 1 on the PC**. The PC did the work and sent the new value back. That is the whole idea: you allow something on the PC, then you use it from the tablet.
+
+## Stop and start again
+
+To stop, tap **Disconnect** on the tablet and type `host.exit` in the console.
+
+- Every permission ends when the Host exits. Allow your actions again next time.
+- The session ends when you leave the app, turn off the screen or rotate the tablet. Tap **Connect** again.
+- If the connection drops while the app is open, the app tries again by itself. It waits at most 30 seconds between tries.
+
+Next time, you need only the start script and **Connect**. In a new PowerShell window, set the path and the script policy again.
+
+## Use Wi-Fi instead
+
+Pair over USB first. Then put the tablet on a trusted Wi-Fi network that can reach the PC, and exit any running Host. Run:
+
+```powershell
+.\scripts\Start-WifiTest.ps1
+```
+
+Wait for **Authenticated Wi-Fi ready**. On the tablet, tap **Connect**, choose **Wi-Fi**, type the PC address that the script shows and tap **Connect**. No cable is needed. If it fails, see [Wi-Fi does not connect](troubleshooting.md#wi-fi-does-not-connect).
+
+## Next
+
+- [Arrange your deck](deck.md)
+- [Let the tablet act on the PC](pc-actions.md)
+- [Documentation index](README.md)

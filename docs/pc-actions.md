@@ -1,0 +1,86 @@
+# PC actions
+
+An action is one thing that the PC can do when you tap a button: send a shortcut or a media key, open a program or a file, run a script or a macro.
+
+## Allow an action
+
+Every action starts blocked. In the Host console:
+
+```text
+action.list
+```
+
+```text
+action.allow app.notepad
+```
+
+`action.list` shows each action and whether it is allowed. `action.revoke` with the ID blocks it again. `action.test` with the ID runs an allowed action from the console, so you can try it without the tablet. Every permission ends when the Host exits. The tablet can't grant anything.
+
+Then add a [button](deck.md#buttons) on the tablet and choose the action. The tablet sends only the name of the action.
+
+## Choose an action
+
+| In the app | ID | What happens on the PC |
+| --- | --- | --- |
+| **PC counter +1** | `counter.increment` | Adds one to a test counter. |
+| **Reset PC counter** | `counter.reset` | Sets the counter to zero. |
+| **Ctrl+A** | `keyboard.selectall` | Sends Ctrl+A to the window in front. |
+| **Ctrl+F** | `keyboard.find` | Sends Ctrl+F to the window in front. |
+| **Open Notepad** | `app.notepad` | Opens Notepad. |
+| **Open Calculator** | `app.calculator` | Opens Calculator. |
+| **PC play/pause** | `media.playpause` | Sends the play/pause key. |
+| **PC next track** | `media.next` | Sends the next track key. |
+| **PC previous track** | `media.previous` | Sends the previous track key. |
+| **PC mute toggle** | `media.mute` | Mutes or unmutes. |
+| **PC volume up** | `media.volumeup` | Turns the volume up one step. |
+| **PC volume down** | `media.volumedown` | Turns the volume down one step. |
+| **Open PC target 1** to **4** | `open.slot1` to `open.slot4` | Opens your file or folder. |
+| **Run PC script 1** to **4** | `script.slot1` to `script.slot4` | Runs your script. |
+| **Run PC macro 1** to **4** | `macro.slot1` to `macro.slot4` | Runs your steps. |
+
+A success message means that Windows accepted the request. Check the PC for the effect.
+
+## Shortcuts and media keys
+
+A shortcut goes to the window that is in front on the PC at that moment. The Host refuses it while Ctrl, Shift, Alt, the Windows key or that letter is held down. A program that runs as administrator may not receive it.
+
+A media key goes where Windows sends it, usually to the program that plays. It is refused while that key is held down.
+
+## Files and folders
+
+Put up to four files or folders in [launch-targets.json](configuration.md#launch-targetsjson), restart the Host and allow the slot, for example `action.allow open.slot1`.
+
+Windows opens a file with its default app and a folder with File Explorer. Programs, scripts, shortcuts and files without an extension are refused. Use a script slot to run a script.
+
+## Scripts
+
+Put up to four scripts in [authorized-scripts.json](configuration.md#authorized-scriptsjson). Each entry pins the script by its SHA-256 hash.
+
+1. Get the hash. Replace the example path:
+
+```powershell
+Get-FileHash C:\Users\you\Scripts\backup.ps1
+```
+
+2. Write the path and the hash in the file.
+3. Restart the Host.
+4. Type `action.allow script.slot1`.
+5. Add a button with **Run PC script 1**.
+
+The script runs on the PC with your rights, without a window and without arguments, in its own folder. The console prints its exit code when it ends. Its output is not captured or sent to the tablet. A PowerShell script follows the execution policy of the window that started the Host. One slot runs once at a time.
+
+If you edit the script, its hash changes and the Host refuses to run it. Pin the new hash and restart the Host. The pin covers that one file, not other files that the script calls.
+
+## Macros
+
+A macro is a short list of actions, pauses and conditions. Put up to four in [macros.json](configuration.md#macrosjson), restart the Host and allow the slot.
+
+The macro needs its own permission **and** the permission of every action that it can reach, in both branches of a condition. If one is missing, nothing runs and the console prints the grants that the macro needs.
+
+One macro runs at a time. The console prints each macro as it starts, stops or finishes.
+
+## When a button does not work
+
+See [Blocked on the PC](troubleshooting.md#blocked-on-the-pc) and [An action fails](troubleshooting.md#an-action-fails).
+
+[Documentation index](README.md)
