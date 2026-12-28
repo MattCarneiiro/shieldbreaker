@@ -82,7 +82,7 @@ try
     IAgentAdapter[] agentAdapters =
     [
         new CodexAdapter(AgentProcess.Start),
-        new ClaudeCodeAdapter(AgentProcess.Start),
+        new ClaudeCodeAdapter(AgentProcess.Start, new ClaudeSessionStore(ClaudeSessionStore.DefaultPath())),
     ];
     using var agents = new AgentHub(agentConfiguration?.Agents ?? [], agentAdapters, line => Console.WriteLine(line));
     if (agents.Agents.Count > 0) Console.WriteLine($"Agents loaded: {agents.Agents.Count}. See agent.list.");

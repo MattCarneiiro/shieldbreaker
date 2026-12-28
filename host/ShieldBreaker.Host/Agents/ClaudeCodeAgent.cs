@@ -4,11 +4,16 @@ namespace ShieldBreaker.Host;
 
 /// <summary>
 /// Translates Claude Code in its stream-json mode: one process per conversation, one JSON object per line. Claude
-/// Code asks over the same lines before a tool that its permission mode doesn't allow.
+/// Code asks over the same lines before a tool that its permission mode doesn't allow. Without a store, no
+/// conversation is remembered.
 /// </summary>
-internal sealed class ClaudeCodeAdapter(AgentTransportFactory start) : IAgentAdapter
+internal sealed class ClaudeCodeAdapter(AgentTransportFactory start, ClaudeSessionStore? saved = null) : IAgentAdapter
 {
     public AgentKind Kind => AgentKind.ClaudeCode;
+
+    /// <summary>Only the conversations that this Host opened, because Claude Code has no command that lists them.</summary>
+    public Task<IReadOnlyList<SavedAgentSession>> ListSaved(AgentDefinition agent, string folder, CancellationToken stop) =>
+        Task.FromResult(saved?.List(folder) ?? []);
 
     public IAgentConnection Open(AgentDefinition agent, string folder, string? savedId, IAgentSink sink)
     {
@@ -16,7 +21,7 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start) : IAgentAda
         if (savedId is not null && !Guid.TryParseExact(savedId, "D", out _))
             throw new InvalidOperationException("Not a Claude Code conversation ID.");
         string id = savedId ?? Guid.NewGuid().ToString();
-        var connection = new Connection(folder, id, savedId is not null, sink);
+        var connection = new Connection(folder, id, savedId is not null, saved, sink);
         string[] arguments =
         [
             "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
@@ -28,7 +33,8 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start) : IAgentAda
         return connection;
     }
 
-    private sealed class Connection(string folder, string id, bool resumed, IAgentSink sink) : IAgentConnection
+    private sealed class Connection(string folder, string id, bool resumed, ClaudeSessionStore? saved, IAgentSink sink)
+        : IAgentConnection
     {
         private const string InitializeId = "init";
         private const int TitleChars = 80;
@@ -156,6 +162,7 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start) : IAgentAda
                 approvals.Clear();
             }
             foreach (string approval in open) sink.ApprovalClosed(approval);
+            if (!ready && exitCode is not (null or 0)) Forget();
             string error = ready ? "Claude Code stopped." : OpenError(null);
             sink.Exited(exitCode is null ? error : $"{error} Exit code {exitCode}.");
         }
@@ -165,7 +172,7 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start) : IAgentAda
             if (ready || Text(response, "request_id") != InitializeId) return;
             if (Text(response, "subtype") != "success")
             {
-                Fail(OpenError(Text(response, "error")));
+                Refused(Text(response, "error"));
                 return;
             }
             sink.Ready(id);
@@ -234,7 +241,7 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start) : IAgentAda
                 Field(message, "is_error").ValueKind != JsonValueKind.True;
             if (!ready)
             {
-                if (!success) Fail(OpenError(Reason(message)));
+                if (!success) Refused(Reason(message));
                 return;
             }
             bool interrupted;
@@ -244,13 +251,18 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start) : IAgentAda
                 running = false;
                 interrupted = interrupting;
             }
-            if (success) sink.TurnEnded(AgentTurn.Completed);
+            if (success)
+            {
+                // Saved first, so that the list holds the conversation when the turn is over.
+                saved?.Save(id, folder);
+                sink.TurnEnded(AgentTurn.Completed);
+            }
             else if (interrupted) sink.TurnEnded(AgentTurn.Interrupted);
             else sink.TurnEnded(AgentTurn.Failed, Reason(message) ?? "Claude Code could not finish the turn.");
         }
 
-        /// <summary>Ends a conversation that did not open.</summary>
-        private void Fail(string error)
+        /// <summary>Ends a conversation that the program did not open.</summary>
+        private void Refused(string? reason)
         {
             lock (gate)
             {
@@ -258,7 +270,14 @@ internal sealed class ClaudeCodeAdapter(AgentTransportFactory start) : IAgentAda
                 closed = true;
                 transport?.Dispose();
             }
-            sink.Exited(error);
+            Forget();
+            sink.Exited(OpenError(reason));
+        }
+
+        /// <summary>A conversation that can't be continued leaves the list.</summary>
+        private void Forget()
+        {
+            if (resumed) saved?.Remove(id);
         }
 
         private string OpenError(string? reason)
