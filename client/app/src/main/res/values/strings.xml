@@ -184,4 +184,12 @@
     <string name="app_launch_failed">Could not open · %1$s</string>
     <item type="id" name="automatic_profiles" />
     <string name="automatic_profiles">Follow PC context</string>
+    <string name="projects">Projects</string>
+    <string name="projects_wait">Projects…</string>
+    <string name="projects_empty">No registered projects are available on the PC.</string>
+    <string name="project_current">Projects, selected: %1$s</string>
+    <string name="project_selected">Selected project: %1$s</string>
+    <string name="project_cleared">Project selection cleared.</string>
+    <string name="project_unavailable">That project is no longer available on the PC.</string>
+    <string name="project_clear">Clear selection</string>
 </resources>

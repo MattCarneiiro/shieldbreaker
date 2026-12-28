@@ -60,9 +60,14 @@ try
     foreach (var warning in profiles?.Warnings ?? []) Console.WriteLine(warning);
     if (profiles is { Profiles.Count: > 0 })
         Console.WriteLine($"Profile rules loaded: {profiles.Profiles.Count}.");
+    var workspaces = windows ? WorkspaceRegistry.Load(WorkspaceRegistry.DefaultPath(), Directory.Exists) : null;
+    foreach (var warning in workspaces?.Warnings ?? []) Console.WriteLine(warning);
+    var workspaceRegistry = workspaces?.Registry ?? WorkspaceRegistry.Empty;
+    if (workspaceRegistry.All.Count > 0)
+        Console.WriteLine($"Workspaces loaded: {workspaceRegistry.All.Count}. See workspace.list.");
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
-            activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName));
+            activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry);
     if (server is not null)
     {
         Console.WriteLine(wifi is not null ? $"Authenticated Wi-Fi ready on {wifi}:{server.Port}."
@@ -85,11 +90,6 @@ try
     foreach (var warning in macroWarnings) Console.WriteLine(warning);
     int macroCount = registry.List().Count(action => MacroLaunch.IsId(action.Id));
     if (macroCount > 0) Console.WriteLine($"Macros loaded: {macroCount}. See action.list.");
-    var workspaces = windows ? WorkspaceRegistry.Load(WorkspaceRegistry.DefaultPath(), Directory.Exists) : null;
-    foreach (var warning in workspaces?.Warnings ?? []) Console.WriteLine(warning);
-    var workspaceRegistry = workspaces?.Registry ?? WorkspaceRegistry.Empty;
-    if (workspaceRegistry.All.Count > 0)
-        Console.WriteLine($"Workspaces loaded: {workspaceRegistry.All.Count}. See workspace.list.");
     var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, WindowCommands.CreateDefault(Console.Out), actions,
         new WorkspaceCommands(workspaceRegistry, Directory.Exists)), runtime);

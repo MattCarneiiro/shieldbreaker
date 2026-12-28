@@ -18,6 +18,7 @@ internal sealed class ProbeServer : IAsyncDisposable
     private readonly ProbeProtocol protocol;
     private readonly HostRuntime runtime;
     private readonly Pairing? pairing;
+    private readonly WorkspaceRegistry workspaces;
     private readonly CancellationTokenSource shutdown = new();
     private readonly Task loop;
     private volatile ConnectionState state;
@@ -29,13 +30,14 @@ internal sealed class ProbeServer : IAsyncDisposable
 
     public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null,
         IPAddress? wifiAddress = null, HostRuntime? runtime = null, ActionRegistry? actions = null,
-        Func<string?>? activeProfile = null)
+        Func<string?>? activeProfile = null, WorkspaceRegistry? workspaces = null)
     {
         this.runtime = runtime ?? new HostRuntime(TimeProvider.System);
         wifi = wifiAddress is not null;
         if (wifi && (pairing is null || !IsPrivateAddress(wifiAddress!.ToString())))
             throw new ArgumentException("Wi-Fi requires pairing and a private IPv4 address.");
         this.pairing = pairing;
+        this.workspaces = workspaces ?? WorkspaceRegistry.Empty;
         protocol = new ProbeProtocol(pairing is null ? null : actions, pairing is null ? null : activeProfile);
         listener = new TcpListener(wifiAddress ?? IPAddress.Loopback, wifi ? WifiPort : port);
         listener.ExclusiveAddressUse = true;
@@ -99,6 +101,7 @@ internal sealed class ProbeServer : IAsyncDisposable
     {
         var header = new byte[4];
         bool inSession = false;
+        var projects = authenticated ? new ProjectSelection(workspaces, Directory.Exists) : null;
         try
         {
             while (!deadline.IsCancellationRequested)
@@ -111,7 +114,7 @@ internal sealed class ProbeServer : IAsyncDisposable
                 HostSnapshot? snapshot = inSession
                     ? new HostSnapshot(wifi, runtime.Uptime.Ticks / TimeSpan.TicksPerSecond)
                     : null;
-                var reply = protocol.Respond(body, !wifi, authenticated, snapshot);
+                var reply = protocol.Respond(body, !wifi, authenticated, snapshot, projects);
                 if (reply is null) return;
                 if (inSession && reply.LogMessage.Length > 0) output.WriteLine(reply.LogMessage);
 

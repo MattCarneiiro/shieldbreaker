@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     private lateinit var reset: Button
     private lateinit var indicator: ConnectionIndicator
     private lateinit var remote: RemotePanel
+    private lateinit var projects: ProjectPicker
     private lateinit var fullscreen: Fullscreen
     private lateinit var connectionButtons: List<Button>
     private var activeProbe: ProbeConnection? = null
@@ -78,6 +79,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.back_to_deck).setOnClickListener { show(Screen.DECK) }
         val unresolved = savedInstanceState?.getString(STATE_UNRESOLVED)
         remote = RemotePanel(this, RemoteAction.entries.firstOrNull { it.id == unresolved })
+        projects = ProjectPicker(findViewById(R.id.projects))
         connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)
             .map { findViewById(it) }
         connect = findViewById(R.id.wifi)
@@ -163,7 +165,7 @@ class MainActivity : Activity() {
             R.color.primary to listOf(R.id.app_title, R.id.deck_title, R.id.touch_title,
                 R.id.progress_label, R.id.usb_tools_title, R.id.test_usb, R.id.identify, R.id.pair),
             R.color.secondary to listOf(R.id.empty_page, R.id.touch_instructions, R.id.tools_hint),
-            R.color.lime to listOf(R.id.pages, R.id.choose_theme, R.id.layout_file, R.id.back_to_deck, R.id.reset),
+            R.color.lime to listOf(R.id.pages, R.id.choose_theme, R.id.layout_file, R.id.back_to_deck, R.id.reset, R.id.projects),
             R.color.canvas to listOf(R.id.wifi, R.id.verify)
         )) {
             ids.forEach { findViewById<TextView>(it).setTextColor(color(role)) }
@@ -505,7 +507,9 @@ class MainActivity : Activity() {
                 probe.maintain(address, factory, { wifiNetwork().bindSocket(it) }, ready,
                     onActions = { actions -> runOnUiThread { if (session === owner) remote.attach(actions) } },
                     onResult = { feedback -> runOnUiThread { if (session === owner) remote.complete(feedback) } },
-                    includeProfile = { automaticProfiles }
+                    includeProfile = { automaticProfiles },
+                    onProjectsReady = { requests -> runOnUiThread { if (session === owner) projects.attach(requests) } },
+                    onProjectReply = { reply -> runOnUiThread { if (session === owner) projects.receive(reply) } }
                 ) { snapshot ->
                     runOnUiThread {
                         if (session === owner) {
@@ -521,6 +525,7 @@ class MainActivity : Activity() {
                     if (session !== owner) return@runOnUiThread
                     if (state == ReconnectSession.State.RETRYING) {
                         remote.detach()
+                        projects.detach()
                         updateContextProfile(null)
                     }
                     if (state == ReconnectSession.State.REJECTED || state == ReconnectSession.State.INVALID_REPLY)
@@ -545,6 +550,7 @@ class MainActivity : Activity() {
         val previous = session
         session = null
         remote.detach()
+        projects.detach()
         updateContextProfile(null)
         previous?.close()
         findViewById<TextView>(R.id.tools_hint).setText(R.string.tools_hint)
