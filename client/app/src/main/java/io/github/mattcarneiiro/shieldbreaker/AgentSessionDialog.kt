@@ -9,7 +9,6 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
-import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -24,7 +23,7 @@ internal data class AgentEventLine(val kind: AgentEventKind, val text: String)
 /** One part of a session's events. The cursor asks for the next part. */
 internal data class AgentEventsPart(
     val agent: String,
-    val session: Long,
+    val session: AgentSessionState,
     val cursor: String,
     val events: List<AgentEventLine>,
     val skipped: Boolean,
@@ -50,11 +49,11 @@ internal class AgentEventsRequest(private val cursor: String, id: UUID = UUID.ra
 
     private fun part(data: Map<String, Any?>): AgentEventsPart? {
         if (data.keys != setOf("agent", "session", "cursor", "events", "skipped", "more")) return null
-        val session = (data["session"] as? Long)?.takeIf { it > 0 } ?: return null
+        val session = readSessionState(data["session"]) ?: return null
         val next = (data["cursor"] as? String)?.takeIf(CURSOR::matches) ?: return null
         // A part of another session never belongs on this screen.
         val asked = cursor.substringBefore(':')
-        if (session.toString() != asked || next.substringBefore(':') != asked) return null
+        if (session.id.toString() != asked || next.substringBefore(':') != asked) return null
         val items = data["events"] as? List<*> ?: return null
         return AgentEventsPart(
             (data["agent"] as? String)?.takeIf(::validProjectName) ?: return null,
@@ -81,8 +80,8 @@ internal class AgentEventsRequest(private val cursor: String, id: UUID = UUID.ra
 }
 
 /**
- * The screen of one agent session. While it is visible it asks for new events every second. It keeps the latest
- * text in memory only.
+ * The screen of one agent session. While it is visible it asks for news, often while the agent works, less often
+ * while it is idle and not at all after it ended. It keeps the latest text in memory only.
  */
 internal class AgentSessionDialog(
     private val menu: DevMenu,
@@ -104,7 +103,6 @@ internal class AgentSessionDialog(
     private val shown = SpannableStringBuilder()
     private var previous: AgentEventKind? = null
     private var cursor = "$session:0"
-    private var more = false
     private lateinit var dialog: AlertDialog
     private val tick = Runnable { if (dialog.isShowing) read() }
 
@@ -131,8 +129,12 @@ internal class AgentSessionDialog(
             .setNeutralButton(R.string.agent_session_prompt) { _, _ -> prompt() })
         // Closing, a lost connection and a stopped Activity all dismiss the dialog.
         dialog.setOnDismissListener { handler.removeCallbacks(tick) }
+        // A prompt is only possible once the agent is known to be idle.
+        promptButton.isEnabled = false
         read()
     }
+
+    private val promptButton get() = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
 
     private fun prompt() {
         AgentPromptForm(menu, project, agent, session, ::reopen) { sent ->
@@ -147,22 +149,28 @@ internal class AgentSessionDialog(
             if (dialog.isShowing) receive(reply)
         }
         // Another request is waiting. Try again later.
-        if (!sent) schedule(REFRESH_MILLIS)
+        if (!sent) schedule(RETRY_MILLIS)
     }
 
     private fun receive(reply: AgentEventsReply) {
         // Without its project or its session nothing more can arrive. The text stays.
         if (reply !is AgentEventsReply.Part) {
-            tell(if (reply == AgentEventsReply.Gone) R.string.agent_prompt_gone else R.string.task_no_project)
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled = false
+            tell(context.getString(
+                if (reply == AgentEventsReply.Gone) R.string.agent_prompt_gone else R.string.task_no_project))
+            promptButton.isEnabled = false
             return
         }
         val part = reply.value
         cursor = part.cursor
-        more = part.more
-        status.visibility = View.GONE
+        val state = part.session.state
+        tell(part.session.describe(context))
+        promptButton.isEnabled = state == AgentRunState.IDLE
         append(part)
-        schedule(if (more) 0 else REFRESH_MILLIS)
+        when {
+            part.more -> schedule(0)
+            state.busy -> schedule(REFRESH_MILLIS)
+            state == AgentRunState.IDLE -> schedule(IDLE_MILLIS)
+        }
     }
 
     private fun schedule(delay: Long) {
@@ -170,9 +178,8 @@ internal class AgentSessionDialog(
         handler.postDelayed(tick, delay)
     }
 
-    private fun tell(message: Int) {
-        status.setText(message)
-        status.visibility = View.VISIBLE
+    private fun tell(message: String) {
+        if (status.text.toString() != message) status.text = message
     }
 
     private fun append(part: AgentEventsPart) {
@@ -235,6 +242,8 @@ internal class AgentSessionDialog(
 
     private companion object {
         const val REFRESH_MILLIS = 1_000L
+        const val IDLE_MILLIS = 3_000L
+        const val RETRY_MILLIS = 1_000L
         const val MAX_CHARS = 24_000
     }
 }

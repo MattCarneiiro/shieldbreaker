@@ -92,6 +92,7 @@ internal class AgentTool(private val options: List<AgentOption>) : DevTool {
         /** Add one option per line. */
         val OPTIONS: List<AgentOption> = listOf(
             ResumeOption,
+            CurrentSessionOption,
             NewSessionOption,
         )
     }

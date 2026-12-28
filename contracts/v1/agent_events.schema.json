@@ -13,6 +13,17 @@
       "not": { "pattern": "  | $" }
     },
     "cursor": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,17}):(0|[1-9][0-9]{0,17})$" },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "state", "lastTurn", "seconds"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "state": { "enum": ["starting", "idle", "working", "waiting", "ended"] },
+        "lastTurn": { "enum": [null, "completed", "interrupted", "failed"] },
+        "seconds": { "type": "integer", "minimum": 0 }
+      }
+    },
     "event": {
       "type": "object",
       "additionalProperties": false,
@@ -43,7 +54,7 @@
       "required": ["agent", "session", "cursor", "events", "skipped", "more"],
       "properties": {
         "agent": { "$ref": "#/$defs/name" },
-        "session": { "type": "integer", "minimum": 1 },
+        "session": { "$ref": "#/$defs/session" },
         "cursor": { "$ref": "#/$defs/cursor" },
         "events": { "type": "array", "maxItems": 128, "items": { "$ref": "#/$defs/event" } },
         "skipped": { "type": "boolean" },

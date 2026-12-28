@@ -214,7 +214,13 @@ The text has 1 to 500 characters (UTF-16 code units), is not only spaces and has
 
 [agent_events](v1/agent_events.json) asks for one part of a session's events and needs the `agent.read` grant. Its `cursor` is `session:position` in decimal. Position `0` starts at the oldest event that the Host still has, and later requests repeat the cursor of the last reply. [agent_events_ack](v1/agent_events_ack.json) has the status `ok`, `no_project` or `gone`. `gone` means that the selected project has no session with this number.
 
-On `ok`, `data` holds the `agent` name, the `session` number, the next `cursor`, the `events`, `skipped` and `more`. Each event has a `kind` and a `text` of up to 2000 characters. The kinds are `prompt`, `message`, `activity`, `notice` and `error`. The text has no control characters except line feeds and tabs. A longer message arrives as several events of the same kind. `skipped` says that older events are missing before this part. `more` says that the next part is already waiting. This reply can use frames of up to 8192 bytes. See the [schema](v1/agent_events.schema.json).
+On `ok`, `data` holds the `agent` name, the `session` object of [agent_state](#version-1--agent-state), the next `cursor`, the `events`, `skipped` and `more`. Each event has a `kind` and a `text` of up to 2000 characters. The kinds are `prompt`, `message`, `activity`, `notice` and `error`. The text has no control characters except line feeds and tabs. A longer message arrives as several events of the same kind. `skipped` says that older events are missing before this part. `more` says that the next part is already waiting. The session object was read before the events, so a state that has stopped comes with all the events that led to it. This reply can use frames of up to 8192 bytes. See the [schema](v1/agent_events.schema.json).
+
+## Version 1 · Agent state
+
+[agent_state](v1/agent_state.json) asks for the session of one `agent` in the selected project and needs the `agent.read` grant. [agent_state_ack](v1/agent_state_ack.json) has the status `ok`, `no_project` or `not_found`. On `ok`, `data` holds the `project`, the `agent` and `session`, which is null when the agent has no session in this project.
+
+A session object holds the `id`, the `state`, `lastTurn` and `seconds`. The state is `starting`, `idle`, `working`, `waiting` or `ended`. `waiting` means that the agent asked for an approval. `lastTurn` is null, `completed`, `interrupted` or `failed`. `seconds` counts the current turn, or the latest one while the agent is idle. See the [schema](v1/agent_state.schema.json).
 
 ## Offline check
 
@@ -281,6 +287,8 @@ Test-Json -Path v1/agent_prompt.json -SchemaFile v1/agent_prompt.schema.json
 Test-Json -Path v1/agent_prompt_ack.json -SchemaFile v1/agent_prompt.schema.json
 Test-Json -Path v1/agent_events.json -SchemaFile v1/agent_events.schema.json
 Test-Json -Path v1/agent_events_ack.json -SchemaFile v1/agent_events.schema.json
+Test-Json -Path v1/agent_state.json -SchemaFile v1/agent_state.schema.json
+Test-Json -Path v1/agent_state_ack.json -SchemaFile v1/agent_state.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json

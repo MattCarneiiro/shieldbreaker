@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "type": "agent_state_ack",
+  "requestId": "2d7a5c19-4e63-4b0f-9a2d-8c5f1e7b3a46",
+  "status": "ok",
+  "data": {
+    "project": "ShieldBreaker",
+    "agent": "Codex",
+    "session": { "id": 1, "state": "idle", "lastTurn": "completed", "seconds": 12 }
+  }
+}

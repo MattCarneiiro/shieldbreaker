@@ -33,6 +33,8 @@ internal sealed partial class AgentEventsHandler(AgentHub hub) : IDevRequest
         long number = long.Parse(cursor[0], CultureInfo.InvariantCulture);
         long position = long.Parse(cursor[1], CultureInfo.InvariantCulture);
         if (hub.Find(number, project.Name) is not { } target) return new("gone");
+        // Read the state first. A state that has stopped then comes with all the events that led to it.
+        var snapshot = target.Snapshot;
         var part = target.Read(position, PartEvents);
         long first = part.Next - part.Events.Count;
         string log = position == 0 ? $"Tablet {Type}: reading {target.Agent.Name} in {project.Name}." : "";
@@ -40,7 +42,7 @@ internal sealed partial class AgentEventsHandler(AgentHub hub) : IDevRequest
         DevReply Build(AgentEvent[] kept) => new("ok", new
         {
             agent = target.Agent.Name,
-            session = target.Id,
+            session = AgentSessionView.Describe(snapshot),
             cursor = string.Create(CultureInfo.InvariantCulture, $"{target.Id}:{first + kept.Length}"),
             events = kept.Select(item => new { kind = item.Kind.ToString().ToLowerInvariant(), text = item.Text })
                 .ToArray(),
