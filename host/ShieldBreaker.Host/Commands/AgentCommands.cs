@@ -1,13 +1,23 @@
 namespace ShieldBreaker.Host.Commands;
 
-/// <summary>Shows the configured agents and their sessions on the local console only. Never shows what they wrote.</summary>
+/// <summary>
+/// Shows the configured agents and their sessions on the local console only, and stops the working ones. Never shows
+/// what they wrote.
+/// </summary>
 internal sealed class AgentCommands(AgentHub hub) : ICommandHandler
 {
     public string Domain => "agent";
     public IReadOnlyDictionary<string, Func<CommandResult>> Actions { get; } = new Dictionary<string, Func<CommandResult>>
     {
-        ["list"] = () => new CommandResult(List(hub))
+        ["list"] = () => new CommandResult(List(hub)),
+        ["stop"] = () => new CommandResult(Stop(hub))
     };
+
+    private static string Stop(AgentHub hub)
+    {
+        int count = hub.Sessions().Count(session => session.Interrupt());
+        return count == 0 ? "No agent is working." : $"Stopping {count} agent session{(count == 1 ? "" : "s")}.";
+    }
 
     private static string List(AgentHub hub)
     {

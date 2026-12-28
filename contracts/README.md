@@ -222,6 +222,12 @@ On `ok`, `data` holds the `agent` name, the `session` object of [agent_state](#v
 
 A session object holds the `id`, the `state`, `lastTurn` and `seconds`. The state is `starting`, `idle`, `working`, `waiting` or `ended`. `waiting` means that the agent asked for an approval. `lastTurn` is null, `completed`, `interrupted` or `failed`. `seconds` counts the current turn, or the latest one while the agent is idle. See the [schema](v1/agent_state.schema.json).
 
+## Version 1 · Agent cancellation
+
+[agent_cancel](v1/agent_cancel.json) asks the agent of one `session` to stop its turn and needs the `agent.cancel` grant. [agent_cancel_ack](v1/agent_cancel_ack.json) has the status `requested`, `idle`, `gone` or `no_project` and never carries data. `requested` means that a turn runs and was asked to stop. A repeated request stays `requested` and doesn't interrupt again. `idle` means that no turn is running. `gone` means that the session does not exist in the selected project or ended.
+
+The reply doesn't wait for the turn to end. The state in later replies shows it. When the turn still runs 10 seconds after the interrupt, the Host closes the session, and its latest turn is `interrupted`. See the [schema](v1/agent_cancel.schema.json).
+
 ## Offline check
 
 From this directory in PowerShell 7.5 or later, run the following checks. All examples should return true. Changing version to 2 should return false.
@@ -289,6 +295,8 @@ Test-Json -Path v1/agent_events.json -SchemaFile v1/agent_events.schema.json
 Test-Json -Path v1/agent_events_ack.json -SchemaFile v1/agent_events.schema.json
 Test-Json -Path v1/agent_state.json -SchemaFile v1/agent_state.schema.json
 Test-Json -Path v1/agent_state_ack.json -SchemaFile v1/agent_state.schema.json
+Test-Json -Path v1/agent_cancel.json -SchemaFile v1/agent_cancel.schema.json
+Test-Json -Path v1/agent_cancel_ack.json -SchemaFile v1/agent_cancel.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json
