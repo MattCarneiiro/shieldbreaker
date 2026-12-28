@@ -76,6 +76,12 @@ try
     foreach (var warning in localServers?.Warnings ?? []) Console.WriteLine(warning);
     var servers = localServers?.Servers ?? LocalServers.Empty;
     if (servers.All.Count > 0) Console.WriteLine($"Local servers loaded: {servers.All.Count}. See server.list.");
+    var agentConfiguration = windows ? AgentConfiguration.Load(AgentConfiguration.DefaultPath(), File.Exists) : null;
+    foreach (var warning in agentConfiguration?.Warnings ?? []) Console.WriteLine(warning);
+    // Add one adapter per line.
+    IAgentAdapter[] agentAdapters = [];
+    using var agents = new AgentHub(agentConfiguration?.Agents ?? [], agentAdapters, line => Console.WriteLine(line));
+    if (agents.Agents.Count > 0) Console.WriteLine($"Agents loaded: {agents.Agents.Count}. See agent.list.");
     // Developer requests from the tablet. Add one handler per line.
     var docker = DockerEngine.Local();
     var listedContainers = new DockerListed();
@@ -94,7 +100,8 @@ try
         new LogReadHandler(taskRunner),
         new WslListRequest(wsl),
         new WslOpenRequest(wsl),
-        new ServersStatusRequest(servers));
+        new ServersStatusRequest(servers),
+        new AgentListHandler(agents));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,
@@ -124,7 +131,7 @@ try
     var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, WindowCommands.CreateDefault(Console.Out), actions,
         new WorkspaceCommands(workspaceRegistry, Directory.Exists), new DevCommands(dev),
-        new TaskCommands(tasks, taskRunner), new ServerCommands(servers)), runtime);
+        new TaskCommands(tasks, taskRunner), new ServerCommands(servers), new AgentCommands(agents)), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
 }

@@ -324,6 +324,28 @@ The checks run in parallel within 1.2 seconds. Each address gets 400 ms to accep
 
 `server.list` shows each name, port, health path and current state on the console. The tablet receives names, states and latencies only. Listing a server is the opt-in, so the tablet needs no `dev.allow` grant. ShieldBreaker never starts or stops these servers.
 
+## AI agents
+
+List up to four agent programs in `%LOCALAPPDATA%\ShieldBreaker\agents.json` and restart the Host. Without this file the Host starts no agent.
+
+```json
+{
+  "version": 1,
+  "agents": [
+    { "name": "Codex", "kind": "codex", "program": "C:\\Tools\\codex.exe", "access": "read" },
+    { "name": "Claude", "kind": "claude_code", "program": "C:\\Tools\\claude.exe", "access": "write" }
+  ]
+}
+```
+
+- `kind` is `codex` or `claude_code`. This version has no adapter for either, so both are listed as not available.
+- `program` is a local `.exe` path. Batch files, scripts and network paths are refused.
+- `access` limits what the agent may do without an approval. `read` asks before every change. `write` lets it edit files in the project folder.
+
+`agent.list` shows the agents and the state of their sessions. It never shows what was written in them. `dev.allow agent.read` lets the tablet list the names and kinds under **Dev → AI agents**. The program path stays on the Host.
+
+The agent uses its own sign-in and its own settings on this PC. The Host doesn't read or store its credentials.
+
 ## Contextual pages
 
 Create `%LOCALAPPDATA%\ShieldBreaker\profiles.json` on the Windows PC and restart the authenticated Host. For example:

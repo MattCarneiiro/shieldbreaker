@@ -310,4 +310,14 @@
     <string name="server_up">Up · %1$d ms</string>
     <string name="server_unhealthy">Unhealthy · %1$d ms</string>
     <string name="server_down">Down</string>
+    <string name="agent_menu">AI agents</string>
+    <string name="agent_list_title">Agents for %1$s</string>
+    <string name="agent_title">%1$s · %2$s</string>
+    <string name="agent_entry">%1$s · %2$s</string>
+    <string name="agent_entry_unavailable">%1$s · %2$s (not available)</string>
+    <string name="agent_kind_codex">Codex</string>
+    <string name="agent_kind_claude_code">Claude Code</string>
+    <string name="agent_empty">No agents are configured. Add them to agents.json on the PC and restart the Host.</string>
+    <string name="agent_unavailable">The Host can\'t start this agent. Run agent.list in the Host console.</string>
+    <string name="agent_no_options">This version only lists the agent.</string>
 </resources>

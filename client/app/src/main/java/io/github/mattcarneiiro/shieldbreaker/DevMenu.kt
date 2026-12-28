@@ -91,6 +91,7 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
             LogTool,
             WslTool,
             ServerTool,
+            AgentTool(AgentTool.OPTIONS),
         )
     }
 }

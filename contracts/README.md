@@ -188,6 +188,10 @@ On `ok`, `data.servers` lists up to 8 servers in the order of the Host's file. E
 
 The reply frame can be up to 2048 bytes. The Host checks all servers in parallel within 1.2 seconds. Upgrade the Host first, because an older Host closes the connection on this type.
 
+## Version 1 · Agent list
+
+[agents_list](v1/agents_list.json) is a [developer request](#version-1--developer-requests) with no arguments that needs the `agent.read` grant. [agents_list_ack](v1/agents_list_ack.json) has the status `ok`, `no_project` or `blocked`. On `ok`, `data` holds the `project` and at most four `agents`. Each has a unique `name`, the `kind` `codex` or `claude_code`, and `available`, which is false when the Host can't start its program. The reply never has a path. See the [schema](v1/agents_list.schema.json).
+
 ## Offline check
 
 From this directory in PowerShell 7.5 or later, run the following checks. All fifty-five examples should return true. Changing version to 2 should return false.
@@ -243,6 +247,8 @@ Test-Json -Path v1/builds_run.json -SchemaFile v1/builds_run.schema.json
 Test-Json -Path v1/builds_run_ack.json -SchemaFile v1/builds_run.schema.json
 Test-Json -Path v1/logs_read.json -SchemaFile v1/logs_read.schema.json
 Test-Json -Path v1/logs_read_ack.json -SchemaFile v1/logs_read.schema.json
+Test-Json -Path v1/agents_list.json -SchemaFile v1/agents_list.schema.json
+Test-Json -Path v1/agents_list_ack.json -SchemaFile v1/agents_list.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json

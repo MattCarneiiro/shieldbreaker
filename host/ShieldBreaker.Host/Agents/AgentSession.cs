@@ -1,0 +1,200 @@
+namespace ShieldBreaker.Host;
+
+internal enum AgentPrompt { Accepted, Busy, Ended }
+
+/// <summary>Seconds belong to the current turn, or to the latest one while the agent is idle.</summary>
+internal sealed record AgentSnapshot(long Id, string Agent, string Workspace, AgentState State, AgentTurn? LastTurn,
+    long Seconds);
+
+/// <summary>
+/// Events that follow a position. Next is the position of the following part. Skipped means that older events are
+/// missing before this part, and More that newer ones are already waiting.
+/// </summary>
+internal sealed record AgentEventPart(long Next, IReadOnlyList<AgentEvent> Events, bool Skipped, bool More);
+
+/// <summary>
+/// One conversation between the tablet and an agent. It keeps the state and the latest events in memory only. No
+/// lock is held while it calls the connection.
+/// </summary>
+internal sealed class AgentSession(long id, AgentDefinition agent, string workspace, Action<string> log,
+    TimeProvider? clock = null) : IAgentSink, IDisposable
+{
+    internal const int MaxEvents = 400;
+    internal const int MaxEventChars = 2000;
+
+    private readonly TimeProvider time = clock ?? TimeProvider.System;
+    private readonly Lock gate = new();
+    private readonly Queue<AgentEvent> events = new();
+    private IAgentConnection? connection;
+    private AgentState state = AgentState.Starting;
+    private AgentTurn? lastTurn;
+    private long totalEvents;
+    private long turnStarted;
+    private long turnSeconds;
+
+    internal long Id => id;
+    internal AgentDefinition Agent => agent;
+    internal string Workspace => workspace;
+
+    /// <summary>The agent's own ID of this conversation, once it is known.</summary>
+    internal string? SavedId { get; private set; }
+
+    internal AgentSnapshot Snapshot
+    {
+        get
+        {
+            lock (gate)
+                return new(id, agent.Name, workspace, state, lastTurn, InTurn ? Elapsed() : turnSeconds);
+        }
+    }
+
+    private bool InTurn => state is AgentState.Working or AgentState.Waiting;
+
+    private long Elapsed() => (long)time.GetElapsedTime(turnStarted).TotalSeconds;
+
+    /// <summary>Called once by the hub, before any prompt.</summary>
+    internal void Connect(IAgentConnection opened)
+    {
+        lock (gate) connection = opened;
+    }
+
+    internal AgentPrompt Prompt(string text)
+    {
+        IAgentConnection target;
+        lock (gate)
+        {
+            if (state == AgentState.Ended || connection is null) return AgentPrompt.Ended;
+            if (InTurn) return AgentPrompt.Busy;
+            state = AgentState.Working;
+            turnStarted = time.GetTimestamp();
+            Add(AgentEventKind.Prompt, text);
+            target = connection;
+        }
+        target.Prompt(text);
+        return AgentPrompt.Accepted;
+    }
+
+    /// <summary>Asks the agent to stop its turn. Returns false when no turn is running.</summary>
+    internal bool Interrupt()
+    {
+        IAgentConnection target;
+        lock (gate)
+        {
+            if (!InTurn || connection is null) return false;
+            target = connection;
+        }
+        target.Interrupt();
+        return true;
+    }
+
+    /// <summary>Reads up to maxCount events from a position. A position that never existed starts at the oldest one.</summary>
+    internal AgentEventPart Read(long position, int maxCount)
+    {
+        lock (gate)
+        {
+            long oldest = totalEvents - events.Count;
+            bool known = position >= 0 && position <= totalEvents;
+            long start = known ? Math.Max(position, oldest) : oldest;
+            var part = events.Skip((int)(start - oldest)).Take(maxCount).ToArray();
+            long next = start + part.Length;
+            return new(next, part, start > (known ? position : 0), next < totalEvents);
+        }
+    }
+
+    public void Ready(string savedId)
+    {
+        lock (gate)
+        {
+            SavedId = savedId;
+            if (state == AgentState.Starting) state = AgentState.Idle;
+        }
+    }
+
+    public void Event(AgentEventKind kind, string text)
+    {
+        lock (gate)
+            if (state != AgentState.Ended) Add(kind, text);
+    }
+
+    public void TurnEnded(AgentTurn result, string? error = null)
+    {
+        lock (gate)
+        {
+            if (!InTurn) return;
+            if (error is not null) Add(AgentEventKind.Error, error);
+            EndTurn(result);
+            state = AgentState.Idle;
+        }
+        log($"{agent.Name} in {workspace}: the turn {Describe(result)}.");
+    }
+
+    public void RequestApproval(AgentApproval approval)
+    {
+        IAgentConnection? target;
+        lock (gate)
+        {
+            // Nobody can answer yet, so the safe answer is no.
+            if (state != AgentState.Ended) Add(AgentEventKind.Notice, $"Declined: {approval.Title}");
+            target = connection;
+        }
+        target?.Answer(approval.Id, allow: false);
+    }
+
+    public void ApprovalClosed(string approvalId) { }
+
+    public void Exited(string? error)
+    {
+        bool failed;
+        lock (gate)
+        {
+            if (state == AgentState.Ended) return;
+            failed = state == AgentState.Starting || InTurn;
+            if (failed) Add(AgentEventKind.Error, error ?? "The agent ended unexpectedly.");
+            if (InTurn) EndTurn(AgentTurn.Failed);
+            else if (failed) lastTurn = AgentTurn.Failed;
+            state = AgentState.Ended;
+        }
+        log($"{agent.Name} in {workspace}: the agent {(failed ? "ended unexpectedly" : "ended")}.");
+    }
+
+    public void Dispose()
+    {
+        IAgentConnection? target;
+        lock (gate)
+        {
+            if (InTurn) EndTurn(AgentTurn.Interrupted);
+            state = AgentState.Ended;
+            target = connection;
+        }
+        target?.Dispose();
+    }
+
+    internal static string Describe(AgentTurn turn) => turn switch
+    {
+        AgentTurn.Completed => "completed",
+        AgentTurn.Interrupted => "was interrupted",
+        AgentTurn.Failed => "failed",
+        _ => throw new ArgumentOutOfRangeException(nameof(turn))
+    };
+
+    private void EndTurn(AgentTurn result)
+    {
+        lastTurn = result;
+        turnSeconds = Elapsed();
+    }
+
+    /// <summary>Splits long text, so that one event always fits a tablet frame.</summary>
+    private void Add(AgentEventKind kind, string text)
+    {
+        string clean = LogReadHandler.Clean(text).Trim();
+        while (clean.Length > 0)
+        {
+            int length = Math.Min(MaxEventChars, clean.Length);
+            if (length < clean.Length && char.IsHighSurrogate(clean[length - 1])) length--;
+            events.Enqueue(new(kind, clean[..length]));
+            totalEvents++;
+            if (events.Count > MaxEvents) events.Dequeue();
+            clean = clean[length..];
+        }
+    }
+}

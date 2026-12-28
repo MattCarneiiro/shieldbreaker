@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "type": "agents_list_ack",
+  "requestId": "a7c4e9d2-1b58-4f36-9e0a-5d72c8b3f614",
+  "status": "ok",
+  "data": {
+    "project": "ShieldBreaker",
+    "agents": [
+      { "name": "Codex", "kind": "codex", "available": true },
+      { "name": "Claude", "kind": "claude_code", "available": false }
+    ]
+  }
+}
