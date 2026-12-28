@@ -26,6 +26,9 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
     // The longest text of one event as JSON. It leaves room in the reply frame for the rest of an agent_events reply.
     internal const int MaxEventBytes = 6 * 1024;
 
+    // An interrupted turn that still runs after this time ends together with its session.
+    internal static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(10);
+
     private readonly TimeProvider time = clock ?? TimeProvider.System;
     private readonly Lock gate = new();
     private readonly Queue<AgentEvent> events = new();
@@ -35,6 +38,9 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
     private long totalEvents;
     private long turnStarted;
     private long turnSeconds;
+    private long turns;
+    // Runs from the interrupt of a turn until that turn ends.
+    private ITimer? stopTimer;
 
     internal long Id => id;
     internal AgentDefinition Agent => agent;
@@ -70,6 +76,7 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
             if (state == AgentState.Ended || connection is null) return AgentPrompt.Ended;
             if (InTurn) return AgentPrompt.Busy;
             state = AgentState.Working;
+            turns++;
             turnStarted = time.GetTimestamp();
             Add(AgentEventKind.Prompt, text);
             target = connection;
@@ -78,17 +85,46 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
         return AgentPrompt.Accepted;
     }
 
-    /// <summary>Asks the agent to stop its turn. Returns false when no turn is running.</summary>
+    /// <summary>True from an interrupt until its turn ends.</summary>
+    internal bool Stopping
+    {
+        get { lock (gate) return stopTimer is not null; }
+    }
+
+    /// <summary>
+    /// Asks the agent to stop its turn. Returns false when no turn is running. A repeated call doesn't interrupt again
+    /// or restart the limit.
+    /// </summary>
     internal bool Interrupt()
     {
         IAgentConnection target;
         lock (gate)
         {
             if (!InTurn || connection is null) return false;
+            if (stopTimer is not null) return true;
             target = connection;
+            stopTimer = time.CreateTimer(Abandon, turns, StopLimit, Timeout.InfiniteTimeSpan);
         }
         target.Interrupt();
         return true;
+    }
+
+    /// <summary>Ends the session of an agent that ignored an interrupt.</summary>
+    private void Abandon(object? interrupted)
+    {
+        IAgentConnection? target;
+        lock (gate)
+        {
+            // The turn can end, or another one start, just before this call.
+            if (!InTurn || (long)interrupted! != turns) return;
+            Add(AgentEventKind.Notice, "The agent did not stop in time, so the Host ended its session.");
+            EndTurn(AgentTurn.Interrupted);
+            state = AgentState.Ended;
+            target = connection;
+            connection = null;
+        }
+        target?.Dispose();
+        log($"{agent.Name} in {workspace}: the agent did not stop, so its session ended.");
     }
 
     /// <summary>Reads up to maxCount events from a position. A position that never existed starts at the oldest one.</summary>
@@ -185,6 +221,8 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
     {
         lastTurn = result;
         turnSeconds = Elapsed();
+        stopTimer?.Dispose();
+        stopTimer = null;
     }
 
     /// <summary>

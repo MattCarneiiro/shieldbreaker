@@ -323,6 +323,100 @@ class AgentSessionDialogTest {
         }
     }
 
+    private fun stopButton(dialog: AlertDialog) = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+
+    private fun tapStop(dialog: AlertDialog) {
+        stopButton(dialog).performClick()
+        idle()
+    }
+
+    private fun assertStop(dialog: AlertDialog, text: String, enabled: Boolean) {
+        assertEquals(text, stopButton(dialog).text.toString())
+        assertEquals(enabled, stopButton(dialog).isEnabled)
+    }
+
+    @Test fun matchesTheCancelContractFixtures() {
+        val request = AgentCancelRequest(1, UUID.fromString("c3f8a1d6-5b29-4c74-a0e3-9d6b2f4c8e17"))
+        assertEquals(fixture("agent_cancel").filterNot(Char::isWhitespace), request.encode().decodeToString())
+        assertEquals(DevOutcome.Reply(CancelReply.REQUESTED),
+            request.decode(fixture("agent_cancel_ack").toByteArray()))
+        fun decode(tail: String) = AgentCancelRequest(1, id).decode(
+            """{"version":1,"type":"agent_cancel_ack","requestId":"$id",$tail}""".toByteArray())
+        for (reply in CancelReply.entries) assertEquals(DevOutcome.Reply(reply), decode(""""status":"${reply.wire}""""))
+        assertEquals(DevOutcome.Blocked, decode(""""status":"blocked""""))
+        assertNull(decode(""""status":"requested","data":{}"""))
+        assertNull(decode(""""status":"ok""""))
+    }
+
+    @Test fun stopWorksWhileTheAgentWorksAndShowsThatItIsStopping() = withScreen {
+        val dialog = open()
+        assertStop(dialog, "Stop", false)
+        answer(part(state = "starting"))
+        assertStop(dialog, "Stop", false)
+        idle(1_000)
+        answer(part(state = "waiting"))
+        assertStop(dialog, "Stop", true)
+        idle(1_000)
+        answer(part())
+        tapStop(dialog)
+        assertStop(dialog, "Stopping…", false)
+        assertTrue(dialog.isShowing)
+        val sent = answer(""""status":"requested"""", "agent_cancel")
+        assertTrue(sent, """"session":"1"""" in sent)
+        // The state is asked for at once and keeps the button until the turn ended.
+        answer(part())
+        assertStop(dialog, "Stopping…", false)
+        idle(1_000)
+        answer(part(state = "idle", turn = "\"interrupted\""))
+        assertStop(dialog, "Stop", false)
+        idle(3_000)
+        answer(part())
+        assertStop(dialog, "Stop", true)
+    }
+
+    @Test fun aStopWaitsForTheRunningRequest() = withScreen {
+        val dialog = open()
+        answer(part())
+        idle(1_000)
+        tapStop(dialog)
+        answer(part(more = true))
+        assertStop(dialog, "Stopping…", false)
+        idle()
+        answer(""""status":"requested"""", "agent_cancel")
+        answer(part())
+    }
+
+    @Test fun aStopNeverReachesALaterTurn() = withScreen {
+        val dialog = open()
+        answer(part())
+        idle(1_000)
+        tapStop(dialog)
+        answer(part(state = "idle", turn = "\"completed\""))
+        assertStop(dialog, "Stop", false)
+        idle(3_000)
+        answer(part())
+        assertStop(dialog, "Stop", true)
+        idle(1_000)
+        answer(part())
+    }
+
+    @Test fun aStopWithoutARunningTurnIsOverAtOnce() = withScreen {
+        val dialog = open()
+        answer(part())
+        for (status in listOf("idle", "gone", "no_project")) {
+            tapStop(dialog)
+            answer(""""status":"$status"""", "agent_cancel")
+            assertStop(dialog, "Stop", true)
+            answer(part())
+        }
+        tapStop(dialog)
+        answer(""""status":"requested"""", "agent_cancel")
+        answer(""""status":"gone"""")
+        assertStop(dialog, "Stop", false)
+        idle(60_000)
+        assertNull(queue.take())
+    }
+
     @Test fun scrollsWithNewEventsOnlyWhileTheReaderIsAtTheEnd() = withScreen {
         val dialog = open()
         answer(part(event("line\\n".repeat(200))))

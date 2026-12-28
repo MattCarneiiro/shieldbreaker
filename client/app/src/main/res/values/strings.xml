@@ -369,4 +369,6 @@
     <string name="agent_turn_completed">The latest turn completed.</string>
     <string name="agent_turn_interrupted">The latest turn was interrupted.</string>
     <string name="agent_turn_failed">The latest turn failed.</string>
+    <string name="agent_session_stop">Stop</string>
+    <string name="agent_session_stopping">Stopping…</string>
 </resources>

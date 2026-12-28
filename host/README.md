@@ -354,6 +354,8 @@ With `agent.read`, the tablet also follows what a session does: the prompts, the
 
 The same grant covers the state of a session, such as working or idle, and how its latest turn ended.
 
+`dev.allow agent.cancel` lets the tablet stop a running turn, and `agent.stop` in the console stops every running turn without a grant. The Host asks the agent to stop and keeps the session for the next prompt. An agent that still works 10 seconds later loses its session, and the Host ends its program. Changes that the agent already made stay.
+
 ### Codex
 
 Set `program` to `codex.exe` and sign in to Codex on the PC first. For each session, the Host runs `codex.exe app-server` in the project folder and talks to it over its standard input and output. The protocol was checked with Codex 0.180.0.

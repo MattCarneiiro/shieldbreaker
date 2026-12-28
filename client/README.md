@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.43.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.44.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -86,6 +86,8 @@ Choose an agent and tap **New session** to write the first prompt. The text has 
 After **Send**, the session screen follows what the agent does. Your prompts, the agent's messages, its activities, notes from the Host and errors each have their own prefix. The screen asks for news while it is open, follows the end of the text while you are there and keeps up to 24,000 characters in memory. **Prompt** writes the next prompt and returns to the screen.
 
 A line above the text says what the agent does, and **Prompt** works only while the agent is idle. The screen asks every second while the agent starts, works or waits for an approval, every three seconds while it is idle and no longer after the session ended. Choose **Current session** at an agent to open this screen again. Without a session, it offers a new one.
+
+**Stop** asks the agent to end its turn, without a confirmation. It works while the agent works or waits for an approval and shows **Stopping…** until the turn ends. Changes that the agent already made stay. The Host needs `dev.allow agent.cancel`. Without it, the blocked message replaces the screen.
 
 ## Buttons
 
