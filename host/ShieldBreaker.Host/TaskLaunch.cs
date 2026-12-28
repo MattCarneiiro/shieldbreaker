@@ -7,7 +7,8 @@ namespace ShieldBreaker.Host;
 /// <summary>What a configured command is for. Each kind has its own tablet request and grant.</summary>
 internal enum TaskKind
 {
-    Task
+    Task,
+    Test
 }
 
 /// <summary>A command the PC owner listed for one workspace. The tablet only names it.</summary>
@@ -34,6 +35,7 @@ internal static class TaskLaunch
     internal static string Wire(TaskKind kind) => kind switch
     {
         TaskKind.Task => "task",
+        TaskKind.Test => "test",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added running Host-configured tests from the tablet's developer menu (DEV-009).
 - Added running Host-configured tasks in the selected project from the tablet's developer menu (DEV-008).
 - Added confirmed start, stop and restart for listed Docker containers, with its own Host grant (DEV-007).
 - Added a read-only list of local Docker containers to the tablet's Developer menu (DEV-006).

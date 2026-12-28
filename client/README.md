@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.33.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.34.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -48,6 +48,10 @@ Tap a container to see its details and actions. A created or stopped container o
 ## Run a task
 
 The PC owner lists commands for each project on the matching Host and allows them with `dev.allow task.run`. Select a project, then tap **Dev → Run a task**. Choose a name and confirm with **Run**. The tablet sends only that name. A status dialog shows whether the run is still going or how it ended, and **Refresh** asks again. **Last result** in the list reopens the latest run of this project. Output stays on the PC. A lost reply is never retried, so check **Last result** before running again. [Host task setup](../host/README.md#run-configured-tasks)
+
+## Run tests
+
+With `dev.allow test.run` on the Host, tap **Dev → Run tests** to start one of the tests listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
 
 ## Buttons
 

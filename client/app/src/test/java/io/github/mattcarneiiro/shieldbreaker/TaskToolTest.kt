@@ -48,8 +48,8 @@ class TaskToolTest {
     private fun list(last: String = "null", tasks: String = """[{"name":"Lint","kind":"task"},{"name":"Pack","kind":"task"}]""") =
         """{"project":"Scratch","tasks":$tasks,"last":$last}"""
 
-    private fun last(state: String, exit: String, seconds: Int, name: String = "Pack") =
-        """{"name":"$name","kind":"task","state":"$state","exitCode":$exit,"seconds":$seconds}"""
+    private fun last(state: String, exit: String, seconds: Int, name: String = "Pack", kind: String = "task") =
+        """{"name":"$name","kind":"$kind","state":"$state","exitCode":$exit,"seconds":$seconds}"""
 
     private fun withMenu(block: (DevMenu, TaskTool) -> Unit) {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
@@ -96,6 +96,37 @@ class TaskToolTest {
             assertTrue(message, message.startsWith(expected))
             dialog.dismiss()
         }
+    }
+
+    private fun checkPassedAndFailed(menu: DevMenu, kind: TaskKind, name: String, menuLabel: Int, listTitle: String) {
+        assertTrue(DevMenu.TOOLS.any { it.label == menuLabel })
+        val tool = TaskTool(kind)
+        val tasks = """[{"name":"Lint","kind":"task"},{"name":"$name","kind":"${kind.wire}"}]"""
+        tool.open(menu)
+        answer("ok", list(last("succeeded", "0", 4, name, kind.wire), tasks))
+        assertEquals(listTitle, title)
+        click(AlertDialog.BUTTON_NEUTRAL)
+        assertTrue(message, message.startsWith("Passed after 4 s. Exit code 0."))
+        dialog.dismiss()
+
+        tool.open(menu)
+        answer("ok", list(tasks = tasks))
+        pick(0)
+        assertEquals("Run “$name” in Scratch on the PC?", message)
+        click(AlertDialog.BUTTON_POSITIVE)
+        assertTrue(answer("started").contains("\"type\":\"${kind.runType}\""))
+        answer("ok", list(last("failed", "1", 61, name, kind.wire), tasks))
+        assertTrue(message, message.startsWith("Failed after 1 min 1 s. Exit code 1."))
+        dialog.dismiss()
+
+        // The latest run of another kind is not offered here.
+        tool.open(menu)
+        answer("ok", list(last("succeeded", "0", 1, "Lint"), tasks))
+        assertFalse(dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isShown)
+    }
+
+    @Test fun testsAreListedAloneAndReportedAsPassedOrFailed() = withMenu { menu, _ ->
+        checkPassedAndFailed(menu, TaskKind.TEST, "Unit", R.string.test_menu, "Tests · Scratch")
     }
 
     @Test fun cancellingTheConfirmationRunsNothing() = withMenu { menu, tool ->

@@ -12,7 +12,7 @@
       "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
       "not": { "pattern": "  | $" }
     },
-    "kind": { "enum": ["task"] },
+    "kind": { "enum": ["task", "test"] },
     "task": {
       "type": "object",
       "additionalProperties": false,
