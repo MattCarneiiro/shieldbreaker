@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "type": "agent_prompt_ack",
+  "requestId": "5e1c2b7a-9d34-4a86-b1f0-3c8e6a2d4f17",
+  "status": "accepted",
+  "data": { "session": 1 }
+}

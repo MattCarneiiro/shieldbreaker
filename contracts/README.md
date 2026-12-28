@@ -202,6 +202,14 @@ On `ok`, `data` holds the `project`, the `agent` and at most 10 `sessions` of th
 
 [agent_resume](v1/agent_resume.json) has two string arguments, `agent` and `saved`, the `id` of a listed session. It needs the `agent.prompt` grant. [agent_resume_ack](v1/agent_resume_ack.json) has the status `resumed`, `no_project`, `not_found`, `busy`, `limit`, `failed` or `blocked`. `not_found` also covers an ID that was not in the last list delivered for that project and agent. `busy` means that the agent is already working in the project, and `limit` that too many agents run. On `resumed`, `data` holds only the number of the new `session`. The reply doesn't wait for the agent. Never resend this request by itself. See the [schema](v1/agent_resume.schema.json).
 
+## Version 1 · Agent prompt
+
+[agent_prompt](v1/agent_prompt.json) is a [developer request](#version-1--developer-requests) that needs the `agent.prompt` grant. It has three strings: the `agent` name, the `session` number and the `text`. Session `0` starts a new session and sends it the prompt. It replaces an earlier session of the same agent that is not working. Another number continues that session, which must belong to this agent and the selected project.
+
+The text has 1 to 500 characters (UTF-16 code units), is not only spaces and has no control characters except line feeds. An unpaired surrogate is refused. The whole request fits 1024 bytes. The Host closes the connection for a request outside these rules.
+
+[agent_prompt_ack](v1/agent_prompt_ack.json) has the status `accepted`, `no_project`, `not_found`, `gone`, `busy`, `limit` or `failed`. `accepted` means that the Host passed the prompt to the agent, and `data.session` is the session number. `not_found` refers to the agent. `gone` means that the session does not exist or ended. `busy` means that the agent is still working, and `limit` that too many agents run. `failed` means that the agent could not start. Other statuses carry no data. The tablet never resends a prompt by itself. See the [schema](v1/agent_prompt.schema.json).
+
 ## Offline check
 
 From this directory in PowerShell 7.5 or later, run the following checks. All examples should return true. Changing version to 2 should return false.
@@ -263,6 +271,8 @@ Test-Json -Path v1/agent_saved.json -SchemaFile v1/agent_saved.schema.json
 Test-Json -Path v1/agent_saved_ack.json -SchemaFile v1/agent_saved.schema.json
 Test-Json -Path v1/agent_resume.json -SchemaFile v1/agent_resume.schema.json
 Test-Json -Path v1/agent_resume_ack.json -SchemaFile v1/agent_resume.schema.json
+Test-Json -Path v1/agent_prompt.json -SchemaFile v1/agent_prompt.schema.json
+Test-Json -Path v1/agent_prompt_ack.json -SchemaFile v1/agent_prompt.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json

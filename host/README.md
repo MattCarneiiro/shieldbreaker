@@ -348,6 +348,8 @@ List up to four agent programs in `%LOCALAPPDATA%\ShieldBreaker\agents.json` and
 
 The agent uses its own sign-in and its own settings on this PC. The Host doesn't read or store its credentials.
 
+`dev.allow agent.prompt` lets the tablet start a session and send prompts. A prompt goes to the agent's standard input only. The console shows one line per accepted prompt, with the agent and the project but never the text. A new session replaces an earlier one of the same agent that is not working.
+
 ### Codex
 
 Set `program` to `codex.exe` and sign in to Codex on the PC first. For each session, the Host runs `codex.exe app-server` in the project folder and talks to it over its standard input and output. The protocol was checked with Codex 0.180.0.
