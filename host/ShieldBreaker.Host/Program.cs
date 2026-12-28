@@ -79,7 +79,10 @@ try
     var agentConfiguration = windows ? AgentConfiguration.Load(AgentConfiguration.DefaultPath(), File.Exists) : null;
     foreach (var warning in agentConfiguration?.Warnings ?? []) Console.WriteLine(warning);
     // Add one adapter per line.
-    IAgentAdapter[] agentAdapters = [];
+    IAgentAdapter[] agentAdapters =
+    [
+        new CodexAdapter(AgentProcess.Start),
+    ];
     using var agents = new AgentHub(agentConfiguration?.Agents ?? [], agentAdapters, line => Console.WriteLine(line));
     if (agents.Agents.Count > 0) Console.WriteLine($"Agents loaded: {agents.Agents.Count}. See agent.list.");
     // Developer requests from the tablet. Add one handler per line.
