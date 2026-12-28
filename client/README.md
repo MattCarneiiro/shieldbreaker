@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.36.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.37.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -35,6 +35,10 @@ Projects come from the workspace list registered on the PC. Their paths stay the
 
 After selecting a project, reopen **Projects** and tap **Git status**. The Host reports the current branch, detached HEAD or a branch with no commits, and the counts of staged, unstaged, untracked and conflicted entries. **Refresh** reads the current status again. It uses the local working tree and Git installation on the PC. File names and paths stay on the Host.
 
+## Developer tools
+
+In a paired session, the **Dev** button opens the developer tools. It stays disabled while disconnected and while a request is waiting for the PC.
+
 ## Open in VS Code
 
 Select a project, then tap **Dev** and **Open in VS Code** to open its folder in Visual Studio Code on the PC. The PC owner must first run `dev.allow vscode.open` in the Host console. A short notice names the project that VS Code is opening. A dialog explains when no project is selected, VS Code isn't installed or Windows couldn't start it. [Host requirements](../host/README.md#open-the-selected-project-in-vs-code)
@@ -60,6 +64,12 @@ With `dev.allow build.run` on the Host, tap **Dev → Run a build** to start one
 ## WSL
 
 In a paired session, tap **Dev → WSL** to see the distributions installed on the PC. Each entry shows **Running** or **Stopped**, WSL 1 or 2, and **Default**. **Refresh** reads the list again. Tap a distribution and confirm with **Open** to open a terminal for it on the PC. This starts the distribution. The terminal opens in the selected project's folder, or in the Linux home folder. The Host needs `dev.allow wsl.read` for the list and `dev.allow wsl.open` for the terminal. [Host WSL details](../host/README.md#wsl-distributions)
+
+## Local servers
+
+Use the matching Host with a [local server list](../host/README.md#monitor-local-servers). **Dev → Local servers** shows each server with **Up**, **Unhealthy** or **Down** in words, and the latency for the first two. The dialog checks again every five seconds while it is open and updates in place. **Refresh** checks immediately. **Close**, Android Back, a lost connection or leaving the app stops the checks.
+
+Servers are registered on the PC, and an empty dialog says so. The tablet receives names, states and latencies, not ports or paths. It can't start or stop a server. An older Host closes the connection on this request, so update the Host first.
 
 ## Buttons
 

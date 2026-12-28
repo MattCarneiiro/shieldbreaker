@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the state of owner-registered local development servers to the tablet and a `server.list` Host command (DEV-013).
 - Added a WSL developer tool that lists the PC's distributions and opens a terminal for one of them (DEV-012).
 - Added running Host-configured builds from the tablet's developer menu (DEV-010).
 - Added running Host-configured tests from the tablet's developer menu (DEV-009).

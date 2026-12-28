@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 local server status",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "state", "latencyMs"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "state": { "enum": ["up", "down", "unhealthy"] },
+        "latencyMs": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 }
+      },
+      "if": { "properties": { "state": { "const": "down" } } },
+      "then": { "properties": { "latencyMs": { "type": "null" } } },
+      "else": { "properties": { "latencyMs": { "type": "integer" } } }
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["servers_status", "servers_status_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": { "enum": ["ok", "failed"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["servers"],
+      "properties": {
+        "servers": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/server" } }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "servers_status_ack" } } },
+  "then": {
+    "required": ["status"],
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "maxProperties": 4 }
+  },
+  "else": { "maxProperties": 3 }
+}

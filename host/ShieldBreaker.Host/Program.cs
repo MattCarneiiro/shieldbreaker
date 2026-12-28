@@ -72,6 +72,10 @@ try
     if (tasks.Count > 0) Console.WriteLine($"Tasks loaded: {tasks.Count}. See task.list.");
     // Disposed after the server, so an exit also stops a running process tree.
     using var taskRunner = new TaskRunner(Environment.SystemDirectory, line => Console.WriteLine(line));
+    var localServers = windows ? LocalServers.Load(LocalServers.DefaultPath()) : null;
+    foreach (var warning in localServers?.Warnings ?? []) Console.WriteLine(warning);
+    var servers = localServers?.Servers ?? LocalServers.Empty;
+    if (servers.All.Count > 0) Console.WriteLine($"Local servers loaded: {servers.All.Count}. See server.list.");
     // Developer requests from the tablet. Add one handler per line.
     var docker = DockerEngine.Local();
     var listedContainers = new DockerListed();
@@ -88,7 +92,8 @@ try
         new TaskRunHandler("builds_run", new("build.run", "Run a configured build in the selected project."),
             TaskKind.Build, tasks, taskRunner),
         new WslListRequest(wsl),
-        new WslOpenRequest(wsl));
+        new WslOpenRequest(wsl),
+        new ServersStatusRequest(servers));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,
@@ -118,7 +123,7 @@ try
     var actions = new ActionCommands(registry);
     var session = new ConsoleSession(new CommandDispatcher(commands, WindowCommands.CreateDefault(Console.Out), actions,
         new WorkspaceCommands(workspaceRegistry, Directory.Exists), new DevCommands(dev),
-        new TaskCommands(tasks, taskRunner)), runtime);
+        new TaskCommands(tasks, taskRunner), new ServerCommands(servers)), runtime);
     session.Run(Console.In, Console.Out, showPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     return 0;
 }

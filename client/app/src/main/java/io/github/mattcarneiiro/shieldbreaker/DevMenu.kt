@@ -89,6 +89,7 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
             TaskTool(TaskKind.TEST),
             TaskTool(TaskKind.BUILD),
             WslTool,
+            ServerTool,
         )
     }
 }

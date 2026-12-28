@@ -174,9 +174,17 @@ The Host reads the container's state again before acting. `requested` does not m
 
 [wsl_open](v1/wsl_open.json) has one string argument, `distribution`, and needs the `wsl.open` grant. [wsl_open_ack](v1/wsl_open_ack.json) has status `opened`, `not_found`, `wsl_unavailable`, `failed` or `blocked`. On `opened`, `data` repeats the `distribution` and names the `project` whose folder the terminal uses, or null for the Linux home folder. The request never carries a path or a command. See the [schema](v1/wsl_open.schema.json).
 
+## Version 1 · Local server status
+
+[servers_status](v1/servers_status.json) is a [developer request](#version-1--developer-requests) with no arguments and no grant. The PC owner opts in by listing servers on the Host. [servers_status_ack](v1/servers_status_ack.json) has the status `ok` or `failed`. See the [schema](v1/servers_status.schema.json).
+
+On `ok`, `data.servers` lists up to 8 servers in the order of the Host's file. Each has a `name`, a `state` and `latencyMs`. The state is `up`, `down` or `unhealthy`, and the latency is a nonnegative integer in milliseconds, or null when the server is down. An empty list means that nothing is registered. `failed` carries no data. Ports, health paths and addresses stay on the Host.
+
+The reply frame can be up to 2048 bytes. The Host checks all servers in parallel within 1.2 seconds. Upgrade the Host first, because an older Host closes the connection on this type.
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All fifty-one examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All fifty-three examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -201,6 +209,8 @@ Test-Json -Path v1/docker_list.json -SchemaFile v1/docker_list.schema.json
 Test-Json -Path v1/docker_list_ack.json -SchemaFile v1/docker_list.schema.json
 Test-Json -Path v1/docker_control.json -SchemaFile v1/docker_control.schema.json
 Test-Json -Path v1/docker_control_ack.json -SchemaFile v1/docker_control.schema.json
+Test-Json -Path v1/servers_status.json -SchemaFile v1/servers_status.schema.json
+Test-Json -Path v1/servers_status_ack.json -SchemaFile v1/servers_status.schema.json
 Test-Json -Path v1/execute.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_feedback.json -SchemaFile v1/execute.schema.json

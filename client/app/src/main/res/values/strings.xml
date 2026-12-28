@@ -296,4 +296,12 @@
     <string name="wsl_opened_home">Opening a terminal for %1$s on the PC, in its home folder.</string>
     <string name="wsl_not_found">That distribution is no longer available on the PC.</string>
     <string name="wsl_open_failed">The Windows Host could not open the terminal.</string>
+    <string name="servers_title">Local servers</string>
+    <string name="servers_refresh">Refresh</string>
+    <string name="servers_close">Close</string>
+    <string name="servers_empty">No local servers are registered. Add them to local-servers.json on the PC, then restart the Host.</string>
+    <string name="servers_failed">Could not check the servers on the Windows Host.</string>
+    <string name="server_up">Up · %1$d ms</string>
+    <string name="server_unhealthy">Unhealthy · %1$d ms</string>
+    <string name="server_down">Down</string>
 </resources>
