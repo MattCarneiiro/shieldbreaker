@@ -338,13 +338,19 @@ List up to four agent programs in `%LOCALAPPDATA%\ShieldBreaker\agents.json` and
 }
 ```
 
-- `kind` is `codex` or `claude_code`. This version has no adapter for either, so both are listed as not available.
+- `kind` is `codex` or `claude_code`. This version can run Codex. It has no adapter for Claude Code yet, so that kind is listed as not available.
 - `program` is a local `.exe` path. Batch files, scripts and network paths are refused.
 - `access` limits what the agent may do without an approval. `read` asks before every change. `write` lets it edit files in the project folder.
 
 `agent.list` shows the agents and the state of their sessions. It never shows what was written in them. `dev.allow agent.read` lets the tablet list the names and kinds under **Dev → AI agents**. The program path stays on the Host.
 
 The agent uses its own sign-in and its own settings on this PC. The Host doesn't read or store its credentials.
+
+### Codex
+
+Set `program` to `codex.exe` and sign in to Codex on the PC first. For each session, the Host runs `codex.exe app-server` in the project folder and talks to it over its standard input and output. The protocol was checked with Codex 0.180.0.
+
+A `read` agent runs in the `read-only` sandbox and a `write` agent in `workspace-write`. Codex asks for approval when it needs more, and the Host declines every approval for now. The Host never turns approvals off and never gives full access. Subagents can't ask for anything. Questions and other requests of Codex are answered as not supported. When a turn is interrupted, the Host also asks Codex to end the commands that still run.
 
 ## Contextual pages
 
