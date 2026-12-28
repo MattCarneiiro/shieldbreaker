@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added several agent sessions per project, with a list on the tablet to open or end them (AI-010).
 - Added a list of the Claude Code conversations that the Host opened, so they can be continued (AI-009).
 - Added a Claude Code adapter to the Host, so a configured `claude_code` agent is available (AI-008).
 - Added stopping a running agent turn from the tablet, with the `agent.cancel` grant, and from the Host console (AI-007).

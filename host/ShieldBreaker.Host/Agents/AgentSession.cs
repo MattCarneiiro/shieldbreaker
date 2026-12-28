@@ -19,8 +19,9 @@ internal sealed record AgentEventPart(long Next, IReadOnlyList<AgentEvent> Event
 /// lock is held while it calls the connection.
 /// </summary>
 internal sealed class AgentSession(long id, AgentDefinition agent, string workspace, Action<string> log,
-    TimeProvider? clock = null) : IAgentSink, IDisposable
+    TimeProvider? clock = null, Func<long>? use = null, string? requestedId = null) : IAgentSink, IDisposable
 {
+    internal const int TitleChars = 60;
     internal const int MaxEvents = 400;
     internal const int MaxEventChars = 2000;
     // The longest text of one event as JSON. It leaves room in the reply frame for the rest of an agent_events reply.
@@ -41,6 +42,8 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
     private long turns;
     // Runs from the interrupt of a turn until that turn ends.
     private ITimer? stopTimer;
+    private string? title;
+    private long used = use?.Invoke() ?? 0;
 
     internal long Id => id;
     internal AgentDefinition Agent => agent;
@@ -48,6 +51,24 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
 
     /// <summary>The agent's own ID of this conversation, once it is known.</summary>
     internal string? SavedId { get; private set; }
+
+    /// <summary>True when this session was asked to continue the conversation, or has its ID now.</summary>
+    internal bool Continues(string savedId)
+    {
+        lock (gate) return savedId == requestedId || savedId == SavedId;
+    }
+
+    /// <summary>The start of the first prompt, for the tablet's list. Null before it. Never printed.</summary>
+    internal string? Title
+    {
+        get { lock (gate) return title; }
+    }
+
+    /// <summary>Higher for a session that was created or received a prompt later.</summary>
+    internal long Used
+    {
+        get { lock (gate) return used; }
+    }
 
     internal AgentSnapshot Snapshot
     {
@@ -78,6 +99,8 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
             state = AgentState.Working;
             turns++;
             turnStarted = time.GetTimestamp();
+            title ??= FirstLine(text);
+            used = use?.Invoke() ?? 0;
             Add(AgentEventKind.Prompt, text);
             target = connection;
         }
@@ -197,6 +220,20 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
         log($"{agent.Name} in {workspace}: the agent {(failed ? "ended unexpectedly" : "ended")}.");
     }
 
+    /// <summary>
+    /// Ends a session that is not starting, working or waiting, so that no later prompt reaches its program. The
+    /// caller disposes it.
+    /// </summary>
+    internal bool TryEnd()
+    {
+        lock (gate)
+        {
+            if (state == AgentState.Starting || InTurn) return false;
+            state = AgentState.Ended;
+            return true;
+        }
+    }
+
     public void Dispose()
     {
         IAgentConnection? target;
@@ -223,6 +260,14 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
         turnSeconds = Elapsed();
         stopTimer?.Dispose();
         stopTimer = null;
+    }
+
+    /// <summary>The first line in at most 60 characters.</summary>
+    private static string? FirstLine(string text)
+    {
+        string line = LogReadHandler.Clean(text.Trim().Split('\n')[0]).Trim();
+        if (line.Length <= TitleChars) return line.Length == 0 ? null : line;
+        return line[..Whole(line, TitleChars - 1)] + "…";
     }
 
     /// <summary>

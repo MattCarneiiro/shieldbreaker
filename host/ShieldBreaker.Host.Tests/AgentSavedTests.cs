@@ -133,15 +133,17 @@ public sealed class AgentSavedTests : IDisposable
         Allow();
         await List();
         Assert.Equal("resumed", Status(Send(Fixture("agent_resume"))));
-        Assert.Equal("busy", Status(Send(Fixture("agent_resume"))));
-        fake.Opened[0].Sink.Ready(First);
+        // While it runs, the conversation keeps its session.
+        var again = Send(Fixture("agent_resume"));
+        Assert.Equal(("resumed", 1L), (Status(again), again["data"]!["session"]!.GetValue<long>()));
+        Assert.Single(fake.Opened);
+        Assert.Contains("Tablet agent_resume: Codex in ShieldBreaker is already open.", log);
+        fake.Opened[0].Sink.Exited(null);
         fake.Failure = new IOException("private");
         Assert.Equal("failed", Status(Send(Fixture("agent_resume"))));
         fake.Failure = null;
-        for (int number = 1; number < AgentHub.MaxRunning; number++)
+        for (int number = 0; number < AgentHub.MaxRunning; number++)
             Assert.Equal(AgentStart.Started, hub.Start(FakeAgent.Definition, new($"P{number}", @"C:\P"), null, out _));
-        fake.Opened[0].Sink.Exited(null);
-        Assert.Equal(AgentStart.Started, hub.Start(FakeAgent.Definition, new("P9", @"C:\P"), null, out _));
         Assert.Equal("limit", Status(Send(Fixture("agent_resume"))));
         Assert.DoesNotContain("private", string.Concat(log));
     }

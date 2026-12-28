@@ -348,13 +348,15 @@ List up to four agent programs in `%LOCALAPPDATA%\ShieldBreaker\agents.json` and
 
 The agent uses its own sign-in and its own settings on this PC. The Host doesn't read or store its credentials.
 
-`dev.allow agent.prompt` lets the tablet start a session and send prompts. A prompt goes to the agent's standard input only. The console shows one line per accepted prompt, with the agent and the project but never the text. A new session replaces an earlier one of the same agent that is not working.
+`dev.allow agent.prompt` lets the tablet start a session and send prompts. A prompt goes to the agent's standard input only. The console shows one line per accepted prompt, with the agent and the project but never the text. A new session leaves the earlier ones alone.
+
+An agent can have several sessions in a project. At most four run at a time, and the Host keeps eight, ended ones included. When a ninth starts, the ended session used longest ago leaves. `agent.read` lets the tablet list all of them under **Dev → Agent sessions**, with their project and the first line of their first prompt. That line never reaches the console. Continuing a saved session that is already open returns to it. Two sessions with `write` access in one project can change the same file.
 
 With `agent.read`, the tablet also follows what a session does: the prompts, the answers, the commands and the errors. These events can hold private text, such as file names and code. The Host keeps the latest 400 of each session in memory only, and the console shows one line when the tablet starts to read a session.
 
 The same grant covers the state of a session, such as working or idle, and how its latest turn ended.
 
-`dev.allow agent.cancel` lets the tablet stop a running turn, and `agent.stop` in the console stops every running turn without a grant. The Host asks the agent to stop and keeps the session for the next prompt. An agent that still works 10 seconds later loses its session, and the Host ends its program. Changes that the agent already made stay.
+`dev.allow agent.cancel` lets the tablet stop a running turn and end a session that does nothing, and `agent.stop` in the console stops every running turn without a grant. The Host asks the agent to stop and keeps the session for the next prompt. An agent that still works 10 seconds later loses its session, and the Host ends its program. Changes that the agent already made stay.
 
 ### Codex
 

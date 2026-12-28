@@ -113,7 +113,8 @@ class AgentPromptToolTest {
     @Test fun sendsOnePromptAndForgetsTheAcceptedText() = withScreen {
         val form = open()
         assertEquals("New session · Codex · Scratch", title(form))
-        assertTrue(texts(form).any { "not working is closed" in it })
+        // A new session leaves the earlier ones alone, so there is nothing to warn about.
+        assertTrue(texts(form).none { "closed" in it })
         input(form).setText("Fix\tit\r\nplease")
         assertTrue("14 / 500" in texts(form))
         send(form)

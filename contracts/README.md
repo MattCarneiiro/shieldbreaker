@@ -200,11 +200,11 @@ On `ok`, `data` holds the `project`, the `agent` and at most 10 `sessions` of th
 
 ## Version 1 · Agent session resume
 
-[agent_resume](v1/agent_resume.json) has two string arguments, `agent` and `saved`, the `id` of a listed session. It needs the `agent.prompt` grant. [agent_resume_ack](v1/agent_resume_ack.json) has the status `resumed`, `no_project`, `not_found`, `busy`, `limit`, `failed` or `blocked`. `not_found` also covers an ID that was not in the last list delivered for that project and agent. `busy` means that the agent is already working in the project, and `limit` that too many agents run. On `resumed`, `data` holds only the number of the new `session`. The reply doesn't wait for the agent. Never resend this request by itself. See the [schema](v1/agent_resume.schema.json).
+[agent_resume](v1/agent_resume.json) has two string arguments, `agent` and `saved`, the `id` of a listed session. It needs the `agent.prompt` grant. [agent_resume_ack](v1/agent_resume_ack.json) has the status `resumed`, `no_project`, `not_found`, `busy`, `limit`, `failed` or `blocked`. `not_found` also covers an ID that was not in the last list delivered for that project and agent. `limit` means that too many agents run. A Host with [several sessions](#version-1--agent-sessions) no longer sends `busy`. On `resumed`, `data` holds only the number of the `session`. A conversation that already has a session which did not end keeps that one, and nothing new starts. The reply doesn't wait for the agent. Never resend this request by itself. See the [schema](v1/agent_resume.schema.json).
 
 ## Version 1 · Agent prompt
 
-[agent_prompt](v1/agent_prompt.json) is a [developer request](#version-1--developer-requests) that needs the `agent.prompt` grant. It has three strings: the `agent` name, the `session` number and the `text`. Session `0` starts a new session and sends it the prompt. It replaces an earlier session of the same agent that is not working. Another number continues that session, which must belong to this agent and the selected project.
+[agent_prompt](v1/agent_prompt.json) is a [developer request](#version-1--developer-requests) that needs the `agent.prompt` grant. It has three strings: the `agent` name, the `session` number and the `text`. Session `0` starts a new session and sends it the prompt. Earlier sessions stay. Another number continues that session, which must belong to this agent and the selected project.
 
 The text has 1 to 500 characters (UTF-16 code units), is not only spaces and has no control characters except line feeds. An unpaired surrogate is refused. The whole request fits 1024 bytes. The Host closes the connection for a request outside these rules.
 
@@ -218,7 +218,7 @@ On `ok`, `data` holds the `agent` name, the `session` object of [agent_state](#v
 
 ## Version 1 · Agent state
 
-[agent_state](v1/agent_state.json) asks for the session of one `agent` in the selected project and needs the `agent.read` grant. [agent_state_ack](v1/agent_state_ack.json) has the status `ok`, `no_project` or `not_found`. On `ok`, `data` holds the `project`, the `agent` and `session`, which is null when the agent has no session in this project.
+[agent_state](v1/agent_state.json) asks for the session of one `agent` in the selected project and needs the `agent.read` grant. With several sessions, the answer is the one used latest, and an ended one only when all of them ended. [agent_state_ack](v1/agent_state_ack.json) has the status `ok`, `no_project` or `not_found`. On `ok`, `data` holds the `project`, the `agent` and `session`, which is null when the agent has no session in this project.
 
 A session object holds the `id`, the `state`, `lastTurn` and `seconds`. The state is `starting`, `idle`, `working`, `waiting` or `ended`. `waiting` means that the agent asked for an approval. `lastTurn` is null, `completed`, `interrupted` or `failed`. `seconds` counts the current turn, or the latest one while the agent is idle. See the [schema](v1/agent_state.schema.json).
 
@@ -227,6 +227,16 @@ A session object holds the `id`, the `state`, `lastTurn` and `seconds`. The stat
 [agent_cancel](v1/agent_cancel.json) asks the agent of one `session` to stop its turn and needs the `agent.cancel` grant. [agent_cancel_ack](v1/agent_cancel_ack.json) has the status `requested`, `idle`, `gone` or `no_project` and never carries data. `requested` means that a turn runs and was asked to stop. A repeated request stays `requested` and doesn't interrupt again. `idle` means that no turn is running. `gone` means that the session does not exist in the selected project or ended.
 
 The reply doesn't wait for the turn to end. The state in later replies shows it. When the turn still runs 10 seconds after the interrupt, the Host closes the session, and its latest turn is `interrupted`. See the [schema](v1/agent_cancel.schema.json).
+
+## Version 1 · Agent sessions
+
+[agent_sessions](v1/agent_sessions.json) is a [developer request](#version-1--developer-requests) with no arguments that needs the `agent.read` grant. It needs no selected project. [agent_sessions_ack](v1/agent_sessions_ack.json) has the status `ok` or `blocked`.
+
+On `ok`, `data` holds the `sessions` of every project, the one used latest first, with `running`, `limit` and `truncated`. A creation or a prompt counts as a use. Each entry has the `project`, the `agent` name, the `title` and the `session` object of [agent_state](#version-1--agent-state). The title is the first line of the first prompt in up to 60 characters, or null before a prompt. At most `limit` sessions run at a time, four, and the Host lists at most eight. When a ninth starts, the ended session used longest ago leaves. The reply frame can be up to 4096 bytes, and `truncated` says that sessions did not fit. See the [schema](v1/agent_sessions.schema.json).
+
+## Version 1 · Agent session end
+
+[agent_close](v1/agent_close.json) ends one `session` of the selected project, removes it from the list and closes its program. It needs the `agent.cancel` grant. [agent_close_ack](v1/agent_close_ack.json) has the status `closed`, `busy`, `gone` or `no_project` and never carries data. `busy` means that the session is starting, working or waiting, so it stays. An ended session can be closed too. The conversation that the agent saved is not deleted. See the [schema](v1/agent_close.schema.json).
 
 ## Offline check
 
@@ -297,6 +307,10 @@ Test-Json -Path v1/agent_state.json -SchemaFile v1/agent_state.schema.json
 Test-Json -Path v1/agent_state_ack.json -SchemaFile v1/agent_state.schema.json
 Test-Json -Path v1/agent_cancel.json -SchemaFile v1/agent_cancel.schema.json
 Test-Json -Path v1/agent_cancel_ack.json -SchemaFile v1/agent_cancel.schema.json
+Test-Json -Path v1/agent_sessions.json -SchemaFile v1/agent_sessions.schema.json
+Test-Json -Path v1/agent_sessions_ack.json -SchemaFile v1/agent_sessions.schema.json
+Test-Json -Path v1/agent_close.json -SchemaFile v1/agent_close.schema.json
+Test-Json -Path v1/agent_close_ack.json -SchemaFile v1/agent_close.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json

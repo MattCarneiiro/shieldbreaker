@@ -81,7 +81,7 @@ class MainActivity : Activity() {
         val unresolved = savedInstanceState?.getString(STATE_UNRESOLVED)
         remote = RemotePanel(this, RemoteAction.entries.firstOrNull { it.id == unresolved })
         projects = ProjectPicker(findViewById(R.id.projects))
-        devMenu = DevMenu(findViewById(R.id.dev_menu), DevMenu.TOOLS)
+        devMenu = DevMenu(findViewById(R.id.dev_menu), DevMenu.TOOLS, projects)
         connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)
             .map { findViewById(it) }
         connect = findViewById(R.id.wifi)
