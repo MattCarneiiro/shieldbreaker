@@ -102,7 +102,7 @@ public sealed class AgentEventsRequestTests : IDisposable
     }
 
     [Fact]
-    public void ASessionOfAnotherProjectOrAReplacedOneIsGone()
+    public void ASessionOfAnotherProjectOrARemovedOneIsGone()
     {
         Allow();
         var session = Start();
@@ -114,6 +114,8 @@ public sealed class AgentEventsRequestTests : IDisposable
         session.Exited(null);
         Assert.Equal("ok", Status(Read("1:0")));
         Start();
+        Assert.Equal("ok", Status(Read("1:0")));
+        Assert.Equal(AgentClose.Closed, hub.Close(1, "ShieldBreaker"));
         Assert.Equal("gone", Status(Read("1:0")));
     }
 

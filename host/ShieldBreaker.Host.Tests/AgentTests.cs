@@ -178,24 +178,18 @@ public sealed class AgentTests : IDisposable
     }
 
     [Fact]
-    public void TheHubKeepsOneSessionPerAgentAndProject()
+    public void TheHubFindsSessionsByNumberAndProject()
     {
         var first = Start();
-        Assert.Equal(AgentStart.Busy, hub.Start(Codex, project, null, out _));
-        var second = Start(other);
-        first.Ready("thread");
-        first.Prompt("Hello");
-        Assert.Equal(AgentStart.Busy, hub.Start(Codex, project, null, out _));
-        first.TurnEnded(AgentTurn.Completed);
         fake.Failure = new IOException();
         Assert.Equal(AgentStart.Failed, hub.Start(Codex, project, null, out _));
-        Assert.Equal(AgentState.Idle, first.Snapshot.State);
         fake.Failure = null;
+        var second = Start(other);
         var third = Start();
-        Assert.Equal("dispose", fake.Opened[0].Calls[^1]);
-        Assert.Equal([second, third], hub.Sessions());
-        Assert.Equal([third], hub.Sessions("ShieldBreaker"));
+        Assert.Equal([first, second, third], hub.Sessions());
+        Assert.Equal([first, third], hub.Sessions("ShieldBreaker"));
         Assert.Equal((null, third), (hub.Find(third.Id, "Other"), hub.Find(third.Id, "ShieldBreaker")));
+        Assert.Equal(3, third.Id);
 
         Assert.Equal(AgentStart.Failed, hub.Start(Claude, project, null, out _));
         installed = false;

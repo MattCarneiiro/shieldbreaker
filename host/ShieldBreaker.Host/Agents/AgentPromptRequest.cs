@@ -41,7 +41,6 @@ internal sealed partial class AgentPromptHandler(AgentHub hub) : IDevRequest
         {
             switch (hub.Start(agent, project, savedId: null, out target))
             {
-                case AgentStart.Busy: return new("busy");
                 case AgentStart.Limit: return new("limit");
                 case AgentStart.Failed: return new("failed");
             }

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 agent sessions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
+      "not": { "pattern": "  | $" }
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "state", "lastTurn", "seconds"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "state": { "enum": ["starting", "idle", "working", "waiting", "ended"] },
+        "lastTurn": { "enum": [null, "completed", "interrupted", "failed"] },
+        "seconds": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project", "agent", "title", "session"],
+      "properties": {
+        "project": { "$ref": "#/$defs/name" },
+        "agent": { "$ref": "#/$defs/name" },
+        "title": {
+          "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1, "maxLength": 60 }]
+        },
+        "session": { "$ref": "#/$defs/session" }
+      }
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["agent_sessions", "agent_sessions_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": { "enum": ["ok", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessions", "running", "limit", "truncated"],
+      "properties": {
+        "sessions": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/item" } },
+        "running": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "truncated": { "type": "boolean" }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "agent_sessions_ack" } } },
+  "then": {
+    "required": ["status"],
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "maxProperties": 3 }
+}

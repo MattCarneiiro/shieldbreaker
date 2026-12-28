@@ -86,7 +86,6 @@ public sealed class AgentPromptRequestTests : IDisposable
     {
         Allow();
         Assert.Equal("accepted", Status(0));
-        Assert.Equal("busy", Status(0));
         Assert.Equal("busy", Status(1));
         var session = hub.Sessions()[0];
         session.TurnEnded(AgentTurn.Completed);
@@ -105,15 +104,15 @@ public sealed class AgentPromptRequestTests : IDisposable
     }
 
     [Fact]
-    public void ANewSessionReplacesAStoppedOne()
+    public void ANewSessionKeepsTheEarlierOne()
     {
         Allow();
         Assert.Equal("accepted", Status(0));
-        hub.Sessions()[0].TurnEnded(AgentTurn.Completed);
         var reply = Send(Request("\"agent\":\"Codex\",\"session\":\"0\",\"text\":\"Again\""));
         Assert.Equal(2, reply["data"]!["session"]!.GetValue<long>());
-        Assert.Equal("dispose", fake.Opened[0].Calls[^1]);
-        Assert.Equal("gone", Status(1));
+        Assert.DoesNotContain("dispose", fake.Opened[0].Calls);
+        hub.Sessions()[0].TurnEnded(AgentTurn.Completed);
+        Assert.Equal("accepted", Status(1));
     }
 
     [Fact]

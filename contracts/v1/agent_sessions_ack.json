@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "type": "agent_sessions_ack",
+  "requestId": "7b1d4e92-3a6c-4f58-9b07-2c8e5a1f6d34",
+  "status": "ok",
+  "data": {
+    "sessions": [
+      {
+        "project": "ShieldBreaker",
+        "agent": "Claude",
+        "title": null,
+        "session": { "id": 2, "state": "starting", "lastTurn": null, "seconds": 0 }
+      },
+      {
+        "project": "ShieldBreaker",
+        "agent": "Codex",
+        "title": "Fix the failing test.",
+        "session": { "id": 1, "state": "idle", "lastTurn": "completed", "seconds": 12 }
+      }
+    ],
+    "running": 2,
+    "limit": 4,
+    "truncated": false
+  }
+}

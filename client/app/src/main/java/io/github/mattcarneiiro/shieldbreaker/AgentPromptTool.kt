@@ -96,7 +96,6 @@ internal class AgentPromptForm(
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), 0)
-            if (session == NEW) addView(TextView(context).apply { setText(R.string.agent_prompt_replaces) })
             addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(counter)

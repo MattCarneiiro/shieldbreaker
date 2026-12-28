@@ -10,7 +10,9 @@ internal interface DevTool {
 }
 
 /** Main-thread owner of the Developer menu, its single pending request and its open dialog. */
-internal class DevMenu(private val button: Button, private val tools: List<DevTool>) {
+internal class DevMenu(private val button: Button, private val tools: List<DevTool>,
+                       /** For tools that lead to another project. */
+                       val projects: ProjectSelector? = null) {
     val context = button.context!!
     private var queue: DevQueue? = null
     private var pending: DevCall<*>? = null
@@ -92,6 +94,7 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
             WslTool,
             ServerTool,
             AgentTool(AgentTool.OPTIONS),
+            AgentSessionsTool,
         )
     }
 }

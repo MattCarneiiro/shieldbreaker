@@ -28,7 +28,9 @@ internal sealed class AgentStateHandler(AgentHub hub) : IDevRequest
     {
         if (session.Projects.Current() is not { } project) return new("no_project");
         if (hub.FindAgent(root.GetProperty("agent").GetString()!) is not { } agent) return new("not_found");
-        var current = hub.Sessions(project.Name).FirstOrDefault(item => item.Agent == agent);
+        // The latest used one, and an ended one only when every session ended.
+        var current = hub.Recent(project.Name).Where(item => item.Agent == agent)
+            .OrderBy(item => item.Snapshot.State == AgentState.Ended).FirstOrDefault();
         return new("ok", new
         {
             project = project.Name,

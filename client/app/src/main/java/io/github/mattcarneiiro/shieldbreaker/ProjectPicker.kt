@@ -4,9 +4,24 @@ import android.app.AlertDialog
 import android.widget.Button
 import android.widget.Toast
 
+/** The project that this socket has selected, and the way to select another one. */
+internal interface ProjectSelector {
+    /** Null without a selection. */
+    val current: String?
+
+    /**
+     * Selects a project. Done receives false when the PC refuses it, and is never called after a lost connection.
+     * Returns false when nothing was sent.
+     */
+    fun select(name: String, done: (Boolean) -> Unit): Boolean
+}
+
 /** Main-thread project controls. The Host is the source of truth for the current selection. */
-internal class ProjectPicker(private val button: Button) {
+internal class ProjectPicker(private val button: Button) : ProjectSelector {
     private val context = button.context
+    override var current: String? = null
+        private set
+    private var onSelected: ((Boolean) -> Unit)? = null
     private var requests: ProjectRequests? = null
     private var pending: ProjectCommand? = null
     private var dialog: AlertDialog? = null
@@ -26,15 +41,27 @@ internal class ProjectPicker(private val button: Button) {
         dialog = null
         requests = null
         pending = null
+        current = null
+        onSelected = null
         button.contentDescription = null
         updateButton()
+    }
+
+    override fun select(name: String, done: (Boolean) -> Unit): Boolean {
+        if (!send(ProjectCommand.Select(name))) return false
+        onSelected = done
+        return true
     }
 
     fun receive(reply: ProjectReply) {
         if (pending == null || pending == ProjectCommand.GitStatus || requests == null) return
         pending = null
+        current = reply.selected
         button.contentDescription = reply.selected?.let { context.getString(R.string.project_current, it) }
         updateButton()
+        val selected = onSelected
+        onSelected = null
+        selected?.invoke(reply.status == ProjectStatus.SELECTED)
         when (reply.status) {
             ProjectStatus.LISTED -> show(reply)
             ProjectStatus.SELECTED -> notify(context.getString(R.string.project_selected, reply.selected))
@@ -47,7 +74,10 @@ internal class ProjectPicker(private val button: Button) {
         if (pending != ProjectCommand.GitStatus || requests == null) return
         pending = null
         updateButton()
-        if (reply.status == GitStatusCode.NO_PROJECT) button.contentDescription = null
+        if (reply.status == GitStatusCode.NO_PROJECT) {
+            current = null
+            button.contentDescription = null
+        }
         val summary = reply.summary
         val message = if (summary == null) {
             context.getString(when (reply.status) {
@@ -91,10 +121,11 @@ internal class ProjectPicker(private val button: Button) {
         dialog = menu.setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    private fun send(command: ProjectCommand) {
-        if (pending != null || requests?.submit(command) != true) return
+    private fun send(command: ProjectCommand): Boolean {
+        if (pending != null || requests?.submit(command) != true) return false
         pending = command
         updateButton()
+        return true
     }
 
     private fun updateButton() {

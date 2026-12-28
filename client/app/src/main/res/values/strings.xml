@@ -328,7 +328,7 @@
     <string name="agent_saved_failed">The Host couldn\'t list the sessions. Run agent.list in the Host console.</string>
     <string name="agent_saved_slow">The search took too long. Try again.</string>
     <string name="agent_resume_title">Continue this session?</string>
-    <string name="agent_resume_confirm">%1$s\n\n%2$s continues it in %3$s. An earlier session of this agent in this project is closed.</string>
+    <string name="agent_resume_confirm">%1$s\n\n%2$s continues it in %3$s.</string>
     <string name="agent_resume_continue">Continue</string>
     <string name="agent_resume_not_found">This session is no longer in the list. Open the list again.</string>
     <string name="agent_resume_busy">This agent is still working in this project.</string>
@@ -337,7 +337,6 @@
     <string name="agent_new_session">New session</string>
     <string name="agent_prompt_new_title">New session · %1$s · %2$s</string>
     <string name="agent_prompt_title">Prompt · %1$s · %2$s</string>
-    <string name="agent_prompt_replaces">A new session starts. An earlier session of this agent that is not working is closed.</string>
     <string name="agent_prompt_hint">What should the agent do?</string>
     <string name="agent_prompt_count">%1$d / %2$d</string>
     <string name="agent_prompt_send">Send</string>
@@ -371,4 +370,19 @@
     <string name="agent_turn_failed">The latest turn failed.</string>
     <string name="agent_session_stop">Stop</string>
     <string name="agent_session_stopping">Stopping…</string>
+    <string name="agent_sessions_menu">Agent sessions</string>
+    <string name="agent_sessions_title">Agent sessions · %1$d of %2$d running</string>
+    <string name="agent_sessions_title_truncated">Agent sessions · %1$d of %2$d running (not all shown)</string>
+    <string name="agent_sessions_empty">No agent sessions on the PC.</string>
+    <string name="agent_sessions_entry">%1$s · %2$s\n%3$s\n%4$s</string>
+    <string name="agent_sessions_untitled">No prompt yet</string>
+    <string name="agent_sessions_open">Open</string>
+    <string name="agent_sessions_end">End session</string>
+    <string name="agent_sessions_end_title">End this session?</string>
+    <string name="agent_sessions_end_confirm">The PC ends %1$s in %2$s and removes it from this list. The conversation that the agent saved is not deleted.</string>
+    <string name="agent_sessions_busy">The agent is still starting, working or waiting. Stop it first.</string>
+    <string name="agent_switch_project">This session is in %1$s. Switch to that project?</string>
+    <string name="agent_switch">Switch project</string>
+    <string name="agent_switching">Switching to %1$s…</string>
+    <string name="agent_switch_failed">The project couldn\'t be switched to %1$s, so nothing was opened.</string>
 </resources>

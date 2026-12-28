@@ -102,7 +102,7 @@ internal sealed class AgentSavedHandler(AgentSavedSessions saved) : IDevRequest
     }
 }
 
-/// <summary>Continues one conversation of the latest list in a new session.</summary>
+/// <summary>Continues one conversation of the latest list in a new session, or in the one that already has it.</summary>
 internal sealed class AgentResumeHandler(AgentSavedSessions saved) : IDevRequest
 {
     public string Type => "agent_resume";
@@ -125,7 +125,7 @@ internal sealed class AgentResumeHandler(AgentSavedSessions saved) : IDevRequest
         return saved.Hub.Start(agent, project, id, out var started) switch
         {
             AgentStart.Started => new("resumed", new { session = started!.Id }, $"Tablet {Type}: continued {label}."),
-            AgentStart.Busy => new("busy", Log: $"Tablet {Type}: {label} is still working."),
+            AgentStart.Open => new("resumed", new { session = started!.Id }, $"Tablet {Type}: {label} is already open."),
             AgentStart.Limit => new("limit", Log: $"Tablet {Type}: too many agents run, did not start {label}."),
             _ => new("failed", Log: $"Tablet {Type}: could not start {label}.")
         };
