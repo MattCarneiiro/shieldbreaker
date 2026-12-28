@@ -56,7 +56,19 @@ internal sealed partial class LogReadHandler(TaskRunner runner) : IDevRequest
         }
     }
 
-    /// <summary>Keeps line breaks and tabs, and drops every other control character.</summary>
-    internal static string Clean(string text) =>
-        new(text.Where(c => c is '\n' or '\t' || !char.IsControl(c)).ToArray());
+    /// <summary>
+    /// Keeps line breaks and tabs, and drops every other control character. A mark that changes the direction of
+    /// text is shown as \uXXXX, so that a line reads in the order it is stored.
+    /// </summary>
+    internal static string Clean(string text)
+    {
+        var clean = new StringBuilder(text.Length);
+        foreach (char c in text)
+        {
+            if (c is '\u061C' or '\u200E' or '\u200F' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069'))
+                clean.Append(@"\u").Append(((int)c).ToString("X4", CultureInfo.InvariantCulture));
+            else if (c is '\n' or '\t' || !char.IsControl(c)) clean.Append(c);
+        }
+        return clean.ToString();
+    }
 }

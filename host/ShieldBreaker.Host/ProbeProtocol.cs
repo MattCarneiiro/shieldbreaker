@@ -68,6 +68,9 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?
                             untracked = summary.Untracked, conflicts = summary.Conflicts
                         }, DisplayReplyOptions)
                         : JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "git_status_ack", requestId, status = result.Status });
+                    // The tablet drops the session for a longer frame, so an unusually long name is a failure.
+                    if (response.Length > MaxBytes)
+                        response = JsonSerializer.SerializeToUtf8Bytes(new { version = 1, type = "git_status_ack", requestId, status = "failed" });
                     return new Reply(response, string.Empty, KeepOpen: true);
                 }
                 if (type.ValueEquals("projects"))

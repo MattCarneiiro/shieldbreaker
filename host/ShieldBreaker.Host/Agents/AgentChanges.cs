@@ -24,7 +24,8 @@ internal sealed class AgentChanges
 
     internal void Add(AgentChange change)
     {
-        string path = Middle(new string([.. change.Path.Where(c => !char.IsControl(c))]), MaxPathChars);
+        string path = Middle(LogReadHandler.Clean(new string([.. change.Path.Where(c => !char.IsControl(c))])),
+            MaxPathChars);
         if (path.Length == 0) return;
         string text = LogReadHandler.Clean(change.Diff).TrimEnd('\n');
         var (added, removed) = Count(text);

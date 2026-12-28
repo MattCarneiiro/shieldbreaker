@@ -75,6 +75,9 @@ internal sealed class GitStatus(string? executable)
             else if (!entry.StartsWith("# ", StringComparison.Ordinal)) return null;
         }
         if (!oid || head is null || head.Length is < 1 or > 128 || head.Any(char.IsControl)) return null;
+        // Git allows direction marks in a branch name. The escapes are longer, so keep the tablet's limit.
+        head = LogReadHandler.Clean(head);
+        if (head.Length > 128) head = AgentChanges.Middle(head, 128);
         return new(head == "(detached)" ? null : head, initial, staged, modified, untracked, conflicts);
     }
 

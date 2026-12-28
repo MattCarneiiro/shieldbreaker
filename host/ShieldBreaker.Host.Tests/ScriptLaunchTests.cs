@@ -109,12 +109,13 @@ public sealed class ScriptLaunchTests : IDisposable
         Assert.DoesNotContain(powershell.ArgumentList, a => a.Contains("ExecutionPolicy", StringComparison.OrdinalIgnoreCase));
         var batch = ScriptLaunch.StartInfo(Pinned(cleanup), system);
         Assert.Equal(Path.Combine(system, "cmd.exe"), batch.FileName);
-        Assert.Equal(new[] { "/d", "/c", cleanup }, batch.ArgumentList);
+        Assert.Empty(batch.ArgumentList);
+        Assert.Equal($"/d /s /c \"\"{cleanup}\"\"", batch.Arguments);
+        Assert.Empty(powershell.Arguments);
         foreach (var info in new[] { powershell, batch })
         {
             Assert.False(info.UseShellExecute);
             Assert.True(info.CreateNoWindow);
-            Assert.Empty(info.Arguments);
             Assert.Equal(root, info.WorkingDirectory);
         }
     }
