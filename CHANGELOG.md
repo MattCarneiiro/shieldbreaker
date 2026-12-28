@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a Claude Code adapter to the Host, so a configured `claude_code` agent is available (AI-008).
 - Added stopping a running agent turn from the tablet, with the `agent.cancel` grant, and from the Host console (AI-007).
 - Added the state of an agent session and a way back to it on the tablet (AI-006).
 - Added the live events of an agent session to the tablet (AI-005).
