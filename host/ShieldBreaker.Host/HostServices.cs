@@ -1,0 +1,180 @@
+using System.Diagnostics;
+using System.Net;
+using ShieldBreaker.Host.Commands;
+
+namespace ShieldBreaker.Host;
+
+/// <summary>What acts on this PC. Every default is the real one, so only a test replaces a member.</summary>
+internal sealed record HostDevices
+{
+    public Func<KeyboardShortcut, bool> SendShortcut { get; init; } = KeyboardShortcuts.TrySend;
+    public Func<MediaKey, bool> SendMediaKey { get; init; } = MediaKeys.TrySend;
+    public Func<DesktopApplication, bool> StartApplication { get; init; } = ApplicationLaunch.TryStart;
+    public Func<LaunchTarget, bool> OpenTarget { get; init; } = TargetLaunch.TryOpen;
+    public Func<ProcessStartInfo, Task<int>?> StartScript { get; init; } = ScriptLaunch.Start;
+    public MacroEnvironment MacroConditions { get; init; } = MacroEnvironment.System;
+    public Func<string?> Foreground { get; init; } = ForegroundWindow.ProcessName;
+    public Func<DockerEngine> Docker { get; init; } = DockerEngine.Local;
+    public Func<WslDistributions> Wsl { get; init; } = WslDistributions.ForThisPc;
+    public Func<VsCodeOpen> VsCode { get; init; } = VsCodeOpen.CreateForWindows;
+    public Func<Func<Workspace, GitResult>> Git { get; init; } = () => GitStatus.FromPath().Read;
+
+    // Add one adapter per line.
+    public Func<IAgentAdapter[]> Agents { get; init; } = () =>
+    [
+        new CodexAdapter(AgentProcess.Start),
+        new ClaudeCodeAdapter(AgentProcess.Start, new ClaudeSessionStore(ClaudeSessionStore.DefaultPath())),
+    ];
+}
+
+/// <summary>
+/// Puts the Host together from the owner's configuration folder. Dispose it after the server, so an exit also stops
+/// the agents and then a running process tree.
+/// </summary>
+internal sealed class HostServices : IDisposable
+{
+    private readonly TextWriter output;
+    private readonly HostDevices devices;
+    private readonly bool paired;
+    private readonly ActionRegistry registry;
+    private readonly List<string> macroWarnings;
+    private readonly TargetConfiguration? targets;
+    private readonly ScriptConfiguration? scripts;
+    private readonly ProfileConfiguration? profiles;
+    private readonly WorkspaceRegistry workspaces;
+    private readonly Func<Workspace, GitResult>? gitStatus;
+    private readonly IReadOnlyList<WorkspaceTask> tasks;
+    private readonly TaskRunner taskRunner;
+    private readonly LocalServers servers;
+    private readonly AgentHub agents;
+    private readonly DevRequests dev;
+
+    internal HostServices(string folder, TextWriter output, bool paired, HostDevices? devices = null)
+    {
+        this.output = output;
+        this.paired = paired;
+        var pc = this.devices = devices ?? new HostDevices();
+        string File(string name) => Path.Combine(folder, name);
+        bool windows = OperatingSystem.IsWindows();
+        var macros = windows ? MacroLaunch.Load(File(MacroLaunch.FileName)) : null;
+        macroWarnings = new List<string>(macros?.Warnings ?? []);
+        scripts = windows ? ScriptLaunch.Load(File(ScriptLaunch.FileName)) : null;
+        var scriptRunner = windows
+            ? new ScriptRunner(Environment.SystemDirectory, pc.StartScript, line => output.WriteLine(line))
+            : null;
+        targets = windows ? TargetLaunch.Load(File(TargetLaunch.FileName), TargetLaunch.Probe,
+            Environment.GetEnvironmentVariable("PATHEXT")) : null;
+        registry = ActionRegistry.CreateDemo(windows ? pc.SendShortcut : null,
+            windows ? pc.StartApplication : null, targets?.Targets, windows ? pc.OpenTarget : null,
+            scripts?.Scripts, scriptRunner is null ? null : scriptRunner.Run,
+            macros?.Macros, macros is null ? null
+                : new MacroRunner(span => Task.Delay(span), line => output.WriteLine(line), pc.MacroConditions),
+            macroWarnings, sendMediaKey: windows ? pc.SendMediaKey : null);
+        profiles = paired ? ContextualProfiles.Load(File(ContextualProfiles.FileName)) : null;
+        foreach (var warning in profiles?.Warnings ?? []) output.WriteLine(warning);
+        if (profiles is { Profiles.Count: > 0 })
+            output.WriteLine($"Profile rules loaded: {profiles.Profiles.Count}.");
+        var configured = windows
+            ? WorkspaceRegistry.Load(File(WorkspaceRegistry.FileName), Directory.Exists) : null;
+        foreach (var warning in configured?.Warnings ?? []) output.WriteLine(warning);
+        workspaces = configured?.Registry ?? WorkspaceRegistry.Empty;
+        if (workspaces.All.Count > 0)
+            output.WriteLine($"Workspaces loaded: {workspaces.All.Count}. See workspace.list.");
+        gitStatus = paired ? pc.Git() : null;
+        var taskConfiguration = windows
+            ? TaskLaunch.Load(File(TaskLaunch.FileName), workspaces, System.IO.File.Exists) : null;
+        foreach (var warning in taskConfiguration?.Warnings ?? []) output.WriteLine(warning);
+        tasks = taskConfiguration?.Tasks ?? [];
+        if (tasks.Count > 0) output.WriteLine($"Tasks loaded: {tasks.Count}. See task.list.");
+        taskRunner = new TaskRunner(Environment.SystemDirectory, line => output.WriteLine(line));
+        var localServers = windows ? LocalServers.Load(File(LocalServers.FileName)) : null;
+        foreach (var warning in localServers?.Warnings ?? []) output.WriteLine(warning);
+        servers = localServers?.Servers ?? LocalServers.Empty;
+        if (servers.All.Count > 0) output.WriteLine($"Local servers loaded: {servers.All.Count}. See server.list.");
+        var agentConfiguration = windows
+            ? AgentConfiguration.Load(File(AgentConfiguration.FileName), System.IO.File.Exists) : null;
+        foreach (var warning in agentConfiguration?.Warnings ?? []) output.WriteLine(warning);
+        // The hub is created before the grants, so it reads them through this field when an agent asks.
+        agents = new AgentHub(agentConfiguration?.Agents ?? [], pc.Agents(), line => output.WriteLine(line),
+            mayApprove: () => dev?.IsAllowed(AgentPermissions.Approve.Id) == true);
+        if (agents.Agents.Count > 0) output.WriteLine($"Agents loaded: {agents.Agents.Count}. See agent.list.");
+        var savedAgents = new AgentSavedSessions(agents);
+        // Developer requests from the tablet. Add one handler per line.
+        var docker = pc.Docker();
+        var listedContainers = new DockerListed();
+        var wsl = pc.Wsl();
+        dev = new DevRequests(
+            pc.VsCode(),
+            new DockerListRequest(docker, listedContainers),
+            new DockerControlRequest(docker, listedContainers, output),
+            new TaskListHandler(tasks, taskRunner),
+            new TaskRunHandler("tasks_run", new("task.run", "Run a configured task in the selected project."),
+                TaskKind.Task, tasks, taskRunner),
+            new TaskRunHandler("tests_run", new("test.run", "Run configured tests in the selected project."),
+                TaskKind.Test, tasks, taskRunner),
+            new TaskRunHandler("builds_run", new("build.run", "Run a configured build in the selected project."),
+                TaskKind.Build, tasks, taskRunner),
+            new LogReadHandler(taskRunner),
+            new WslListRequest(wsl),
+            new WslOpenRequest(wsl),
+            new ServersStatusRequest(servers),
+            new AgentListHandler(agents),
+            new AgentSavedHandler(savedAgents),
+            new AgentResumeHandler(savedAgents),
+            new AgentPromptHandler(agents),
+            new AgentEventsHandler(agents),
+            new AgentChangesHandler(agents),
+            new AgentChangeHandler(agents),
+            new AgentStateHandler(agents),
+            new AgentCancelHandler(agents),
+            new AgentSessionsHandler(agents),
+            new AgentCloseHandler(agents),
+            new AgentNoticesHandler(agents, () => dev?.IsAllowed(AgentPermissions.Read.Id) == true),
+            new AgentApprovalHandler(agents),
+            new AgentAnswerHandler(agents));
+    }
+
+    internal DevRequests Requests => dev;
+
+    internal ProbeServer CreateServer(HostRuntime runtime, Pairing? pairing, IPAddress? wifi,
+        int port = ProbeServer.DefaultPort) =>
+        new(output, port, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
+            activeProfile: () => profiles?.Profiles.Resolve(devices.Foreground), workspaces: workspaces,
+            gitStatus: gitStatus, dev: dev);
+
+    /// <summary>Prints what the tablet may be granted, then returns the console commands.</summary>
+    internal CommandDispatcher CreateCommands(HostRuntime runtime, Func<ConnectionState> connection)
+    {
+        var commands = new HostCommands(runtime, connection);
+        if (paired)
+            output.WriteLine("Actions are available to the paired tablet after explicit grants. All start blocked.");
+        if (targets is not null)
+        {
+            foreach (var warning in targets.Warnings) output.WriteLine(warning);
+            if (targets.Targets.Count > 0) output.WriteLine($"Launch targets loaded: {targets.Targets.Count}. See action.list.");
+        }
+        if (scripts is not null)
+        {
+            foreach (var warning in scripts.Warnings) output.WriteLine(warning);
+            if (scripts.Scripts.Count > 0) output.WriteLine($"Authorized scripts loaded: {scripts.Scripts.Count}. See action.list.");
+        }
+        foreach (var warning in macroWarnings) output.WriteLine(warning);
+        int macroCount = registry.List().Count(action => MacroLaunch.IsId(action.Id));
+        if (macroCount > 0) output.WriteLine($"Macros loaded: {macroCount}. See action.list.");
+        return new CommandDispatcher(commands, new WindowCommands(devices.Foreground, Thread.Sleep, output.WriteLine),
+            new ActionCommands(registry), new WorkspaceCommands(workspaces, Directory.Exists), new DevCommands(dev),
+            new TaskCommands(tasks, taskRunner), new ServerCommands(servers), new AgentCommands(agents));
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            agents.Dispose();
+        }
+        finally
+        {
+            taskRunner.Dispose();
+        }
+    }
+}

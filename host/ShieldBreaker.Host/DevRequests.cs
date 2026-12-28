@@ -60,6 +60,10 @@ internal sealed class DevRequests
 
     internal IReadOnlyCollection<DevPermission> Permissions => permissions.Values;
 
+    /// <summary>Every registered request type with the grant it needs.</summary>
+    internal IReadOnlyDictionary<string, DevPermission?> Types =>
+        handlers.ToDictionary(entry => entry.Key, entry => entry.Value.Permission, StringComparer.Ordinal);
+
     internal bool IsAllowed(string id)
     {
         lock (gate) return allowed.Contains(id);

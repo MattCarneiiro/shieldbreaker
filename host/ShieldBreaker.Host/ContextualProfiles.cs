@@ -8,6 +8,7 @@ internal sealed record ProfileConfiguration(ContextualProfiles Profiles, IReadOn
 /// <summary>Maps Windows process names to the page names the owner elects to share.</summary>
 internal sealed class ContextualProfiles(IReadOnlyDictionary<string, string> rules)
 {
+    internal const string FileName = "profiles.json";
     private const int MaxRules = 16;
     private const int MaxBytes = 8 * 1024;
     private static readonly JsonDocumentOptions Options = new() { AllowDuplicateProperties = false, MaxDepth = 3 };
@@ -17,7 +18,7 @@ internal sealed class ContextualProfiles(IReadOnlyDictionary<string, string> rul
     internal int Count => rules.Count;
 
     internal static string DefaultPath() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShieldBreaker", "profiles.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShieldBreaker", FileName);
 
     internal string? Resolve(Func<string?> foreground) =>
         rules.Count != 0 && foreground() is { } process && rules.TryGetValue(process, out var profile) ? profile : null;
