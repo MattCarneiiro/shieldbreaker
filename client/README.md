@@ -2,7 +2,7 @@
 
 ## Control deck
 
-ShieldBreaker 0.34.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.35.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
 
 | Shortcut | What it does |
 | --- | --- |
@@ -52,6 +52,10 @@ The PC owner lists commands for each project on the matching Host and allows the
 ## Run tests
 
 With `dev.allow test.run` on the Host, tap **Dev → Run tests** to start one of the tests listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
+
+## Run builds
+
+With `dev.allow build.run` on the Host, tap **Dev → Run a build** to start one of the builds listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
 
 ## Buttons
 

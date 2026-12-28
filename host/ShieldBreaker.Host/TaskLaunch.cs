@@ -8,7 +8,8 @@ namespace ShieldBreaker.Host;
 internal enum TaskKind
 {
     Task,
-    Test
+    Test,
+    Build
 }
 
 /// <summary>A command the PC owner listed for one workspace. The tablet only names it.</summary>
@@ -36,6 +37,7 @@ internal static class TaskLaunch
     {
         TaskKind.Task => "task",
         TaskKind.Test => "test",
+        TaskKind.Build => "build",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

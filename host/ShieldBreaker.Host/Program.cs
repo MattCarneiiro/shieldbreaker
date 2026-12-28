@@ -83,7 +83,9 @@ try
         new TaskRunHandler("tasks_run", new("task.run", "Run a configured task in the selected project."),
             TaskKind.Task, tasks, taskRunner),
         new TaskRunHandler("tests_run", new("test.run", "Run configured tests in the selected project."),
-            TaskKind.Test, tasks, taskRunner));
+            TaskKind.Test, tasks, taskRunner),
+        new TaskRunHandler("builds_run", new("build.run", "Run a configured build in the selected project."),
+            TaskKind.Build, tasks, taskRunner));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,

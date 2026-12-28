@@ -164,9 +164,13 @@ The Host reads the container's state again before acting. `requested` does not m
 
 [tests_run](v1/tests_run.json) names one `task` entry of kind `test` in the selected project and needs the `test.run` grant. Its statuses and [acknowledgement](v1/tests_run_ack.json) match `tasks_run`, and an entry of another kind returns `not_found`. `tasks_list` reports these entries and their latest result with kind `test`. Exit code 0 means passed. The Host reads no reports. See the [schema](v1/tests_run.schema.json).
 
+## Version 1 · Build execution
+
+[builds_run](v1/builds_run.json) names one `task` entry of kind `build` in the selected project and needs the `build.run` grant. Its statuses and [acknowledgement](v1/builds_run_ack.json) match `tasks_run`, and an entry of another kind returns `not_found`. `tasks_list` reports these entries and their latest result with kind `build`. Exit code 0 means passed. The Host reads no reports. See the [schema](v1/builds_run.schema.json).
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All forty-five examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All forty-seven examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -213,6 +217,8 @@ Test-Json -Path v1/tasks_run.json -SchemaFile v1/tasks_run.schema.json
 Test-Json -Path v1/tasks_run_ack.json -SchemaFile v1/tasks_run.schema.json
 Test-Json -Path v1/tests_run.json -SchemaFile v1/tests_run.schema.json
 Test-Json -Path v1/tests_run_ack.json -SchemaFile v1/tests_run.schema.json
+Test-Json -Path v1/builds_run.json -SchemaFile v1/builds_run.schema.json
+Test-Json -Path v1/builds_run_ack.json -SchemaFile v1/builds_run.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

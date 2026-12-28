@@ -87,6 +87,7 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
             DockerTool,
             TaskTool(TaskKind.TASK),
             TaskTool(TaskKind.TEST),
+            TaskTool(TaskKind.BUILD),
         )
     }
 }
