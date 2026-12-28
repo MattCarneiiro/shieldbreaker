@@ -1,5 +1,40 @@
 # Security
 
-This project is in bootstrap. No release is supported yet. Do not post vulnerabilities, device logs or credentials in public issues. Use GitHub private vulnerability reporting if enabled. Otherwise ask MattCarneiiro for a private channel without disclosing details.
+## Supported versions
+
+None until v0.1. This project is in bootstrap and no release is supported yet.
+
+## Report a problem
+
+Do not post vulnerabilities, device logs or credentials in public issues. Use GitHub private vulnerability reporting if enabled. Otherwise ask MattCarneiiro for a private channel without disclosing details.
 
 Include the affected revision, impact and minimal reproduction using synthetic data. Revoke exposed credentials immediately. Never include real keys in examples.
+
+## What ShieldBreaker protects
+
+- A paired session needs TLS 1.2 with the pinned certificates of both sides. A peer on the network or a program on the PC without the tablet key gets no session. Wi-Fi listens only on one private IPv4 address.
+- The paired tablet can do only what you allow. Everything that acts, or reads logs, output or agent text, needs a grant in the Host console. Every grant starts blocked and ends when the Host exits.
+- Without a grant, the paired tablet still sees project names, the Git summary of the selected project, task and server names, server states and which actions are allowed.
+- The tablet names entries from your own files. It sends no path, program or argument.
+- Task output, logs, agent text and changed files reach the screen without control characters. Marks that reverse the order of text show as `\uXXXX`.
+- Another app on the tablet can only open the ShieldBreaker screen. Developer dialogs ignore a tap on a spot that another window covers.
+
+## What it does not protect
+
+- Someone who controls your Windows account. They can change the Host, its files and the programs it starts.
+- Someone with root on the tablet. They can use the tablet key.
+- A lost tablet that you did not revoke. It keeps its key and can use whatever a running Host allows.
+- Code that runs because you allowed it. Scripts, tasks and agents run with your rights and use the settings of the project folder.
+- A program that keeps opening connections quickly, from the PC or from several addresses, can still delay the tablet.
+- Deck buttons don't check for a covering window. On Android, a window that covers only another part of a dialog is not detected.
+- The `--usb` diagnostic has no authentication. It answers connection checks only and reaches no action.
+
+## Revoke the pairing
+
+To remove one grant while the Host runs, use `action.revoke` or `dev.revoke`. To remove the pairing:
+
+1. Exit the Host.
+2. On the PC, run `dotnet run --project host/ShieldBreaker.Host -- --forget`.
+3. On the tablet, confirm **Pair USB → Forget**.
+
+If you lose the tablet, steps 1 and 2 are enough to lock it out.

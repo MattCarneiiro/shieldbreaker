@@ -80,7 +80,10 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
     /** Shows a dialog that closes when the connection ends. It replaces the previous one. */
     fun show(builder: AlertDialog.Builder): AlertDialog {
         dialog?.dismiss()
-        return builder.show().also { dialog = it }
+        val shown = builder.show()
+        // A tap must not pass through a window of another app to a button that acts on the PC.
+        shown.window!!.decorView.filterTouchesWhenObscured = true
+        return shown.also { dialog = it }
     }
 
     private fun choose() {

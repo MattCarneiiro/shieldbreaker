@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Hardened the Host and the tablet after a security review: a peer without the pairing can't block the tablet, listed scripts and targets can't be replaced by a file with a similar name, direction marks show as escapes and developer dialogs ignore covered taps (QA-003).
 - Added integration and contract tests for the Host and the client, and `scripts/Test-All.ps1` to run every test (QA-001).
 - Added reviewing, allowing and declining the approval requests of an agent from the tablet, with the `agent.approve` grant (AI-013).
 - Added the files that an agent changed in a session, with the diff of each one, to the tablet (AI-012).

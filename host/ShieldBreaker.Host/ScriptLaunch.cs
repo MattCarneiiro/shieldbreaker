@@ -28,6 +28,9 @@ internal static class ScriptLaunch
 
     // cmd.exe expands or splits on these characters even inside quotes, so batch paths may not contain them.
     internal static readonly char[] BatchSpecial = ['%', '^', '&', '|', '<', '>', '!', '"'];
+
+    // powershell.exe -File reads brackets as a wildcard, so the path could run another file.
+    private static readonly char[] PowerShellSpecial = ['[', ']'];
     private static readonly JsonDocumentOptions Options = new() { AllowDuplicateProperties = false, MaxDepth = 3 };
 
     internal static string Id(int slot) => $"script.slot{slot}";
@@ -43,7 +46,8 @@ internal static class ScriptLaunch
     {
         if (TargetLaunch.Canonical(path) is null) return null;
         string extension = System.IO.Path.GetExtension(path);
-        if (extension.Equals(".ps1", StringComparison.OrdinalIgnoreCase)) return ScriptKind.PowerShell;
+        if (extension.Equals(".ps1", StringComparison.OrdinalIgnoreCase))
+            return path.IndexOfAny(PowerShellSpecial) < 0 ? ScriptKind.PowerShell : null;
         if (extension.Equals(".bat", StringComparison.OrdinalIgnoreCase) ||
             extension.Equals(".cmd", StringComparison.OrdinalIgnoreCase))
         {
@@ -153,7 +157,9 @@ internal static class ScriptLaunch
         else
         {
             info.FileName = System.IO.Path.Combine(systemDirectory, "cmd.exe");
-            foreach (string argument in new[] { "/d", "/c", script.Path }) info.ArgumentList.Add(argument);
+            // /s keeps the inner quotes. Without them cmd.exe splits a path at a comma, semicolon or equals sign
+            // and runs whatever file the first part names.
+            info.Arguments = $"/d /s /c \"\"{script.Path}\"\"";
         }
         return info;
     }

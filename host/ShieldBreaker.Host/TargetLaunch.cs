@@ -106,7 +106,9 @@ internal static class TargetLaunch
     {
         if (Canonical(path) is not { } full) return null;
         var kind = probe(full);
-        if (kind == TargetKind.File && Blocked(System.IO.Path.GetExtension(full), pathExtensions)) return null;
+        // For a name without an extension, the shell runs a program or script with that name next to it.
+        if (kind == TargetKind.File && (System.IO.Path.GetExtension(full).Length == 0 ||
+            Blocked(System.IO.Path.GetExtension(full), pathExtensions))) return null;
         return kind;
     }
 
@@ -151,7 +153,9 @@ internal static class TargetLaunch
         if (Check(target.Path, probe, pathExtensions) != target.Kind) return false;
         var info = new ProcessStartInfo
         {
-            FileName = target.Path,
+            // The separator stops the shell from running a sibling such as Projects.cmd instead of the folder.
+            FileName = target.Kind == TargetKind.Folder && !System.IO.Path.EndsInDirectorySeparator(target.Path)
+                ? target.Path + System.IO.Path.DirectorySeparatorChar : target.Path,
             UseShellExecute = true
         };
         try

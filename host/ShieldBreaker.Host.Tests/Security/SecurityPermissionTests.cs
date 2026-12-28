@@ -1,0 +1,107 @@
+using System.Net.Http;
+
+namespace ShieldBreaker.Host.Tests.Security;
+
+/// <summary>The list of everything the tablet can ask for, and what each one needs.</summary>
+public sealed class SecurityPermissionTests
+{
+    // A new request type must be added here with its grant. Only these three need none: two report names from the
+    // owner's own files, and agent_notices checks agent.read itself and then reports nothing.
+    private static readonly Dictionary<string, string?> Expected = new()
+    {
+        ["agent_answer"] = "agent.approve",
+        ["agent_approval"] = "agent.read",
+        ["agent_cancel"] = "agent.cancel",
+        ["agent_change"] = "agent.read",
+        ["agent_changes"] = "agent.read",
+        ["agent_close"] = "agent.cancel",
+        ["agent_events"] = "agent.read",
+        ["agent_notices"] = null,
+        ["agent_prompt"] = "agent.prompt",
+        ["agent_resume"] = "agent.prompt",
+        ["agent_saved"] = "agent.read",
+        ["agent_sessions"] = "agent.read",
+        ["agent_state"] = "agent.read",
+        ["agents_list"] = "agent.read",
+        ["builds_run"] = "build.run",
+        ["docker_control"] = "docker.control",
+        ["docker_list"] = "docker.read",
+        ["logs_read"] = "log.read",
+        ["servers_status"] = null,
+        ["tasks_list"] = null,
+        ["tasks_run"] = "task.run",
+        ["tests_run"] = "test.run",
+        ["vscode_open"] = "vscode.open",
+        ["wsl_list"] = "wsl.read",
+        ["wsl_open"] = "wsl.open"
+    };
+
+    [Fact]
+    public void EveryDeveloperRequestIsListedWithTheGrantItNeedsAndStartsBlocked()
+    {
+        using var agents = new AgentHub([], [], _ => { }, mayApprove: () => false);
+        using var runner = new TaskRunner(Environment.SystemDirectory, _ => { });
+        var saved = new AgentSavedSessions(agents);
+        var docker = new DockerEngine(new HttpClientHandler());
+        var listed = new DockerListed();
+        var wsl = new WslDistributions(null, () => throw new InvalidOperationException(),
+            (_, _) => throw new InvalidOperationException(), _ => throw new InvalidOperationException());
+        IDevRequest[] requests =
+        [
+            new VsCodeOpen([], _ => false, _ => throw new InvalidOperationException()),
+            new DockerListRequest(docker, listed),
+            new DockerControlRequest(docker, listed, TextWriter.Null),
+            new TaskListHandler([], runner),
+            new TaskRunHandler("tasks_run", new("task.run", "Task."), TaskKind.Task, [], runner),
+            new TaskRunHandler("tests_run", new("test.run", "Tests."), TaskKind.Test, [], runner),
+            new TaskRunHandler("builds_run", new("build.run", "Build."), TaskKind.Build, [], runner),
+            new LogReadHandler(runner),
+            new WslListRequest(wsl),
+            new WslOpenRequest(wsl),
+            new ServersStatusRequest(LocalServers.Empty),
+            new AgentListHandler(agents),
+            new AgentSavedHandler(saved),
+            new AgentResumeHandler(saved),
+            new AgentPromptHandler(agents),
+            new AgentEventsHandler(agents),
+            new AgentChangesHandler(agents),
+            new AgentChangeHandler(agents),
+            new AgentStateHandler(agents),
+            new AgentCancelHandler(agents),
+            new AgentSessionsHandler(agents),
+            new AgentCloseHandler(agents),
+            new AgentNoticesHandler(agents, () => false),
+            new AgentApprovalHandler(agents),
+            new AgentAnswerHandler(agents)
+        ];
+
+        var implemented = typeof(IDevRequest).Assembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IDevRequest).IsAssignableFrom(type));
+        Assert.Empty(implemented.Except(requests.Select(request => request.GetType())));
+        Assert.Equal(Expected.OrderBy(pair => pair.Key, StringComparer.Ordinal),
+            requests.ToDictionary(request => request.Type, request => request.Permission?.Id)
+                .OrderBy(pair => pair.Key, StringComparer.Ordinal));
+
+        var dev = new DevRequests(requests);
+        Assert.All(dev.Permissions, permission => Assert.False(dev.IsAllowed(permission.Id)));
+    }
+
+    [Fact]
+    public void EveryActionStartsBlockedAndAGrantDoesNotOutliveTheHost()
+    {
+        var first = Registry();
+        var actions = first.List().ToArray();
+        Assert.True(actions.Length > 10);
+        Assert.All(actions, action => Assert.False(action.Allowed));
+        foreach (var action in actions) Assert.True(first.SetAllowed(action.Id, true));
+
+        // A new run starts from nothing.
+        Assert.All(Registry().List(), action => Assert.False(action.Allowed));
+
+        static ActionRegistry Registry() => ActionRegistry.CreateDemo(
+            sendShortcut: _ => false, startApplication: _ => false,
+            targets: [new LaunchTarget(1, @"C:\Projects", TargetKind.Folder)], openTarget: _ => false,
+            scripts: [new AuthorizedScript(1, @"C:\Scripts\x.ps1", new string('A', 64), ScriptKind.PowerShell)],
+            runScript: _ => throw new InvalidOperationException(), sendMediaKey: _ => false);
+    }
+}
