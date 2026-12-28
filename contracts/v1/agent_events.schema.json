@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 agent events",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
+      "not": { "pattern": "  | $" }
+    },
+    "cursor": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,17}):(0|[1-9][0-9]{0,17})$" },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text"],
+      "properties": {
+        "kind": { "enum": ["prompt", "message", "activity", "notice", "error"] },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^[^\\u0000-\\u0008\\u000B-\\u001F\\u007F-\\u009F]*$"
+        }
+      }
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["agent_events", "agent_events_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "cursor": { "$ref": "#/$defs/cursor" },
+    "status": { "enum": ["ok", "no_project", "gone", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent", "session", "cursor", "events", "skipped", "more"],
+      "properties": {
+        "agent": { "$ref": "#/$defs/name" },
+        "session": { "type": "integer", "minimum": 1 },
+        "cursor": { "$ref": "#/$defs/cursor" },
+        "events": { "type": "array", "maxItems": 128, "items": { "$ref": "#/$defs/event" } },
+        "skipped": { "type": "boolean" },
+        "more": { "type": "boolean" }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "agent_events_ack" } } },
+  "then": {
+    "required": ["status"],
+    "properties": { "cursor": false },
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "required": ["cursor"], "maxProperties": 4 }
+}

@@ -66,8 +66,8 @@ internal class AgentSavedRequest(agent: String, id: UUID = UUID.randomUUID()) :
     }
 }
 
-internal enum class ResumeStatus(val wire: String, val message: Int) {
-    RESUMED("resumed", R.string.agent_session_ready),
+internal enum class ResumeStatus(val wire: String, val message: Int = 0) {
+    RESUMED("resumed"),
     NO_PROJECT("no_project", R.string.task_no_project),
     NOT_FOUND("not_found", R.string.agent_resume_not_found),
     BUSY("busy", R.string.agent_resume_busy),
@@ -87,14 +87,6 @@ internal class AgentResumeRequest(agent: String, saved: String, id: UUID = UUID.
         if (data == null || data.keys != setOf("session")) return null
         return (data["session"] as? Long)?.takeIf { it > 0 }?.let { ResumeReply(result, it) }
     }
-}
-
-/** Opens a session that the Host started. The session screen replaces this message. */
-internal fun openSession(menu: DevMenu, project: String, agent: AgentInfo, session: Long) {
-    menu.show(AlertDialog.Builder(menu.context)
-        .setTitle(menu.context.getString(R.string.agent_title, agent.name, project))
-        .setMessage(menu.context.getString(R.string.agent_session_ready, session))
-        .setPositiveButton(android.R.string.ok, null))
 }
 
 /** Agent option that lists the saved conversations of the project and continues one. */
@@ -166,7 +158,8 @@ private class SavedSearch(private val menu: DevMenu, private val project: String
     /** Sent once. A lost reply is never repeated, because it could start the agent twice. */
     private fun resume(saved: SavedSession) {
         menu.submit(AgentResumeRequest(agent.name, saved.id)) { reply ->
-            if (reply.status == ResumeStatus.RESUMED) openSession(menu, project, agent, reply.session)
+            if (reply.status == ResumeStatus.RESUMED)
+                AgentSessionDialog(menu, project, agent.name, reply.session).show()
             else tell(reply.status.message)
         }
     }

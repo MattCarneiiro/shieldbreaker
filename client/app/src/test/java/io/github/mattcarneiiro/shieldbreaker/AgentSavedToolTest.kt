@@ -145,7 +145,8 @@ class AgentSavedToolTest {
         val sent = answer("agent_resume", """"status":"resumed","data":{"session":7}""")
         assertTrue(sent, """"agent":"Codex","saved":"b"""" in sent)
         assertEquals("Codex · Scratch", title())
-        assertEquals("Session 7 is running on the PC.", message())
+        val events = requireNotNull(queue.take()).encode().decodeToString()
+        assertTrue(events, """"type":"agent_events"""" in events && """"cursor":"7:0"""" in events)
     }
 
     @Test fun aClosedWaitDialogEndsTheQuestions() = withScreen {

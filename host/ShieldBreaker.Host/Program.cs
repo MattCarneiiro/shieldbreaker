@@ -108,7 +108,8 @@ try
         new AgentListHandler(agents),
         new AgentSavedHandler(savedAgents),
         new AgentResumeHandler(savedAgents),
-        new AgentPromptHandler(agents));
+        new AgentPromptHandler(agents),
+        new AgentEventsHandler(agents));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,

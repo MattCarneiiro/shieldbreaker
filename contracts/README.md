@@ -210,6 +210,12 @@ The text has 1 to 500 characters (UTF-16 code units), is not only spaces and has
 
 [agent_prompt_ack](v1/agent_prompt_ack.json) has the status `accepted`, `no_project`, `not_found`, `gone`, `busy`, `limit` or `failed`. `accepted` means that the Host passed the prompt to the agent, and `data.session` is the session number. `not_found` refers to the agent. `gone` means that the session does not exist or ended. `busy` means that the agent is still working, and `limit` that too many agents run. `failed` means that the agent could not start. Other statuses carry no data. The tablet never resends a prompt by itself. See the [schema](v1/agent_prompt.schema.json).
 
+## Version 1 · Agent events
+
+[agent_events](v1/agent_events.json) asks for one part of a session's events and needs the `agent.read` grant. Its `cursor` is `session:position` in decimal. Position `0` starts at the oldest event that the Host still has, and later requests repeat the cursor of the last reply. [agent_events_ack](v1/agent_events_ack.json) has the status `ok`, `no_project` or `gone`. `gone` means that the selected project has no session with this number.
+
+On `ok`, `data` holds the `agent` name, the `session` number, the next `cursor`, the `events`, `skipped` and `more`. Each event has a `kind` and a `text` of up to 2000 characters. The kinds are `prompt`, `message`, `activity`, `notice` and `error`. The text has no control characters except line feeds and tabs. A longer message arrives as several events of the same kind. `skipped` says that older events are missing before this part. `more` says that the next part is already waiting. This reply can use frames of up to 8192 bytes. See the [schema](v1/agent_events.schema.json).
+
 ## Offline check
 
 From this directory in PowerShell 7.5 or later, run the following checks. All examples should return true. Changing version to 2 should return false.
@@ -273,6 +279,8 @@ Test-Json -Path v1/agent_resume.json -SchemaFile v1/agent_resume.schema.json
 Test-Json -Path v1/agent_resume_ack.json -SchemaFile v1/agent_resume.schema.json
 Test-Json -Path v1/agent_prompt.json -SchemaFile v1/agent_prompt.schema.json
 Test-Json -Path v1/agent_prompt_ack.json -SchemaFile v1/agent_prompt.schema.json
+Test-Json -Path v1/agent_events.json -SchemaFile v1/agent_events.schema.json
+Test-Json -Path v1/agent_events_ack.json -SchemaFile v1/agent_events.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json
