@@ -14,6 +14,7 @@ Look up details when you need them:
 
 - [Configuration files](configuration.md): every file that you can write for the Host.
 - [Console commands and permissions](console.md): everything that you can type in the Host console.
+- [Version 0.1.0](release-0.1.0.md): what is in it and its known limits.
 - [Troubleshooting](troubleshooting.md): what a message means and what to do.
 
 ## Words used here

@@ -18,6 +18,7 @@ platform-tools/
 platform-tools*.zip
 bin/
 obj/
+artifacts/
 .gradle/
 build/
 *.apk

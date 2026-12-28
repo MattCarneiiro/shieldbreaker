@@ -2,7 +2,7 @@
 
 ShieldBreaker turns an NVIDIA SHIELD Tablet K1 into a control panel for a Windows 11 PC. You allow something on the PC, then you tap a button on the tablet and see the result there.
 
-No release is published yet. You build the Windows Host and the Android app from this repository. [Get started](docs/getting-started.md).
+[Get started](docs/getting-started.md) with version 0.1, or read [what it does and does not do yet](docs/release-0.1.0.md).
 
 ## What works
 

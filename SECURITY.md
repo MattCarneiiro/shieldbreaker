@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-None until v0.1. This project is in bootstrap and no release is supported yet.
+Only the latest release. The first one is 0.1.0.
 
 ## Report a problem
 

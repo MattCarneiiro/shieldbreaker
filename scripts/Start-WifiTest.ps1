@@ -14,6 +14,9 @@ if (!$Address -and $available.Count -eq 1) { $Address = $available[0] }
 if (!$Address -or $Address -notin $available) {
     throw "Choose one local IPv4 address with -Address. Available addresses: $($available -join ', ')"
 }
+# A release package brings the Host ready to run. A source checkout builds it.
+$packaged = Join-Path $PSScriptRoot '../host/ShieldBreaker.Host.exe'
+if (!$HostExecutable -and (Test-Path -LiteralPath $packaged)) { $HostExecutable = $packaged }
 if ($HostExecutable) {
     $HostExecutable = (Resolve-Path -LiteralPath $HostExecutable).Path
 } else {

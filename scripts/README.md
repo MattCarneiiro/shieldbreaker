@@ -1,5 +1,15 @@
 # Developer scripts
 
+## Build the release package
+
+`Build-Release.ps1` makes `artifacts/ShieldBreaker-<version>.zip` with its SHA-256 file. The ZIP holds the Host with its own .NET runtime, the app and the pairing and start scripts. It needs the same tools as a build from source and a checkout without changes. It publishes nothing.
+
+```powershell
+.\scripts\Build-Release.ps1
+```
+
+The version is `versionName` in `client/app/build.gradle`. Raise `versionCode` for every package. The app is a debug build, because pairing over USB uses `run-as`. It is signed with the debug key of the PC that builds it, so build each package on the same PC and keep a private copy of that key.
+
 ## Pair and verify over USB
 
 Use one trusted Windows PC and one USB-connected tablet with debugging already authorized. Use matching Host and client builds, Android Platform Tools and .NET 10. Both USB scripts accept `-Adb` and `-HostExecutable` for explicit paths. The debug-only enrollment channel uses Android `run-as` for the ShieldBreaker package. Keep unrelated devices disconnected during setup.
