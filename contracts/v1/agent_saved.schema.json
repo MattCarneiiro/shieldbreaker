@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 saved agent sessions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
+      "not": { "pattern": "  | $" }
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "updated"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updated": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["agent_saved", "agent_saved_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "agent": { "$ref": "#/$defs/name" },
+    "status": { "enum": ["loading", "ok", "no_project", "not_found", "failed", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project", "agent", "sessions"],
+      "properties": {
+        "project": { "$ref": "#/$defs/name" },
+        "agent": { "$ref": "#/$defs/name" },
+        "sessions": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/session" } }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "agent_saved_ack" } } },
+  "then": {
+    "required": ["status"],
+    "properties": { "agent": false },
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "required": ["agent"], "properties": { "status": false, "data": false } }
+}

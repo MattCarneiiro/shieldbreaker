@@ -16,6 +16,15 @@ internal sealed class CodexAdapter(AgentTransportFactory start) : IAgentAdapter
         connection.Connect(start, CodexWire.Command(agent, folder));
         return connection;
     }
+
+    /// <summary>Asks a short-lived app server for the conversations of the folder. The caller limits the time.</summary>
+    public async Task<IReadOnlyList<SavedAgentSession>> ListSaved(AgentDefinition agent, string folder,
+        CancellationToken stop)
+    {
+        var list = new CodexList(folder);
+        using var transport = list.Connect(start, CodexWire.Command(agent, folder));
+        return await list.Result.WaitAsync(stop).ConfigureAwait(false);
+    }
 }
 
 /// <summary>
@@ -47,6 +56,9 @@ internal static class CodexWire
     };
 
     internal static object Initialized() => new { method = "initialized" };
+
+    internal static object NotSupported(JsonElement id) =>
+        new { id, error = new { code = -32601, message = "Not supported" } };
 
     internal static JsonElement? Field(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) ? value : null;
@@ -225,7 +237,7 @@ internal sealed class CodexConnection(string folder, string? savedId, AgentAcces
         bool command = method == "item/commandExecution/requestApproval";
         if (!command && method != "item/fileChange/requestApproval")
         {
-            Send(new { id, error = new { code = -32601, message = "Not supported" } });
+            Send(CodexWire.NotSupported(id));
             return;
         }
         // Only this conversation may ask the user. Subagents are refused.
@@ -470,4 +482,86 @@ internal sealed class CodexConnection(string folder, string? savedId, AgentAcces
         Send(new { id, result = new { decision = allow ? "accept" : "decline" } });
 
     private void Send(object message) => transport?.Send(message);
+}
+
+/// <summary>One request for the saved conversations of a folder, on a connection of its own.</summary>
+internal sealed class CodexList(string folder)
+{
+    private const long ListRequest = 2;
+    private const int MaxSessions = 10;
+    // The last second that a date can hold.
+    private const long MaxUnixSeconds = 253402300799;
+
+    private readonly Lock gate = new();
+    private readonly TaskCompletionSource<IReadOnlyList<SavedAgentSession>> result =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private IAgentTransport? transport;
+    private bool initialized;
+
+    internal Task<IReadOnlyList<SavedAgentSession>> Result => result.Task;
+
+    internal IAgentTransport Connect(AgentTransportFactory start, AgentCommand command)
+    {
+        lock (gate)
+        {
+            transport = start(command, Receive, _ => Fail("Codex ended before it answered."));
+            transport.Send(CodexWire.Initialize());
+            return transport;
+        }
+    }
+
+    private void Receive(JsonElement message)
+    {
+        lock (gate)
+        {
+            if (CodexWire.Field(message, "method") is not null)
+            {
+                if (CodexWire.Field(message, "id") is { } id) transport?.Send(CodexWire.NotSupported(id));
+                return;
+            }
+            long? request = CodexWire.Number(message, "id");
+            if (request == CodexWire.InitializeRequest && !initialized)
+            {
+                initialized = true;
+                if (CodexWire.Error(message) is { } error) Fail(error);
+                else
+                {
+                    transport?.Send(CodexWire.Initialized());
+                    transport?.Send(new
+                    {
+                        id = ListRequest,
+                        method = "thread/list",
+                        @params = new
+                        {
+                            cwd = folder,
+                            limit = MaxSessions,
+                            sortKey = "updated_at",
+                            sourceKinds = new[] { "cli", "vscode", "exec", "appServer" }
+                        }
+                    });
+                }
+            }
+            else if (request == ListRequest && initialized)
+            {
+                if (CodexWire.Error(message) is { } error) Fail(error);
+                else if (CodexWire.Field(message, "result") is { } answer &&
+                    CodexWire.Field(answer, "data") is { ValueKind: JsonValueKind.Array } data)
+                    result.TrySetResult(Read(data));
+                else Fail("Codex sent no list.");
+            }
+        }
+    }
+
+    private static SavedAgentSession[] Read(JsonElement data) =>
+    [
+        .. data.EnumerateArray()
+            .Select(entry => CodexWire.Text(entry, "id") is not { } id ? null : new SavedAgentSession(id,
+                CodexWire.Text(entry, "name") ?? CodexWire.Text(entry, "preview") ?? "",
+                DateTimeOffset.FromUnixTimeSeconds(
+                    Math.Clamp(CodexWire.Number(entry, "updatedAt") ?? 0, 0, MaxUnixSeconds))))
+            .OfType<SavedAgentSession>()
+            .Take(MaxSessions)
+    ];
+
+    private void Fail(string error) => result.TrySetException(new IOException(error));
 }

@@ -91,6 +91,7 @@ internal class AgentTool(private val options: List<AgentOption>) : DevTool {
     companion object {
         /** Add one option per line. */
         val OPTIONS: List<AgentOption> = listOf(
+            ResumeOption,
         )
     }
 }

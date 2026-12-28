@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "type": "agent_saved_ack",
+  "requestId": "3e8c1f5a-7b24-4d09-a6e3-9f1c5b7d2a48",
+  "status": "ok",
+  "data": {
+    "project": "ShieldBreaker",
+    "agent": "Codex",
+    "sessions": [
+      { "id": "0199a2b4-7c1e-7d3a-9f10-2b6c8e4a1d55", "title": "Fix the build", "updated": 1798400000 },
+      { "id": "01999f08-2a5b-7c61-8e44-6d0b3f9a7c12", "title": "Add a test for the reply limit", "updated": 1798313600 }
+    ]
+  }
+}

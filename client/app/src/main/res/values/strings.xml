@@ -320,4 +320,19 @@
     <string name="agent_empty">No agents are configured. Add them to agents.json on the PC and restart the Host.</string>
     <string name="agent_unavailable">The Host can\'t start this agent. Run agent.list in the Host console.</string>
     <string name="agent_no_options">This version only lists the agent.</string>
+    <string name="agent_resume">Continue a saved session</string>
+    <string name="agent_saved_loading">Looking for saved sessions…</string>
+    <string name="agent_saved_empty">No saved sessions for this project.</string>
+    <string name="agent_saved_entry">%1$s\n%2$s</string>
+    <string name="agent_saved_not_found">The Host doesn\'t know this agent. Open AI agents again.</string>
+    <string name="agent_saved_failed">The Host couldn\'t list the sessions. Run agent.list in the Host console.</string>
+    <string name="agent_saved_slow">The search took too long. Try again.</string>
+    <string name="agent_resume_title">Continue this session?</string>
+    <string name="agent_resume_confirm">%1$s\n\n%2$s continues it in %3$s. An earlier session of this agent in this project is closed.</string>
+    <string name="agent_resume_continue">Continue</string>
+    <string name="agent_resume_not_found">This session is no longer in the list. Open the list again.</string>
+    <string name="agent_resume_busy">This agent is still working in this project.</string>
+    <string name="agent_resume_limit">Too many agents are running on the PC.</string>
+    <string name="agent_resume_failed">The Host couldn\'t start the agent. Run agent.list in the Host console.</string>
+    <string name="agent_session_ready">Session %1$d is running on the PC.</string>
 </resources>

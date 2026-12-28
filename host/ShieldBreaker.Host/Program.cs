@@ -85,6 +85,7 @@ try
     ];
     using var agents = new AgentHub(agentConfiguration?.Agents ?? [], agentAdapters, line => Console.WriteLine(line));
     if (agents.Agents.Count > 0) Console.WriteLine($"Agents loaded: {agents.Agents.Count}. See agent.list.");
+    var savedAgents = new AgentSavedSessions(agents);
     // Developer requests from the tablet. Add one handler per line.
     var docker = DockerEngine.Local();
     var listedContainers = new DockerListed();
@@ -104,7 +105,9 @@ try
         new WslListRequest(wsl),
         new WslOpenRequest(wsl),
         new ServersStatusRequest(servers),
-        new AgentListHandler(agents));
+        new AgentListHandler(agents),
+        new AgentSavedHandler(savedAgents),
+        new AgentResumeHandler(savedAgents));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,

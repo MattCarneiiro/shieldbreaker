@@ -421,6 +421,56 @@ public sealed class CodexAgentTests
         Assert.Empty(sink.Take());
     }
 
+    private Task<IReadOnlyList<SavedAgentSession>> ListSaved(CancellationToken stop = default) =>
+        ((IAgentAdapter)new CodexAdapter(program.Start)).ListSaved(FakeAgent.Definition, Folder, stop);
+
+    [Fact]
+    public async Task SavedConversationsAreListedOnAShortConnection()
+    {
+        var listing = ListSaved();
+        Assert.Equal(Folder, program.Command!.Folder);
+        Assert.Contains("\"method\":\"initialize\"", Assert.Single(program.Take()));
+        program.Receive("""{"id":1,"result":{}}""");
+        Assert.Equal(["""{"method":"initialized"}""",
+            """{"id":2,"method":"thread/list","params":{"cwd":"C:\\Work\\Shield","limit":10,"sortKey":"updated_at","sourceKinds":["cli","vscode","exec","appServer"]}}"""],
+            program.Take());
+        program.Receive("""{"id":9,"method":"item/tool/requestUserInput","params":{}}""");
+        program.Receive("""{"method":"thread/started","params":{}}""");
+        Assert.False(listing.IsCompleted);
+        program.Receive("""{"id":2,"result":{"data":[{"id":"a","name":"Named","preview":"ignored","updatedAt":1798400000},{"id":"b","name":null,"preview":"First words","updatedAt":5},{"preview":"no id"},{"id":"c"}]}}""");
+
+        Assert.Equal([new("a", "Named", DateTimeOffset.FromUnixTimeSeconds(1798400000)),
+            new("b", "First words", DateTimeOffset.FromUnixTimeSeconds(5)), new("c", "", DateTimeOffset.UnixEpoch)],
+            await listing);
+        Assert.True(program.Disposed);
+        Assert.Empty(sink.Take());
+    }
+
+    [Theory]
+    [InlineData("""{"id":1,"error":{"message":"Sign in first."}}""")]
+    [InlineData("""{"id":2,"error":{"message":"Broken"}}""")]
+    [InlineData("""{"id":2,"result":{}}""")]
+    [InlineData(null)]
+    public async Task AListThatFailsClosesTheConnection(string? answer)
+    {
+        var listing = ListSaved();
+        if (answer?.StartsWith("{\"id\":2") == true) program.Receive("""{"id":1,"result":{}}""");
+        if (answer is null) program.Exit(1);
+        else program.Receive(answer);
+        await Assert.ThrowsAsync<IOException>(() => listing);
+        Assert.True(program.Disposed);
+    }
+
+    [Fact]
+    public async Task AListStopsWhenTheCallerGivesUp()
+    {
+        using var stop = new CancellationTokenSource();
+        var listing = ListSaved(stop.Token);
+        stop.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => listing);
+        Assert.True(program.Disposed);
+    }
+
     [Fact]
     public void TheHostSessionFollowsACodexConversation()
     {

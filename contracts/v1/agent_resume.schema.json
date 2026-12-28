@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 saved agent session resume",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["agent_resume", "agent_resume_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
+      "not": { "pattern": "  | $" }
+    },
+    "saved": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+    "status": { "enum": ["resumed", "no_project", "not_found", "busy", "limit", "failed", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session"],
+      "properties": {
+        "session": { "type": "integer", "minimum": 1 }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "agent_resume_ack" } } },
+  "then": {
+    "required": ["status"],
+    "properties": { "agent": false, "saved": false },
+    "if": { "properties": { "status": { "const": "resumed" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "required": ["agent", "saved"], "properties": { "status": false, "data": false } }
+}
