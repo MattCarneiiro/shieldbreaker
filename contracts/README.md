@@ -238,6 +238,14 @@ On `ok`, `data` holds the `sessions` of every project, the one used latest first
 
 [agent_close](v1/agent_close.json) ends one `session` of the selected project, removes it from the list and closes its program. It needs the `agent.cancel` grant. [agent_close_ack](v1/agent_close_ack.json) has the status `closed`, `busy`, `gone` or `no_project` and never carries data. `busy` means that the session is starting, working or waiting, so it stays. An ended session can be closed too. The conversation that the agent saved is not deleted. See the [schema](v1/agent_close.schema.json).
 
+## Version 1 · Agent notices
+
+[agent_notices](v1/agent_notices.json) is a [developer request](#version-1--developer-requests) with a `cursor` argument. It needs no selected project. The tablet asks it again and again while it is connected. [agent_notices_ack](v1/agent_notices_ack.json) has the status `ok` or `off`. `off` means that the `agent.read` grant is missing. The Host prints nothing for this request.
+
+A cursor is `new` or `<host run>:<position>`. `new` returns only the cursor where the next notice will be. The Host draws the eight hex digits of the run when it starts. A cursor of another run starts at the oldest notice that this Host has.
+
+On `ok`, `data` holds the next `cursor`, the `notices` in order and `skipped`, which says that older notices are gone. Each notice has the `kind`, the `agent` name, the `project` and the `session` number. The kinds are `completed`, `failed`, `ended` for a program that ended without being asked to, and `waiting` for a turn that needs an approval. This Host version never sends `waiting`. An interrupted turn and a session that the user ends give no notice. The Host keeps the latest 32 notices in memory and leaves out sessions that are no longer listed. The reply frame can be up to 4096 bytes, and notices that do not fit come with the next cursor. See the [schema](v1/agent_notices.schema.json).
+
 ## Offline check
 
 From this directory in PowerShell 7.5 or later, run the following checks. All examples should return true. Changing version to 2 should return false.
@@ -311,6 +319,8 @@ Test-Json -Path v1/agent_sessions.json -SchemaFile v1/agent_sessions.schema.json
 Test-Json -Path v1/agent_sessions_ack.json -SchemaFile v1/agent_sessions.schema.json
 Test-Json -Path v1/agent_close.json -SchemaFile v1/agent_close.schema.json
 Test-Json -Path v1/agent_close_ack.json -SchemaFile v1/agent_close.schema.json
+Test-Json -Path v1/agent_notices.json -SchemaFile v1/agent_notices.schema.json
+Test-Json -Path v1/agent_notices_ack.json -SchemaFile v1/agent_notices.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json

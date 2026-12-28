@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "type": "agent_notices_ack",
+  "requestId": "3f8c2a91-5d47-4e06-a1b3-9c7e4d2f8a65",
+  "status": "ok",
+  "data": {
+    "cursor": "9a1f4c2e:2",
+    "notices": [
+      { "kind": "completed", "agent": "Codex", "project": "ShieldBreaker", "session": 1 },
+      { "kind": "ended", "agent": "Codex", "project": "ShieldBreaker", "session": 1 }
+    ],
+    "skipped": false
+  }
+}

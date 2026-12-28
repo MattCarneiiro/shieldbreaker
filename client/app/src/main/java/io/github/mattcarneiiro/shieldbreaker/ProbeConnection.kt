@@ -40,6 +40,7 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                  onGitStatus: (GitStatusReply) -> Unit = {},
                  onDevReady: (DevQueue) -> Unit = {},
                  onDevReply: (() -> Unit) -> Unit = {},
+                 onNoticesReady: (DevQueue) -> Unit = {},
                  onSnapshot: (HostSnapshot) -> Unit) {
         val target = if (host == null) {
             InetSocketAddress("127.0.0.1", port)
@@ -54,12 +55,15 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
             val sync = HostStateSync(if (host == null) Transport.USB else Transport.WIFI, includeProfile)
             val projects = ProjectRequests()
             val dev = DevQueue()
+            // Questions for notices run in the background, so they never occupy the user's one request.
+            val notices = DevQueue()
             RemoteActions().use { actions ->
                 val first = sync.refresh { stream.roundTrip(it) }
                 ready()
                 onActions(actions)
                 onProjectsReady(projects)
                 onDevReady(dev)
+                onNoticesReady(notices)
                 onSnapshot(first)
                 while (!socket.isClosed) {
                     val nextRefresh = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
@@ -77,7 +81,8 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                                 onProjectReply(reply)
                             }
                         }
-                        dev.take()?.let { call ->
+                        // The user's request goes first. A question for notices waits for the next round.
+                        (dev.take() ?: notices.take())?.let { call ->
                             val deliver = stream.roundTrip(call.encode(), call.maxReplyBytes)?.let(call::decode)
                                 ?: throw ProtocolException("Invalid developer acknowledgement")
                             onDevReply(deliver)

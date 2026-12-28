@@ -25,6 +25,9 @@ internal sealed class AgentHub(IReadOnlyList<AgentDefinition> agents, IReadOnlyL
 
     internal IReadOnlyList<AgentDefinition> Agents => agents;
 
+    /// <summary>What the sessions did lately.</summary>
+    internal AgentNotices Notices { get; } = new();
+
     internal AgentDefinition? FindAgent(string name) => agents.FirstOrDefault(agent => agent.Name == name);
 
     internal IAgentAdapter? Adapter(AgentDefinition agent) =>
@@ -66,8 +69,10 @@ internal sealed class AgentHub(IReadOnlyList<AgentDefinition> agents, IReadOnlyL
             }
             if (Adapter(agent) is not { } adapter) return AgentStart.Failed;
             if (sessions.Count(Running) >= MaxRunning) return AgentStart.Limit;
-            var opened = new AgentSession(started + 1, agent, workspace.Name, log, clock,
-                () => Interlocked.Increment(ref uses), savedId);
+            long id = started + 1;
+            var opened = new AgentSession(id, agent, workspace.Name, log, clock,
+                () => Interlocked.Increment(ref uses), savedId,
+                kind => Notices.Add(new(kind, agent.Name, workspace.Name, id)));
             try
             {
                 opened.Connect(adapter.Open(agent, workspace.Path, savedId, opened));

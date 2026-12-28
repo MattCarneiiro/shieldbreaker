@@ -16,10 +16,11 @@ internal sealed record AgentEventPart(long Next, IReadOnlyList<AgentEvent> Event
 
 /// <summary>
 /// One conversation between the tablet and an agent. It keeps the state and the latest events in memory only. No
-/// lock is held while it calls the connection.
+/// lock is held while it calls the connection or reports a notice.
 /// </summary>
 internal sealed class AgentSession(long id, AgentDefinition agent, string workspace, Action<string> log,
-    TimeProvider? clock = null, Func<long>? use = null, string? requestedId = null) : IAgentSink, IDisposable
+    TimeProvider? clock = null, Func<long>? use = null, string? requestedId = null,
+    Action<AgentNoticeKind>? notify = null) : IAgentSink, IDisposable
 {
     internal const int TitleChars = 60;
     internal const int MaxEvents = 400;
@@ -189,7 +190,13 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
             state = AgentState.Idle;
         }
         log($"{agent.Name} in {workspace}: the turn {Describe(result)}.");
+        // The user ends a turn on purpose, so an interrupted one is no news.
+        if (result == AgentTurn.Completed) notify?.Invoke(AgentNoticeKind.Completed);
+        else if (result == AgentTurn.Failed) notify?.Invoke(AgentNoticeKind.Failed);
     }
+
+    /// <summary>Reports that the agent needs an approval. Nothing calls it until AI-013 keeps a turn waiting.</summary>
+    internal void NotifyWaiting() => notify?.Invoke(AgentNoticeKind.Waiting);
 
     public void RequestApproval(AgentApproval approval)
     {
@@ -208,16 +215,21 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
     public void Exited(string? error)
     {
         bool failed;
+        AgentNoticeKind? notice;
         lock (gate)
         {
             if (state == AgentState.Ended) return;
             failed = state == AgentState.Starting || InTurn;
+            // A failed turn was already reported, so the end of its program adds nothing.
+            notice = failed ? AgentNoticeKind.Failed
+                : lastTurn == AgentTurn.Failed ? null : AgentNoticeKind.Ended;
             if (failed) Add(AgentEventKind.Error, error ?? "The agent ended unexpectedly.");
             if (InTurn) EndTurn(AgentTurn.Failed);
             else if (failed) lastTurn = AgentTurn.Failed;
             state = AgentState.Ended;
         }
         log($"{agent.Name} in {workspace}: the agent {(failed ? "ended unexpectedly" : "ended")}.");
+        if (notice is { } kind) notify?.Invoke(kind);
     }
 
     /// <summary>

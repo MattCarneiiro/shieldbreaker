@@ -385,4 +385,11 @@
     <string name="agent_switch">Switch project</string>
     <string name="agent_switching">Switching to %1$s…</string>
     <string name="agent_switch_failed">The project couldn\'t be switched to %1$s, so nothing was opened.</string>
+    <string name="agent_notice_completed">%1$s in %2$s finished.</string>
+    <string name="agent_notice_failed">%1$s in %2$s failed.</string>
+    <string name="agent_notice_ended">%1$s in %2$s ended.</string>
+    <string name="agent_notice_waiting">%1$s in %2$s needs an approval.</string>
+    <string name="agent_notice_count">%1$s %2$d sessions have news.</string>
+    <string name="agent_notice_close">Dismiss</string>
+    <string name="agent_notice_offline">Connect to the PC to open this session.</string>
 </resources>

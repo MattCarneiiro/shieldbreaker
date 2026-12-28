@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private lateinit var remote: RemotePanel
     private lateinit var projects: ProjectPicker
     private lateinit var devMenu: DevMenu
+    private lateinit var notices: AgentNotices
     private lateinit var fullscreen: Fullscreen
     private lateinit var connectionButtons: List<Button>
     private var activeProbe: ProbeConnection? = null
@@ -82,6 +83,7 @@ class MainActivity : Activity() {
         remote = RemotePanel(this, RemoteAction.entries.firstOrNull { it.id == unresolved })
         projects = ProjectPicker(findViewById(R.id.projects))
         devMenu = DevMenu(findViewById(R.id.dev_menu), DevMenu.TOOLS, projects)
+        notices = AgentNotices(this, devMenu)
         connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)
             .map { findViewById(it) }
         connect = findViewById(R.id.wifi)
@@ -195,6 +197,7 @@ class MainActivity : Activity() {
         }
         buttons.values.forEach { it.applyTheme(theme) }
         indicator.applyTheme(theme)
+        notices.applyTheme(theme)
         // Custom buttons first: their lock marks copy the new label color.
         applyCustomButtonTheme(findViewById(R.id.custom_controls))
         remote.applyTheme(theme)
@@ -514,7 +517,8 @@ class MainActivity : Activity() {
                     onProjectReply = { reply -> runOnUiThread { if (session === owner) projects.receive(reply) } },
                     onGitStatus = { reply -> runOnUiThread { if (session === owner) projects.receiveGit(reply) } },
                     onDevReady = { queue -> runOnUiThread { if (session === owner) devMenu.attach(queue) } },
-                    onDevReply = { deliver -> runOnUiThread { if (session === owner) deliver() } }
+                    onDevReply = { deliver -> runOnUiThread { if (session === owner) deliver() } },
+                    onNoticesReady = { queue -> runOnUiThread { if (session === owner) notices.attach(queue) } }
                 ) { snapshot ->
                     runOnUiThread {
                         if (session === owner) {
@@ -532,6 +536,7 @@ class MainActivity : Activity() {
                         remote.detach()
                         projects.detach()
                         devMenu.detach()
+                        notices.detach()
                         updateContextProfile(null)
                     }
                     if (state == ReconnectSession.State.REJECTED || state == ReconnectSession.State.INVALID_REPLY)
@@ -558,6 +563,7 @@ class MainActivity : Activity() {
         remote.detach()
         projects.detach()
         devMenu.detach()
+        notices.release()
         updateContextProfile(null)
         previous?.close()
         findViewById<TextView>(R.id.tools_hint).setText(R.string.tools_hint)

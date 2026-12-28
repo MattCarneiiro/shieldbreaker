@@ -17,6 +17,15 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
     private var queue: DevQueue? = null
     private var pending: DevCall<*>? = null
     private var dialog: AlertDialog? = null
+    private var sessionScreen: Pair<AlertDialog, Long>? = null
+
+    /** Called for a session that the user opened or ended, so that its notice can go. */
+    var onSessionSeen: (Long) -> Unit = {}
+
+    /** The agent session whose screen is open. */
+    val openSession: Long? get() = sessionScreen?.takeIf { it.first.isShowing }?.second
+
+    val connected: Boolean get() = queue != null
 
     /** True while a connection is open and no request is waiting. */
     val ready: Boolean get() = queue != null && pending == null
@@ -61,6 +70,11 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
         pending = call
         updateButton()
         return true
+    }
+
+    fun sessionOpened(screen: AlertDialog, session: Long) {
+        sessionScreen = screen to session
+        onSessionSeen(session)
     }
 
     /** Shows a dialog that closes when the connection ends. It replaces the previous one. */

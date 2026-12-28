@@ -91,7 +91,8 @@ try
     var docker = DockerEngine.Local();
     var listedContainers = new DockerListed();
     var wsl = WslDistributions.ForThisPc();
-    var dev = new DevRequests(
+    DevRequests dev = null!;
+    dev = new DevRequests(
         VsCodeOpen.CreateForWindows(),
         new DockerListRequest(docker, listedContainers),
         new DockerControlRequest(docker, listedContainers, Console.Out),
@@ -114,7 +115,8 @@ try
         new AgentStateHandler(agents),
         new AgentCancelHandler(agents),
         new AgentSessionsHandler(agents),
-        new AgentCloseHandler(agents));
+        new AgentCloseHandler(agents),
+        new AgentNoticesHandler(agents, () => dev.IsAllowed(AgentPermissions.Read.Id)));
     await using var server = args.Length == 0 ? null :
         new ProbeServer(Console.Out, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
             activeProfile: () => profiles?.Profiles.Resolve(ForegroundWindow.ProcessName), workspaces: workspaceRegistry,
