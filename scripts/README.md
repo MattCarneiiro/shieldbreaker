@@ -65,4 +65,14 @@ If interrupted, inspect `adb -d reverse --list`. Remove a leftover mapping from 
 
 The script does not install apps or enable wireless debugging. The diagnostic has no authentication. Keep it on a trusted development PC with a trusted tablet.
 
+## Run all tests
+
+From the repository root, run the Host tests, then the Android tests with lint and the Dev APK build.
+
+```powershell
+.\scripts\Test-All.ps1
+```
+
+The script needs the .NET 10 SDK, JDK 17 and the Android SDK. It reads `DOTNET_ROOT`, `JAVA_HOME` and `ANDROID_HOME`, or takes `-DotnetRoot`, `-JavaHome` and `-AndroidHome`. Pass `-Offline` to keep Gradle off the network. It prints the totals and exits with 1 when a step fails. It needs no tablet. See [what the tests cover](../tests/README.md).
+
 [Project overview](../README.md)

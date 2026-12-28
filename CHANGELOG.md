@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added integration and contract tests for the Host and the client, and `scripts/Test-All.ps1` to run every test (QA-001).
 - Added reviewing, allowing and declining the approval requests of an agent from the tablet, with the `agent.approve` grant (AI-013).
 - Added the files that an agent changed in a session, with the diff of each one, to the tablet (AI-012).
 - Added a banner on the tablet for an agent that finished, failed or ended while its session is not on the screen (AI-011).
