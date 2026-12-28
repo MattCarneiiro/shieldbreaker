@@ -192,9 +192,19 @@ The reply frame can be up to 2048 bytes. The Host checks all servers in parallel
 
 [agents_list](v1/agents_list.json) is a [developer request](#version-1--developer-requests) with no arguments that needs the `agent.read` grant. [agents_list_ack](v1/agents_list_ack.json) has the status `ok`, `no_project` or `blocked`. On `ok`, `data` holds the `project` and at most four `agents`. Each has a unique `name`, the `kind` `codex` or `claude_code`, and `available`, which is false when the Host can't start its program. The reply never has a path. See the [schema](v1/agents_list.schema.json).
 
+## Version 1 · Saved agent sessions
+
+[agent_saved](v1/agent_saved.json) is a [developer request](#version-1--developer-requests) with one string argument, `agent`, the name of a configured agent. It needs the `agent.read` grant. [agent_saved_ack](v1/agent_saved_ack.json) has the status `loading`, `ok`, `no_project`, `not_found`, `failed` or `blocked`. The Host searches in the background for at most 10 seconds. While `loading`, the tablet sends the request again. A request after a delivered result searches again. See the [schema](v1/agent_saved.schema.json).
+
+On `ok`, `data` holds the `project`, the `agent` and at most 10 `sessions` of that project folder, newest first. Each has an `id` of up to 64 letters, digits, hyphens or underscores, a one-line `title` of up to 80 characters and `updated` in Unix seconds. A title can quote the conversation. The reply frame can be up to 4096 bytes, and sessions that don't fit are left out.
+
+## Version 1 · Agent session resume
+
+[agent_resume](v1/agent_resume.json) has two string arguments, `agent` and `saved`, the `id` of a listed session. It needs the `agent.prompt` grant. [agent_resume_ack](v1/agent_resume_ack.json) has the status `resumed`, `no_project`, `not_found`, `busy`, `limit`, `failed` or `blocked`. `not_found` also covers an ID that was not in the last list delivered for that project and agent. `busy` means that the agent is already working in the project, and `limit` that too many agents run. On `resumed`, `data` holds only the number of the new `session`. The reply doesn't wait for the agent. Never resend this request by itself. See the [schema](v1/agent_resume.schema.json).
+
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All fifty-five examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -249,6 +259,10 @@ Test-Json -Path v1/logs_read.json -SchemaFile v1/logs_read.schema.json
 Test-Json -Path v1/logs_read_ack.json -SchemaFile v1/logs_read.schema.json
 Test-Json -Path v1/agents_list.json -SchemaFile v1/agents_list.schema.json
 Test-Json -Path v1/agents_list_ack.json -SchemaFile v1/agents_list.schema.json
+Test-Json -Path v1/agent_saved.json -SchemaFile v1/agent_saved.schema.json
+Test-Json -Path v1/agent_saved_ack.json -SchemaFile v1/agent_saved.schema.json
+Test-Json -Path v1/agent_resume.json -SchemaFile v1/agent_resume.schema.json
+Test-Json -Path v1/agent_resume_ack.json -SchemaFile v1/agent_resume.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json

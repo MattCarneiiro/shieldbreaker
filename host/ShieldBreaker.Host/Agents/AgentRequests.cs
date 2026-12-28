@@ -6,6 +6,7 @@ namespace ShieldBreaker.Host;
 internal static class AgentPermissions
 {
     internal static readonly DevPermission Read = new("agent.read", "See the configured agents, their sessions and what they write.");
+    internal static readonly DevPermission Prompt = new("agent.prompt", "Start and continue agent sessions and send them prompts.");
 }
 
 /// <summary>Lists the configured agents for the selected project, without their paths.</summary>
