@@ -194,7 +194,7 @@ internal sealed class TaskRunner(string systemDirectory, Action<string> log, Tim
             var output = Task.WhenAll(Copy(process.StandardOutput.BaseStream, run.Output),
                 Copy(process.StandardError.BaseStream, run.Output));
             bool byItself = true;
-            using (var timeout = new CancellationTokenSource(limit))
+            using (var timeout = new CancellationTokenSource(limit, time))
             using (var either = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, run.Stop.Token))
             {
                 try

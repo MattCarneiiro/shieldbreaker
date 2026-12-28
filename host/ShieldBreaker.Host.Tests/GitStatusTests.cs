@@ -48,7 +48,8 @@ public class GitStatusTests
         string folder = Directory.CreateTempSubdirectory("shield-git-status-").FullName;
         try
         {
-            var status = new GitStatus(git);
+            // A busy PC must not fail this test.
+            var status = new GitStatus(git, TimeSpan.FromSeconds(30));
             var workspace = new Workspace("Scratch", folder);
             Assert.Equal("not_repository", status.Read(workspace).Status);
             Setup("init", "-b", "test-status");
@@ -85,7 +86,7 @@ public class GitStatusTests
         void Setup(params string[] command)
         {
             using var process = Process.Start(GitStatus.StartInfo(git, folder, command))!;
-            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             var stdout = process.StandardOutput.ReadToEndAsync(limit.Token);
             var stderr = process.StandardError.ReadToEndAsync(limit.Token);
             try

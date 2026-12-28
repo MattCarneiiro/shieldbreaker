@@ -25,8 +25,30 @@ public sealed class TaskRunnerTests : IDisposable
         }
     }
 
-    private TaskRunner Runner(TimeSpan? limit = null) => new(Environment.SystemDirectory,
-        line => { lock (log) log.Add(line); }, limit);
+    private TaskRunner Runner(TimeProvider? clock = null) => new(Environment.SystemDirectory,
+        line => { lock (log) log.Add(line); }, clock: clock);
+
+    /// <summary>Holds the time limit of a run until the test lets it pass.</summary>
+    private sealed class LimitClock : TimeProvider
+    {
+        private readonly TaskCompletionSource<Action> limit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            Assert.Equal(TaskRunner.DefaultTimeLimit, dueTime);
+            limit.SetResult(() => callback(state));
+            return new Idle();
+        }
+
+        internal async Task PassLimit() => (await limit.Task.WaitAsync(TimeSpan.FromSeconds(30)))();
+
+        private sealed class Idle : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+            public void Dispose() { }
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
+    }
 
     private WorkspaceTask Script(string name, string body, params string[] args)
     {
@@ -86,9 +108,12 @@ public sealed class TaskRunnerTests : IDisposable
     [Fact]
     public async Task TheTimeLimitStopsTheTree()
     {
-        using var runner = Runner(TimeSpan.FromSeconds(2));
+        // The limit passes only after the child has started, however busy the PC is.
+        var clock = new LimitClock();
+        using var runner = Runner(clock: clock);
         Assert.Equal(RunStart.Started, runner.Start(Tree(), folder));
         await ChildStarted();
+        await clock.PassLimit();
         var result = await Finish(runner);
         Assert.Equal((RunState.TimedOut, null), (result.State, result.ExitCode));
         await ChildNeverFinishes();

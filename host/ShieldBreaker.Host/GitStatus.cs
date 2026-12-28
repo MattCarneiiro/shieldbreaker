@@ -7,10 +7,12 @@ namespace ShieldBreaker.Host;
 internal sealed record GitSummary(string? Branch, bool Initial, int Staged, int Modified, int Untracked, int Conflicts);
 internal sealed record GitResult(string Status, GitSummary? Summary = null);
 
-internal sealed class GitStatus(string? executable)
+internal sealed class GitStatus(string? executable, TimeSpan? timeLimit = null)
 {
     private const int MaxOutput = 512 * 1024;
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+    // The session waits for the answer, so a slow Git fails instead of holding it.
+    internal static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromSeconds(2);
+    private readonly TimeSpan limit = timeLimit ?? DefaultTimeLimit;
 
     internal static GitStatus FromPath() => new(FindExecutable(Environment.GetEnvironmentVariable("PATH")));
 
@@ -31,7 +33,7 @@ internal sealed class GitStatus(string? executable)
         if (executable is null) return new("git_unavailable");
         string gitDirectory = Path.Combine(workspace.Path, ".git");
         if (!Path.Exists(gitDirectory)) return new("not_repository");
-        using var budget = new CancellationTokenSource(Timeout);
+        using var budget = new CancellationTokenSource(limit);
         try
         {
             // Do not let repository-configured clean/process filters start external commands during status.
