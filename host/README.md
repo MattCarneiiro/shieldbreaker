@@ -17,6 +17,9 @@ dotnet run --project host/ShieldBreaker.Host
 | `host.uptime` | Show the time since this Host runtime started. |
 | `host.window` | Show which process owns the window in front, after five seconds. |
 | `host.exit` | Stop reading, print elapsed seconds and exit normally. |
+| `dev.list` | Show the grants for developer tools and whether each is allowed. |
+| `dev.allow <id>` | Allow one developer tool until the Host exits. |
+| `dev.revoke <id>` | Block that developer tool again. |
 | `workspace.list` | Show the registered [developer workspaces](#register-developer-workspaces). |
 
 Command IDs ignore case and surrounding whitespace. A blank line does nothing. An unknown ID prints the available commands and leaves the session running. End of input also closes the session. The prompt appears only in an interactive terminal.
@@ -208,6 +211,12 @@ The current selection belongs to the authenticated socket. Disconnecting clears 
 Run the Host with Git for Windows available through an absolute directory on the Host's PATH. Register the root of a working tree, including a linked worktree if needed. Select it on client 0.29.0 or later. Open **Projects → Git status** to query the branch and local changes.
 
 The Host reads Git's machine-oriented status and keeps file names, paths and Git diagnostics on the PC. It disables optional index writes and lazy fetching. The query has a two-second time budget and excludes submodule changes. A repository with configured external clean or process filters reports Git status as unavailable for this query.
+
+### Open the selected project in VS Code
+
+Select a project on the tablet and run `dev.allow vscode.open` in the Host console. **Dev → Open in VS Code** then opens that folder on the PC. The tablet sends no path or argument.
+
+The Host rechecks the folder and starts `Code.exe` from `%LOCALAPPDATA%\Programs\Microsoft VS Code` or, if it isn't there, from `%ProgramFiles%\Microsoft VS Code`. It doesn't search `PATH` or use a shell, so VS Code Insiders, portable copies and other locations aren't found. The folder is the only argument, and VS Code's Workspace Trust still applies. `VSCODE_*` and `ELECTRON_RUN_AS_NODE` variables aren't passed on, which matters when the Host runs in a VS Code terminal. `ELECTRON_NO_ATTACH_CONSOLE` is set, so VS Code doesn't write its log lines into the Host console. The Host doesn't wait for VS Code, so success means Windows started it, not that a window appeared.
 
 ## Contextual pages
 

@@ -38,6 +38,8 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                  onProjectsReady: (ProjectRequests) -> Unit = {},
                  onProjectReply: (ProjectReply) -> Unit = {},
                  onGitStatus: (GitStatusReply) -> Unit = {},
+                 onDevReady: (DevQueue) -> Unit = {},
+                 onDevReply: (() -> Unit) -> Unit = {},
                  onSnapshot: (HostSnapshot) -> Unit) {
         val target = if (host == null) {
             InetSocketAddress("127.0.0.1", port)
@@ -51,32 +53,39 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                 throw ProtocolException("Unexpected heartbeat response")
             val sync = HostStateSync(if (host == null) Transport.USB else Transport.WIFI, includeProfile)
             val projects = ProjectRequests()
+            val dev = DevQueue()
             RemoteActions().use { actions ->
                 val first = sync.refresh { stream.roundTrip(it) }
                 ready()
                 onActions(actions)
                 onProjectsReady(projects)
+                onDevReady(dev)
                 onSnapshot(first)
                 while (!socket.isClosed) {
-                    projects.take()?.let { command ->
-                        if (command == ProjectCommand.GitStatus) {
-                            val request = GitStatusRequest()
-                            val reply = stream.roundTrip(request.encode())?.let(request::decode)
-                                ?: throw ProtocolException("Invalid Git status acknowledgement")
-                            onGitStatus(reply)
-                        } else {
-                            val request = ProjectRequest(command)
-                            val reply = stream.roundTrip(request.encode())?.let(request::decode)
-                                ?: throw ProtocolException("Invalid project acknowledgement")
-                            onProjectReply(reply)
-                        }
-                    }
                     val nextRefresh = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
                     while (!socket.isClosed) {
+                        projects.take()?.let { command ->
+                            if (command == ProjectCommand.GitStatus) {
+                                val request = GitStatusRequest()
+                                val reply = stream.roundTrip(request.encode())?.let(request::decode)
+                                    ?: throw ProtocolException("Invalid Git status acknowledgement")
+                                onGitStatus(reply)
+                            } else {
+                                val request = ProjectRequest(command)
+                                val reply = stream.roundTrip(request.encode())?.let(request::decode)
+                                    ?: throw ProtocolException("Invalid project acknowledgement")
+                                onProjectReply(reply)
+                            }
+                        }
+                        dev.take()?.let { call ->
+                            val deliver = stream.roundTrip(call.encode(), call.maxReplyBytes)?.let(call::decode)
+                                ?: throw ProtocolException("Invalid developer acknowledgement")
+                            onDevReply(deliver)
+                        }
                         val wait = nextRefresh - System.nanoTime()
                         if (wait <= 0) break
-                        val feedback = actions.processNext(wait) { stream.roundTrip(it) } ?: break
-                        onResult(feedback)
+                        // Short waits let a queued project or developer request start without the next refresh.
+                        actions.processNext(minOf(wait, QUEUE_POLL_NANOS)) { stream.roundTrip(it) }?.let(onResult)
                     }
                     if (!socket.isClosed) onSnapshot(sync.refresh { stream.roundTrip(it) })
                 }
@@ -100,12 +109,12 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
     private fun Socket.roundTrip(request: ProbeRequest): ProbeReply? =
         roundTrip(request.encode())?.let(request::decode)
 
-    private fun Socket.roundTrip(body: ByteArray): ByteArray? {
+    private fun Socket.roundTrip(body: ByteArray, maxReplyBytes: Int = ProbeRequest.MAX_BYTES): ByteArray? {
         val frame = ByteBuffer.allocate(4 + body.size).putInt(body.size).put(body).array()
         getOutputStream().write(frame)
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
         val size = ByteBuffer.wrap(readExactly(4, deadline)).int
-        if (size !in 1..ProbeRequest.MAX_BYTES) return null
+        if (size !in 1..maxReplyBytes) return null
         return readExactly(size, deadline)
     }
 
@@ -125,4 +134,8 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
     }
 
     override fun close() = socket.close()
+
+    private companion object {
+        val QUEUE_POLL_NANOS = TimeUnit.MILLISECONDS.toNanos(200)
+    }
 }

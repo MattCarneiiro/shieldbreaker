@@ -204,4 +204,14 @@
     <string name="git_not_repository">The selected folder is not a Git working tree root.</string>
     <string name="git_unavailable">Git is unavailable on the Windows Host.</string>
     <string name="git_failed">Could not read Git status on the Windows Host.</string>
+    <string name="dev_menu">Dev</string>
+    <string name="dev_menu_title">Developer tools</string>
+    <string name="dev_menu_wait">Dev…</string>
+    <string name="dev_menu_empty">No developer tools are available.</string>
+    <string name="dev_blocked">Blocked on the PC. Run dev.list in the Host console to see the grant that this tool needs.</string>
+    <string name="vscode_open">Open in VS Code</string>
+    <string name="vscode_opened">VS Code is opening %1$s on the PC.</string>
+    <string name="vscode_no_project">Choose a project under Projects first.</string>
+    <string name="vscode_unavailable">VS Code was not found on the PC.</string>
+    <string name="vscode_failed">Windows could not start VS Code.</string>
 </resources>

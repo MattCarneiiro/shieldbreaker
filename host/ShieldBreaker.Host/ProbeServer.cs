@@ -31,7 +31,7 @@ internal sealed class ProbeServer : IAsyncDisposable
     public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null,
         IPAddress? wifiAddress = null, HostRuntime? runtime = null, ActionRegistry? actions = null,
         Func<string?>? activeProfile = null, WorkspaceRegistry? workspaces = null,
-        Func<Workspace, GitResult>? gitStatus = null)
+        Func<Workspace, GitResult>? gitStatus = null, DevRequests? dev = null)
     {
         this.runtime = runtime ?? new HostRuntime(TimeProvider.System);
         wifi = wifiAddress is not null;
@@ -40,7 +40,7 @@ internal sealed class ProbeServer : IAsyncDisposable
         this.pairing = pairing;
         this.workspaces = workspaces ?? WorkspaceRegistry.Empty;
         protocol = new ProbeProtocol(pairing is null ? null : actions, pairing is null ? null : activeProfile,
-            pairing is null ? null : gitStatus);
+            pairing is null ? null : gitStatus, pairing is null ? null : dev);
         listener = new TcpListener(wifiAddress ?? IPAddress.Loopback, wifi ? WifiPort : port);
         listener.ExclusiveAddressUse = true;
         listener.Start(backlog: 4);

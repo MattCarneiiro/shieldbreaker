@@ -76,6 +76,11 @@
                 android:layout_width="wrap_content" android:layout_height="48dp"
                 android:minWidth="48dp" android:paddingStart="10dp" android:paddingEnd="10dp"
                 android:text="@string/layout_file" android:textAllCaps="false" android:textColor="@color/lime" />
+            <Button android:id="@+id/dev_menu" style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content" android:layout_height="48dp" android:enabled="false"
+                android:minWidth="48dp" android:paddingStart="10dp" android:paddingEnd="10dp"
+                android:contentDescription="@string/dev_menu_title"
+                android:text="@string/dev_menu" android:textAllCaps="false" android:textColor="@color/lime" />
             <TextView android:id="@+id/check_result" android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="wrap_content" android:layout_marginStart="8dp" android:gravity="end"
                 android:visibility="invisible" android:accessibilityLiveRegion="polite"
