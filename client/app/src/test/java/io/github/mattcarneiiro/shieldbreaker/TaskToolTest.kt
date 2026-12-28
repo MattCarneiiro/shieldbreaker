@@ -76,13 +76,22 @@ class TaskToolTest {
         answer("ok", list(last("running", "null", 2)))
         assertEquals("Pack · Scratch", title)
         assertTrue(message.startsWith("Running for 2 s."))
-        assertTrue("Run task.output" in message)
+        assertTrue("run task.output" in message)
         click(AlertDialog.BUTTON_NEUTRAL)
         answer("ok", list(last("failed", "3", 75)))
         assertTrue(message.startsWith("Failed after 1 min 15 s. Exit code 3."))
         click(AlertDialog.BUTTON_POSITIVE)
         assertNull(queue.take())
         assertTrue(menu.ready)
+    }
+
+    @Test fun theStatusOpensTheOutput() = withMenu { menu, tool ->
+        tool.open(menu)
+        answer("ok", list(last("failed", "3", 4)))
+        click(AlertDialog.BUTTON_NEUTRAL)
+        click(AlertDialog.BUTTON_NEGATIVE)
+        assertTrue(answer("no_run").contains("\"type\":\"logs_read\""))
+        assertEquals("Run output", title)
     }
 
     @Test fun showsTheLastResultOfThisKind() = withMenu { menu, tool ->

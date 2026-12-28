@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 latest run output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
+      "not": { "pattern": "  | $" }
+    },
+    "kind": { "enum": ["task", "test", "build"] },
+    "cursor": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,17}):(0|[1-9][0-9]{0,17})$" },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "state", "exitCode", "seconds"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "kind": { "$ref": "#/$defs/kind" },
+        "state": { "enum": ["running", "succeeded", "failed", "timed_out", "stopped"] },
+        "exitCode": { "type": ["integer", "null"], "minimum": -2147483648, "maximum": 2147483647 },
+        "seconds": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "state": { "const": "succeeded" } } },
+          "then": { "properties": { "exitCode": { "const": 0 } } }
+        },
+        {
+          "if": { "properties": { "state": { "const": "failed" } } },
+          "then": { "properties": { "exitCode": { "type": "integer", "not": { "const": 0 } } } }
+        },
+        {
+          "if": { "properties": { "state": { "enum": ["running", "timed_out", "stopped"] } } },
+          "then": { "properties": { "exitCode": { "type": "null" } } }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["logs_read", "logs_read_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "cursor": { "$ref": "#/$defs/cursor" },
+    "status": { "enum": ["ok", "no_project", "no_run", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project", "run", "cursor", "text", "skipped", "more"],
+      "properties": {
+        "project": { "$ref": "#/$defs/name" },
+        "run": { "$ref": "#/$defs/run" },
+        "cursor": { "$ref": "#/$defs/cursor" },
+        "text": { "type": "string", "maxLength": 6144, "pattern": "^[^\\u0000-\\u0008\\u000B-\\u001F\\u007F-\\u009F]*$" },
+        "skipped": { "type": "boolean" },
+        "more": { "type": "boolean" }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "logs_read_ack" } } },
+  "then": {
+    "required": ["status"],
+    "properties": { "cursor": false },
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "required": ["cursor"], "maxProperties": 4 }
+}

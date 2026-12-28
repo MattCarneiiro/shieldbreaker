@@ -24,6 +24,12 @@ internal enum RunStart
 internal sealed record RunSnapshot(WorkspaceTask Command, RunState State, int? ExitCode, long Seconds);
 
 /// <summary>
+/// Part of the latest run's output. Id and Next say where the following part starts. Skipped means that older output
+/// is missing before this part, and More that newer output is already waiting.
+/// </summary>
+internal sealed record OutputPart(RunSnapshot Run, long Id, long Next, byte[] Bytes, bool Skipped, bool More);
+
+/// <summary>
 /// Runs one configured command at a time for the whole Host, with no window and a closed standard input. It keeps
 /// the end of the latest run's output in memory and never writes it anywhere.
 /// </summary>
@@ -40,10 +46,12 @@ internal sealed class TaskRunner(string systemDirectory, Action<string> log, Tim
     private readonly TimeProvider time = clock ?? TimeProvider.System;
     private readonly Lock gate = new();
     private Run? latest;
+    private long runs;
     private bool disposed;
 
-    private sealed class Run(WorkspaceTask command, ProcessTree tree, long startedAt)
+    private sealed class Run(long id, WorkspaceTask command, ProcessTree tree, long startedAt)
     {
+        internal readonly long Id = id;
         internal readonly WorkspaceTask Command = command;
         internal readonly ProcessTree Tree = tree;
         internal readonly long StartedAt = startedAt;
@@ -59,11 +67,12 @@ internal sealed class TaskRunner(string systemDirectory, Action<string> log, Tim
     {
         get
         {
-            lock (gate)
-                return latest is null ? null : new(latest.Command, latest.State, latest.ExitCode,
-                    latest.State == RunState.Running ? Elapsed(latest) : latest.Seconds);
+            lock (gate) return latest is null ? null : Snapshot(latest);
         }
     }
+
+    private RunSnapshot Snapshot(Run run) => new(run.Command, run.State, run.ExitCode,
+        run.State == RunState.Running ? Elapsed(run) : run.Seconds);
 
     /// <summary>Completes when the latest run has a result. Used to order shutdown and tests.</summary>
     internal Task Completion
@@ -74,6 +83,48 @@ internal sealed class TaskRunner(string systemDirectory, Action<string> log, Tim
     internal string Output()
     {
         lock (gate) return latest is null ? "" : Encoding.UTF8.GetString(latest.Output.ToArray());
+    }
+
+    /// <summary>
+    /// Reads the output that follows a position. Another run or an unknown position starts near the end instead.
+    /// Parts split between UTF-8 characters. Returns null when nothing has run.
+    /// </summary>
+    internal OutputPart? Read(long id, long position, int firstBytes, int maxBytes)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxBytes, 4);
+        lock (gate)
+        {
+            if (latest is null) return null;
+            // The state is final only after the output is complete, so read it first.
+            var run = Snapshot(latest);
+            long total = latest.Output.Total;
+            bool known = id == latest.Id && position >= 0 && position <= total;
+            long wanted = known ? position : Math.Max(0, total - firstBytes);
+            var (start, bytes) = latest.Output.Read(wanted, maxBytes);
+            bool skipped = start > (known ? position : 0);
+            int from = 0;
+            if (skipped)
+                while (from < Math.Min(3, bytes.Length) && (bytes[from] & 0xC0) == 0x80) from++;
+            long next = start + bytes.Length;
+            bool more = next < total;
+            int end = bytes.Length;
+            // Leave a character that is still being written, or that the limit cut, for the next part.
+            if (more || run.State == RunState.Running) end -= Math.Min(IncompleteTail(bytes), end - from);
+            return new(run, latest.Id, start + end, bytes[from..end], skipped, more);
+        }
+    }
+
+    /// <summary>Counts the bytes of a UTF-8 character that has started but not ended.</summary>
+    private static int IncompleteTail(ReadOnlySpan<byte> bytes)
+    {
+        for (int count = 1; count <= Math.Min(3, bytes.Length); count++)
+        {
+            byte value = bytes[^count];
+            if ((value & 0xC0) == 0x80) continue;
+            int length = value >= 0xF0 ? 4 : value >= 0xE0 ? 3 : value >= 0xC0 ? 2 : 1;
+            return length > count ? count : 0;
+        }
+        return 0;
     }
 
     /// <summary>Checks the program again and starts it in the given folder. A failed start keeps the last result.</summary>
@@ -97,7 +148,7 @@ internal sealed class TaskRunner(string systemDirectory, Action<string> log, Tim
                 process?.Dispose();
                 return RunStart.Failed;
             }
-            var run = new Run(command, ProcessTree.Attach(process), time.GetTimestamp());
+            var run = new Run(++runs, command, ProcessTree.Attach(process), time.GetTimestamp());
             latest = run;
             run.Completion = Task.Run(() => Watch(process, run));
             return RunStart.Started;
@@ -229,11 +280,19 @@ internal sealed class OutputTail(int capacity)
     private readonly Lock gate = new();
     private int start;
     private int length;
+    private long total;
+
+    /// <summary>All bytes written so far, including the ones that are gone.</summary>
+    internal long Total
+    {
+        get { lock (gate) return total; }
+    }
 
     internal void Write(ReadOnlySpan<byte> data)
     {
         lock (gate)
         {
+            total += data.Length;
             if (data.Length >= buffer.Length)
             {
                 data[^buffer.Length..].CopyTo(buffer);
@@ -250,15 +309,21 @@ internal sealed class OutputTail(int capacity)
         }
     }
 
-    internal byte[] ToArray()
+    internal byte[] ToArray() => Read(0, buffer.Length).Bytes;
+
+    /// <summary>Reads from a position in everything written, or from the oldest byte still kept.</summary>
+    internal (long Start, byte[] Bytes) Read(long position, int maxBytes)
     {
         lock (gate)
         {
-            var copy = new byte[length];
-            int first = Math.Min(length, buffer.Length - start);
-            buffer.AsSpan(start, first).CopyTo(copy);
-            buffer.AsSpan(0, length - first).CopyTo(copy.AsSpan(first));
-            return copy;
+            long oldest = total - length;
+            long from = Math.Clamp(position, oldest, total);
+            var copy = new byte[(int)Math.Min(maxBytes, total - from)];
+            int at = (int)((start + (from - oldest)) % buffer.Length);
+            int first = Math.Min(copy.Length, buffer.Length - at);
+            buffer.AsSpan(at, first).CopyTo(copy);
+            buffer.AsSpan(0, copy.Length - first).CopyTo(copy.AsSpan(first));
+            return (from, copy);
         }
     }
 }

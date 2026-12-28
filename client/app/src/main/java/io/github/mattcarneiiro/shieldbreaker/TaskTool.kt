@@ -1,6 +1,7 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.AlertDialog
+import android.content.Context
 
 /** Lists the commands of one kind, confirms one, starts it and shows its result on request. */
 internal class TaskTool(private val kind: TaskKind) : DevTool {
@@ -56,27 +57,34 @@ internal class TaskTool(private val kind: TaskKind) : DevTool {
             .setTitle(menu.context.getString(R.string.task_status_title, name, project))
             .setMessage(describe(menu, last))
             .setPositiveButton(android.R.string.ok, null)
-        if (last != null) dialog.setNeutralButton(R.string.task_refresh) { _, _ -> refresh(menu, project, name) }
+        if (last != null) {
+            dialog.setNeutralButton(R.string.task_refresh) { _, _ -> refresh(menu, project, name) }
+            dialog.setNegativeButton(R.string.log_open) { _, _ -> LogTool.open(menu) }
+        }
         menu.show(dialog)
     }
 
     private fun describe(menu: DevMenu, last: LastRun?): String {
         val context = menu.context
         if (last == null) return context.getString(R.string.task_gone)
-        val time = if (last.seconds < 60) context.getString(R.string.task_seconds, last.seconds)
-            else context.getString(R.string.task_minutes, last.seconds / 60, last.seconds % 60)
-        val result = when (last.state) {
-            RunState.RUNNING -> context.getString(R.string.task_running, time)
-            RunState.SUCCEEDED -> context.getString(kind.succeeded, last.exitCode, time)
-            RunState.FAILED -> context.getString(kind.failed, last.exitCode, time)
-            RunState.TIMED_OUT -> context.getString(R.string.task_timed_out, time)
-            RunState.STOPPED -> context.getString(R.string.task_stopped, time)
-        }
-        return "$result\n\n${context.getString(R.string.task_output_hint)}"
+        return "${last.describe(context)}\n\n${context.getString(R.string.task_output_hint)}"
     }
 
     private fun tell(menu: DevMenu, message: Int) {
         menu.show(AlertDialog.Builder(menu.context).setTitle(kind.menuLabel).setMessage(message)
             .setPositiveButton(android.R.string.ok, null))
+    }
+}
+
+/** The state in words, with the exit code and the duration. */
+internal fun LastRun.describe(context: Context): String {
+    val time = if (seconds < 60) context.getString(R.string.task_seconds, seconds)
+        else context.getString(R.string.task_minutes, seconds / 60, seconds % 60)
+    return when (state) {
+        RunState.RUNNING -> context.getString(R.string.task_running, time)
+        RunState.SUCCEEDED -> context.getString(kind.succeeded, exitCode, time)
+        RunState.FAILED -> context.getString(kind.failed, exitCode, time)
+        RunState.TIMED_OUT -> context.getString(R.string.task_timed_out, time)
+        RunState.STOPPED -> context.getString(R.string.task_stopped, time)
     }
 }

@@ -91,6 +91,7 @@ try
             TaskKind.Test, tasks, taskRunner),
         new TaskRunHandler("builds_run", new("build.run", "Run a configured build in the selected project."),
             TaskKind.Build, tasks, taskRunner),
+        new LogReadHandler(taskRunner),
         new WslListRequest(wsl),
         new WslOpenRequest(wsl),
         new ServersStatusRequest(servers));

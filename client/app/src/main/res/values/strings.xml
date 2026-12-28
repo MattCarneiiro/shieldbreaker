@@ -256,7 +256,7 @@
     <string name="task_stopped">Stopped on the PC after %1$s.</string>
     <string name="task_seconds">%1$d s</string>
     <string name="task_minutes">%1$d min %2$d s</string>
-    <string name="task_output_hint">The output stays on the PC. Run task.output in the Host console to read it.</string>
+    <string name="task_output_hint">Tap Output to read what it printed, or run task.output in the Host console.</string>
     <string name="task_status">Last result</string>
     <string name="task_status_title">%1$s · %2$s</string>
     <string name="task_refresh">Refresh</string>
@@ -279,6 +279,12 @@
     <string name="build_passed">Passed after %2$s. Exit code %1$d.</string>
     <string name="build_failed">Failed after %2$s. Exit code %1$d.</string>
     <string name="build_not_found">That build isn\'t configured on the PC.</string>
+    <string name="log_title">Run output</string>
+    <string name="log_open">Output</string>
+    <string name="log_close">Close</string>
+    <string name="log_none">Nothing has run in this project since the Host started.</string>
+    <string name="log_empty">No output yet.</string>
+    <string name="log_skipped">[Some output is not shown. Run task.output in the Host console to read more.]</string>
     <string name="wsl">WSL</string>
     <string name="wsl_partial">WSL · partial list</string>
     <string name="wsl_refresh">Refresh</string>

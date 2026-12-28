@@ -168,6 +168,12 @@ The Host reads the container's state again before acting. `requested` does not m
 
 [builds_run](v1/builds_run.json) names one `task` entry of kind `build` in the selected project and needs the `build.run` grant. Its statuses and [acknowledgement](v1/builds_run_ack.json) match `tasks_run`, and an entry of another kind returns `not_found`. `tasks_list` reports these entries and their latest result with kind `build`. Exit code 0 means passed. The Host reads no reports. See the [schema](v1/builds_run.schema.json).
 
+## Version 1 · Run output
+
+[logs_read](v1/logs_read.json) asks for one part of the latest run's output and needs the `log.read` grant. Its `cursor` is `run:position` in decimal. `0:0` starts near the end of the latest run, and later requests repeat the cursor of the last reply. [logs_read_ack](v1/logs_read_ack.json) has the status `ok`, `no_project`, `no_run` or `blocked`. `no_run` means that the selected project doesn't own the latest run.
+
+On `ok`, `data` holds the `project`, the `run` in the form of `last` in `tasks_list`, the next `cursor`, the `text`, `skipped` and `more`. The text has no control characters except line feeds and tabs. `skipped` says that older output before this text is missing. `more` says that the next part is already waiting. A cursor of another run starts over, so its first number changes. This reply can use frames of up to 8192 bytes. See the [schema](v1/logs_read.schema.json).
+
 ## Version 1 · WSL distributions
 
 [wsl_list](v1/wsl_list.json) is a developer request without arguments that needs the `wsl.read` grant. [wsl_list_ack](v1/wsl_list_ack.json) has status `ok`, `wsl_unavailable`, `failed` or `blocked`. On `ok`, `data` holds `distributions` and `truncated`. Each of at most 16 entries has a `name` of 1 to 64 characters without control characters or a leading hyphen, the WSL `version` 1 or 2, and the `running` and `default` flags. The reply frame is at most 2048 bytes. See the [schema](v1/wsl_list.schema.json).
@@ -184,7 +190,7 @@ The reply frame can be up to 2048 bytes. The Host checks all servers in parallel
 
 ## Offline check
 
-From this directory in PowerShell 7.5 or later, run the following checks. All fifty-three examples should return true. Changing version to 2 should return false.
+From this directory in PowerShell 7.5 or later, run the following checks. All fifty-five examples should return true. Changing version to 2 should return false.
 
 ```powershell
 Test-Json -Path v1/hello.json -SchemaFile v1/handshake.schema.json
@@ -235,6 +241,8 @@ Test-Json -Path v1/tests_run.json -SchemaFile v1/tests_run.schema.json
 Test-Json -Path v1/tests_run_ack.json -SchemaFile v1/tests_run.schema.json
 Test-Json -Path v1/builds_run.json -SchemaFile v1/builds_run.schema.json
 Test-Json -Path v1/builds_run_ack.json -SchemaFile v1/builds_run.schema.json
+Test-Json -Path v1/logs_read.json -SchemaFile v1/logs_read.schema.json
+Test-Json -Path v1/logs_read_ack.json -SchemaFile v1/logs_read.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json
