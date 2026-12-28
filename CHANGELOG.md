@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the state of an agent session and a way back to it on the tablet (AI-006).
 - Added the live events of an agent session to the tablet (AI-005).
 - Added starting an agent session from the tablet with a prompt, with the `agent.prompt` grant (AI-004).
 - Added listing and continuing the saved Codex sessions of the selected project from the tablet, with the `agent.prompt` grant (AI-003).

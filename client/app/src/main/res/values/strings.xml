@@ -359,4 +359,14 @@
     <string name="agent_event_activity">"› "</string>
     <string name="agent_event_notice">"Note: "</string>
     <string name="agent_event_error">"Error: "</string>
+    <string name="agent_current_session">Current session</string>
+    <string name="agent_no_session">No session of this agent runs in this project.</string>
+    <string name="agent_state_starting">Starting…</string>
+    <string name="agent_state_working">Working for %1$s</string>
+    <string name="agent_state_waiting">Waiting for an approval on the PC</string>
+    <string name="agent_state_ready">Ready.</string>
+    <string name="agent_state_ended">The session ended.</string>
+    <string name="agent_turn_completed">The latest turn completed.</string>
+    <string name="agent_turn_interrupted">The latest turn was interrupted.</string>
+    <string name="agent_turn_failed">The latest turn failed.</string>
 </resources>

@@ -352,6 +352,8 @@ The agent uses its own sign-in and its own settings on this PC. The Host doesn't
 
 With `agent.read`, the tablet also follows what a session does: the prompts, the answers, the commands and the errors. These events can hold private text, such as file names and code. The Host keeps the latest 400 of each session in memory only, and the console shows one line when the tablet starts to read a session.
 
+The same grant covers the state of a session, such as working or idle, and how its latest turn ended.
+
 ### Codex
 
 Set `program` to `codex.exe` and sign in to Codex on the PC first. For each session, the Host runs `codex.exe app-server` in the project folder and talks to it over its standard input and output. The protocol was checked with Codex 0.180.0.

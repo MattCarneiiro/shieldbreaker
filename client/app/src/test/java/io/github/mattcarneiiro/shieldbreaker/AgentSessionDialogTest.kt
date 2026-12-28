@@ -4,7 +4,6 @@ import android.app.AlertDialog
 import android.os.Looper
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.Button
 import android.widget.EditText
@@ -39,14 +38,17 @@ class AgentSessionDialogTest {
     private fun event(text: String, kind: String = "message") = """{"kind":"$kind","text":"$text"}"""
 
     private fun part(vararg events: String, cursor: String = "1:2", session: String = "1",
-                     skipped: Boolean = false, more: Boolean = false) =
-        """"status":"ok","data":{"agent":"Codex","session":$session,"cursor":"$cursor",""" +
-            """"events":[${events.joinToString(",")}],"skipped":$skipped,"more":$more}"""
+                     skipped: Boolean = false, more: Boolean = false, state: String = "working",
+                     turn: String = "null", seconds: Int = 0) =
+        """"status":"ok","data":{"agent":"Codex","session":{"id":$session,"state":"$state","lastTurn":$turn,""" +
+            """"seconds":$seconds},"cursor":"$cursor","events":[${events.joinToString(",")}],""" +
+            """"skipped":$skipped,"more":$more}"""
 
     @Test fun matchesTheContractFixtures() {
         val request = AgentEventsRequest("1:0", id)
         assertEquals(fixture("agent_events").filterNot(Char::isWhitespace), request.encode().decodeToString())
-        assertEquals(DevOutcome.Reply(AgentEventsReply.Part(AgentEventsPart("Codex", 1, "1:2", listOf(
+        assertEquals(DevOutcome.Reply(AgentEventsReply.Part(AgentEventsPart("Codex",
+            AgentSessionState(1, AgentRunState.WORKING, null, 0), "1:2", listOf(
             AgentEventLine(AgentEventKind.PROMPT, "Fix the failing test."),
             AgentEventLine(AgentEventKind.MESSAGE,
                 "The parser drops the last line.\nI changed one condition.")), false, false))),
@@ -63,6 +65,8 @@ class AgentSessionDialogTest {
             part(event("")), part(event("\\u001b[31m")), part(event("\\r")), part(event("a", "thought")),
             part("1"), part(event("a").replace("}", ""","at":1}""")), part(session = "0"), part(session = "2"),
             part(cursor = "2:2"), part(cursor = "1"), part(cursor = "1:01"),
+            part(state = "busy"), part(turn = "\"done\""), part(seconds = -1),
+            part().replace(""","seconds":0""", ""), part().replace(""""lastTurn":null,""", ""),
             part().replace(""""skipped":false""", """"skipped":0"""), part().replace(""","more":false""", ""),
             part(event("x".repeat(AgentEventsRequest.MAX_REPLY_BYTES)))
         )) assertNull(tail.take(200), decode(tail))
@@ -118,7 +122,7 @@ class AgentSessionDialogTest {
             event("No network", "error"), cursor = "1:6"))))
         assertEquals("You: Do it\n\n› ls\n› cat a\n\nCodex: Done\n\nNote: Declined: push\n\nError: No network",
             text(dialog))
-        assertEquals(View.GONE, status(dialog).visibility)
+        assertEquals("Working for 0 s", status(dialog).text.toString())
         val spans = (output(dialog).text as Spanned).getSpans(0, 3, ForegroundColorSpan::class.java)
         assertEquals(controller.get().getColor(R.color.lime), spans.single().foregroundColor)
     }
@@ -190,7 +194,6 @@ class AgentSessionDialogTest {
             idle(1_000)
             answer(""""status":"$status"""")
             assertEquals(controller.get().getString(message), status(dialog).text.toString())
-            assertEquals(View.VISIBLE, status(dialog).visibility)
             assertFalse(dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled)
             assertEquals("Codex: kept", text(dialog))
             idle(60_000)
@@ -217,7 +220,9 @@ class AgentSessionDialogTest {
 
     @Test fun promptSendsToThisSessionAndReopensTheScreen() = withScreen {
         val first = open()
-        answer(part(event("Ready")))
+        assertFalse(first.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled)
+        answer(part(event("Ready"), state = "idle"))
+        assertTrue(first.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled)
         first.getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
         idle(5_000)
         assertNull(queue.take())
@@ -229,7 +234,7 @@ class AgentSessionDialogTest {
         idle()
         val sent = answer(""""status":"accepted","data":{"session":1}""", "agent_prompt")
         assertTrue(sent, """"session":"1","text":"Again"""" in sent)
-        assertEquals("1:0", cursor(answer(part(event("Ready"), event("Again", "prompt")))))
+        assertEquals("1:0", cursor(answer(part(event("Ready"), event("Again", "prompt"), state = "idle"))))
         assertEquals("Codex: Ready\n\nYou: Again", text(dialog))
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
@@ -238,6 +243,84 @@ class AgentSessionDialogTest {
         idle()
         assertEquals("Codex · Scratch", shadowOf(dialog).title.toString())
         assertEquals("1:0", cursor(answer(part(event("Ready")))))
+    }
+
+    @Test fun theStateLineSaysWhatTheAgentDoes() = withScreen {
+        val dialog = open()
+        val button = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+        for ((tail, line) in listOf(
+            part(state = "starting") to "Starting…",
+            part(seconds = 12) to "Working for 12 s",
+            part(seconds = 75) to "Working for 1 min 15 s",
+            part(state = "waiting") to "Waiting for an approval on the PC"
+        )) {
+            answer(tail)
+            assertEquals(line, status(dialog).text.toString())
+            assertFalse(line, button.isEnabled)
+            idle(1_000)
+        }
+        answer(part(state = "idle", turn = "\"interrupted\""))
+        assertEquals("Ready. The latest turn was interrupted.", status(dialog).text.toString())
+        assertTrue(button.isEnabled)
+        // An idle agent is asked less often.
+        idle(2_000)
+        assertNull(queue.take())
+        idle(1_000)
+        answer(part(state = "idle"))
+        assertEquals("Ready.", status(dialog).text.toString())
+    }
+
+    @Test fun anEndedSessionIsReadOnceAndNotAskedAgain() = withScreen {
+        val dialog = open()
+        answer(part(event("a"), cursor = "1:1", more = true, state = "ended", turn = "\"failed\""))
+        answer(part(event("b"), state = "ended", turn = "\"failed\""))
+        assertEquals("The session ended. The latest turn failed.", status(dialog).text.toString())
+        assertFalse(dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled)
+        idle(60_000)
+        assertNull(queue.take())
+    }
+
+    private fun stateReply(session: String) = """"status":"ok","data":{"project":"Scratch","agent":"Codex",""" +
+        """"session":$session}"""
+
+    private fun Screen.current() = CurrentSessionOption.open(menu, "Scratch", AgentInfo("Codex", AgentKind.CODEX, true))
+
+    @Test fun matchesTheStateContractFixtures() {
+        val request = AgentStateRequest("Codex", UUID.fromString("2d7a5c19-4e63-4b0f-9a2d-8c5f1e7b3a46"))
+        assertEquals(fixture("agent_state").filterNot(Char::isWhitespace), request.encode().decodeToString())
+        assertEquals(DevOutcome.Reply(AgentStateReply.State("ShieldBreaker",
+            AgentSessionState(1, AgentRunState.IDLE, AgentTurnResult.COMPLETED, 12))),
+            request.decode(fixture("agent_state_ack").toByteArray()))
+        fun decode(tail: String) = AgentStateRequest("Codex", id).decode(
+            """{"version":1,"type":"agent_state_ack","requestId":"$id",$tail}""".toByteArray())
+        assertEquals(DevOutcome.Reply(AgentStateReply.State("Scratch", null)), decode(stateReply("null")))
+        assertEquals(DevOutcome.Reply(AgentStateReply.NotFound), decode(""""status":"not_found""""))
+        assertEquals(DevOutcome.Reply(AgentStateReply.NoProject), decode(""""status":"no_project""""))
+        for (tail in listOf(""""status":"ok"""", """"status":"not_found","data":{}""", stateReply("1"),
+            stateReply("{}"), stateReply("null").replace("Codex", "Claude"),
+            stateReply("null").replace(""","session":null""", ""))) assertNull(tail, decode(tail))
+    }
+
+    @Test fun theCurrentSessionOpensItsScreenOrOffersANewOne() = withScreen {
+        assertTrue(CurrentSessionOption in AgentTool.OPTIONS)
+        current()
+        answer(stateReply("""{"id":4,"state":"idle","lastTurn":null,"seconds":0}"""), "agent_state")
+        assertEquals("Codex · Scratch", shadowOf(dialog).title.toString())
+        assertEquals("4:0", cursor(answer(""""status":"gone"""")))
+
+        current()
+        answer(stateReply("null"), "agent_state")
+        assertEquals("No session of this agent runs in this project.", shadowOf(dialog).message.toString())
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertEquals("New session · Codex · Scratch", shadowOf(dialog).title.toString())
+
+        for ((status, message) in listOf("not_found" to R.string.agent_prompt_not_found,
+            "no_project" to R.string.task_no_project, "blocked" to R.string.dev_blocked)) {
+            current()
+            answer(""""status":"$status"""", "agent_state")
+            assertEquals(controller.get().getString(message), shadowOf(dialog).message.toString())
+        }
     }
 
     @Test fun scrollsWithNewEventsOnlyWhileTheReaderIsAtTheEnd() = withScreen {

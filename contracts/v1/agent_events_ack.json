@@ -5,7 +5,7 @@
   "status": "ok",
   "data": {
     "agent": "Codex",
-    "session": 1,
+    "session": { "id": 1, "state": "working", "lastTurn": null, "seconds": 0 },
     "cursor": "1:2",
     "events": [
       { "kind": "prompt", "text": "Fix the failing test." },
