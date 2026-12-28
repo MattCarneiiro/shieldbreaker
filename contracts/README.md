@@ -244,7 +244,7 @@ On `ok`, `data` holds the `sessions` of every project, the one used latest first
 
 A cursor is `new` or `<host run>:<position>`. `new` returns only the cursor where the next notice will be. The Host draws the eight hex digits of the run when it starts. A cursor of another run starts at the oldest notice that this Host has.
 
-On `ok`, `data` holds the next `cursor`, the `notices` in order and `skipped`, which says that older notices are gone. Each notice has the `kind`, the `agent` name, the `project` and the `session` number. The kinds are `completed`, `failed`, `ended` for a program that ended without being asked to, and `waiting` for a turn that needs an approval. This Host version never sends `waiting`. An interrupted turn and a session that the user ends give no notice. The Host keeps the latest 32 notices in memory and leaves out sessions that are no longer listed. The reply frame can be up to 4096 bytes, and notices that do not fit come with the next cursor. See the [schema](v1/agent_notices.schema.json).
+On `ok`, `data` holds the next `cursor`, the `notices` in order and `skipped`, which says that older notices are gone. Each notice has the `kind`, the `agent` name, the `project` and the `session` number. The kinds are `completed`, `failed`, `ended` for a program that ended without being asked to, and `waiting` for a turn that needs an approval. An interrupted turn and a session that the user ends give no notice. The Host keeps the latest 32 notices in memory and leaves out sessions that are no longer listed. The reply frame can be up to 4096 bytes, and notices that do not fit come with the next cursor. See the [schema](v1/agent_notices.schema.json).
 
 ## Version 1 · Agent changes
 
@@ -257,6 +257,20 @@ On `ok`, `data` holds the `agent` name, the `changes`, newest first, and `skippe
 [agent_change](v1/agent_change.json) asks for one part of a diff and needs the `agent.read` grant. Its `change` is `session:change:position` in decimal. The first request uses position `0`, and each later one uses `next` of the last reply. [agent_change_ack](v1/agent_change_ack.json) has the status `ok`, `no_project` or `gone`. `gone` means that the session or the change is no longer there.
 
 On `ok`, `data` holds the `path`, the `kind`, the `text`, `next` and `truncated`. A line of the text starts with `+` for an added line, `-` for a removed one, a space for an unchanged one or `@@` for the start of a part of the file. A part ends after a line break, and only a line that doesn't fit a frame by itself is divided, never inside a character. `next` is null after the last part. `truncated` says that the Host kept only the start of the diff. The text has no control characters except line feeds and tabs. This reply can use frames of up to 16384 bytes. See the [schema](v1/agent_change.schema.json).
+
+## Version 1 · Agent approval
+
+[agent_approval](v1/agent_approval.json) is a [developer request](#version-1--developer-requests) that asks for the oldest approval request of one `session` and needs the `agent.read` grant. [agent_approval_ack](v1/agent_approval_ack.json) has the status `ok`, `no_project`, `gone` or `blocked`. `gone` means that the session does not exist in the selected project or ended.
+
+On `ok`, `data` holds the `agent` name, `waiting` and `approval`. `waiting` is the number of requests that wait, up to 8. `approval` is null when nothing waits. Otherwise it has an `id`, a one-line `title`, the `detail` and `seconds`, the time that is left to answer, up to 300. The Host gives each request its own `id` and never uses it again. The agent's own ID stays on the PC.
+
+The `detail` holds everything that the approval allows, whole, in at most 14336 bytes as JSON. A request that doesn't fit is declined and never sent in part. The `title` and `detail` have no control, invisible or direction characters except line feeds and tabs in the `detail`. The Host writes them as `\uXXXX`. This reply can use frames of up to 16384 bytes. See the [schema](v1/agent_approval.schema.json).
+
+## Version 1 · Agent answer
+
+[agent_answer](v1/agent_answer.json) has three strings: `session`, `approval`, the `id` of the request on the tablet's screen, and `decision`, `allow` or `decline`. It needs the `agent.approve` grant. [agent_answer_ack](v1/agent_answer_ack.json) has the status `answered`, `gone`, `no_project` or `blocked` and never carries data.
+
+`gone` means that the request no longer waits, or that `allow` names a request that the Host never sent with `agent_approval`. A repeated answer also gets `gone`. `allow` covers this one action, never the rest of the session. The tablet never resends an answer by itself. See the [schema](v1/agent_answer.schema.json).
 
 ## Offline check
 
@@ -337,6 +351,10 @@ Test-Json -Path v1/agent_changes.json -SchemaFile v1/agent_changes.schema.json
 Test-Json -Path v1/agent_changes_ack.json -SchemaFile v1/agent_changes.schema.json
 Test-Json -Path v1/agent_change.json -SchemaFile v1/agent_change.schema.json
 Test-Json -Path v1/agent_change_ack.json -SchemaFile v1/agent_change.schema.json
+Test-Json -Path v1/agent_approval.json -SchemaFile v1/agent_approval.schema.json
+Test-Json -Path v1/agent_approval_ack.json -SchemaFile v1/agent_approval.schema.json
+Test-Json -Path v1/agent_answer.json -SchemaFile v1/agent_answer.schema.json
+Test-Json -Path v1/agent_answer_ack.json -SchemaFile v1/agent_answer.schema.json
 Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json

@@ -31,6 +31,8 @@ internal sealed class AgentStateHandler(AgentHub hub) : IDevRequest
         // The latest used one, and an ended one only when every session ended.
         var current = hub.Recent(project.Name).Where(item => item.Agent == agent)
             .OrderBy(item => item.Snapshot.State == AgentState.Ended).FirstOrDefault();
+        // A request that lost its grant or its time must not show as waiting.
+        current?.CheckApprovals();
         return new("ok", new
         {
             project = project.Name,

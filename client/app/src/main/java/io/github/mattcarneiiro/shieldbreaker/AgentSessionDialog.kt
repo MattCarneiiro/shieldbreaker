@@ -9,6 +9,7 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -111,11 +112,20 @@ internal class AgentSessionDialog(
     }
     private val output = TextView(context).apply { textSize = 14f }
     private val scroll = ScrollView(context).apply { addView(output) }
-    // Buttons for the session, above the text, so that the dialog's own buttons keep their places.
-    private val actions = LinearLayout(context)
     private val changes = Button(context, null, android.R.attr.buttonStyleSmall).apply {
         setText(R.string.agent_changes)
         setOnClickListener { AgentChangesScreen(menu, project, agent, session, ::reopen).show() }
+    }
+    private val review = Button(context, null, android.R.attr.buttonStyleSmall).apply {
+        setText(R.string.agent_review_request)
+        visibility = View.GONE
+        setOnClickListener { review() }
+    }
+    // Buttons for the session, above the text, so that the dialog's own buttons keep their places. The one that comes
+    // and goes is last.
+    private val actions = LinearLayout(context).apply {
+        addView(changes)
+        addView(review)
     }
     private var follow = true
     private val handler = Handler(Looper.getMainLooper())
@@ -151,7 +161,7 @@ internal class AgentSessionDialog(
                 minimumWidth = context.resources.displayMetrics.widthPixels
                 minimumHeight = context.resources.displayMetrics.heightPixels
                 addView(status)
-                addView(actions.apply { addView(changes) })
+                addView(actions)
                 addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             })
             .setPositiveButton(R.string.agent_session_close, null)
@@ -205,6 +215,8 @@ internal class AgentSessionDialog(
 
     private fun reopen() = AgentSessionDialog(menu, project, agent, session).show()
 
+    private fun review() = AgentApprovalDialog(menu, project, agent, session, ::reopen).show()
+
     private fun read() {
         val sent = menu.submit(AgentEventsRequest(cursor)) { reply ->
             if (dialog.isShowing) receive(reply)
@@ -220,6 +232,7 @@ internal class AgentSessionDialog(
                 if (reply == AgentEventsReply.Gone) R.string.agent_prompt_gone else R.string.task_no_project))
             promptButton.isEnabled = false
             changes.isEnabled = false
+            review.visibility = View.GONE
             runState = null
             stopping = false
             stopQueued = false
@@ -232,6 +245,7 @@ internal class AgentSessionDialog(
         tell(part.session.describe(context))
         promptButton.isEnabled = state == AgentRunState.IDLE
         runState = state
+        review.visibility = if (state == AgentRunState.WAITING) View.VISIBLE else View.GONE
         // Once the turn ended, a Stop that was not sent yet must never reach a later one.
         if (!canStop) {
             stopping = false

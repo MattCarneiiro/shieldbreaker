@@ -18,9 +18,9 @@ internal sealed record AgentEventPart(long Next, IReadOnlyList<AgentEvent> Event
 /// One conversation between the tablet and an agent. It keeps the state and the latest events in memory only. No
 /// lock is held while it calls the connection or reports a notice.
 /// </summary>
-internal sealed class AgentSession(long id, AgentDefinition agent, string workspace, Action<string> log,
+internal sealed partial class AgentSession(long id, AgentDefinition agent, string workspace, Action<string> log,
     TimeProvider? clock = null, Func<long>? use = null, string? requestedId = null,
-    Action<AgentNoticeKind>? notify = null) : IAgentSink, IDisposable
+    Action<AgentNoticeKind>? notify = null, AgentApprovalDesk? approvals = null) : IAgentSink, IDisposable
 {
     internal const int TitleChars = 60;
     internal const int MaxEvents = 400;
@@ -32,6 +32,7 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
     internal static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(10);
 
     private readonly TimeProvider time = clock ?? TimeProvider.System;
+    private readonly AgentApprovalDesk desk = approvals ?? new();
     private readonly Lock gate = new();
     private readonly Queue<AgentEvent> events = new();
     private IAgentConnection? connection;
@@ -125,14 +126,18 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
     internal bool Interrupt()
     {
         IAgentConnection target;
+        List<Request> declined;
         lock (gate)
         {
             if (!InTurn || connection is null) return false;
             if (stopTimer is not null) return true;
             target = connection;
             stopTimer = time.CreateTimer(Abandon, turns, StopLimit, Timeout.InfiniteTimeSpan);
+            declined = Withdraw("The turn is stopping.");
         }
+        // The agent learns about the stop before the answers, so it doesn't go on with another step.
         target.Interrupt();
+        Decline(target, declined);
         return true;
     }
 
@@ -140,16 +145,19 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
     private void Abandon(object? interrupted)
     {
         IAgentConnection? target;
+        List<Request> declined;
         lock (gate)
         {
             // The turn can end, or another one start, just before this call.
             if (!InTurn || (long)interrupted! != turns) return;
+            declined = Withdraw(null);
             Add(AgentEventKind.Notice, "The agent did not stop in time, so the Host ended its session.");
             EndTurn(AgentTurn.Interrupted);
             state = AgentState.Ended;
             target = connection;
             connection = null;
         }
+        Decline(target, declined);
         target?.Dispose();
         log($"{agent.Name} in {workspace}: the agent did not stop, so its session ended.");
     }
@@ -191,35 +199,23 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
 
     public void TurnEnded(AgentTurn result, string? error = null)
     {
+        List<Request> declined;
+        IAgentConnection? target;
         lock (gate)
         {
             if (!InTurn) return;
+            declined = Withdraw("The turn ended.");
+            target = connection;
             if (error is not null) Add(AgentEventKind.Error, error);
             EndTurn(result);
             state = AgentState.Idle;
         }
+        Decline(target, declined);
         log($"{agent.Name} in {workspace}: the turn {Describe(result)}.");
         // The user ends a turn on purpose, so an interrupted one is no news.
         if (result == AgentTurn.Completed) notify?.Invoke(AgentNoticeKind.Completed);
         else if (result == AgentTurn.Failed) notify?.Invoke(AgentNoticeKind.Failed);
     }
-
-    /// <summary>Reports that the agent needs an approval. Nothing calls it until AI-013 keeps a turn waiting.</summary>
-    internal void NotifyWaiting() => notify?.Invoke(AgentNoticeKind.Waiting);
-
-    public void RequestApproval(AgentApproval approval)
-    {
-        IAgentConnection? target;
-        lock (gate)
-        {
-            // Nobody can answer yet, so the safe answer is no.
-            if (state != AgentState.Ended) Add(AgentEventKind.Notice, $"Declined: {approval.Title}");
-            target = connection;
-        }
-        target?.Answer(approval.Id, allow: false);
-    }
-
-    public void ApprovalClosed(string approvalId) { }
 
     public void Exited(string? error)
     {
@@ -228,6 +224,8 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
         lock (gate)
         {
             if (state == AgentState.Ended) return;
+            // The process is gone, so nothing waits for an answer.
+            Withdraw(null);
             failed = state == AgentState.Starting || InTurn;
             // A failed turn was already reported, so the end of its program adds nothing.
             notice = failed ? AgentNoticeKind.Failed
@@ -258,12 +256,15 @@ internal sealed class AgentSession(long id, AgentDefinition agent, string worksp
     public void Dispose()
     {
         IAgentConnection? target;
+        List<Request> declined;
         lock (gate)
         {
+            declined = Withdraw(null);
             if (InTurn) EndTurn(AgentTurn.Interrupted);
             state = AgentState.Ended;
             target = connection;
         }
+        Decline(target, declined);
         target?.Dispose();
     }
 

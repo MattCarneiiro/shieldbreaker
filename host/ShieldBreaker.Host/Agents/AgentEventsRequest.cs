@@ -33,6 +33,7 @@ internal sealed partial class AgentEventsHandler(AgentHub hub) : IDevRequest
         long number = long.Parse(cursor[0], CultureInfo.InvariantCulture);
         long position = long.Parse(cursor[1], CultureInfo.InvariantCulture);
         if (hub.Find(number, project.Name) is not { } target) return new("gone");
+        target.CheckApprovals();
         // Read the state first. A state that has stopped then comes with all the events that led to it.
         var snapshot = target.Snapshot;
         var part = target.Read(position, PartEvents);

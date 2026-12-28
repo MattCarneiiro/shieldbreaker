@@ -31,12 +31,13 @@ public sealed class AgentNoticesTests : IDisposable
     private readonly ProjectSelection projects;
     private readonly AgentHub hub;
     private readonly DevRequests dev;
+    private bool approve;
     private readonly ProbeProtocol protocol;
 
     public AgentNoticesTests()
     {
         projects = new(new WorkspaceRegistry([project]), _ => true);
-        hub = new([FakeAgent.Definition], [fake], log.Add, _ => true, clock);
+        hub = new([FakeAgent.Definition], [fake], log.Add, _ => true, clock, () => approve);
         // The list handler registers the grant that the notices read.
         DevRequests requests = null!;
         requests = new(new AgentListHandler(hub),
@@ -143,11 +144,13 @@ public sealed class AgentNoticesTests : IDisposable
         Assert.Empty(Kinds(All()));
 
         var waiting = Working();
-        waiting.NotifyWaiting();
-        Assert.Equal(["waiting 4"], Kinds(All()));
         // An approval that is declined at once is not a wait.
         waiting.RequestApproval(new("1", "Run", "run"));
-        Assert.Single(Kinds(All()));
+        Assert.Empty(Kinds(All()));
+        approve = true;
+        waiting.RequestApproval(new("2", "Run", "run"));
+        waiting.RequestApproval(new("2", "Run", "run"));
+        Assert.Equal(["waiting 4"], Kinds(All()));
 
         Working();
         hub.Dispose();
