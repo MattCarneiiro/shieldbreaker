@@ -335,4 +335,20 @@
     <string name="agent_resume_limit">Too many agents are running on the PC.</string>
     <string name="agent_resume_failed">The Host couldn\'t start the agent. Run agent.list in the Host console.</string>
     <string name="agent_session_ready">Session %1$d is running on the PC.</string>
+    <string name="agent_new_session">New session</string>
+    <string name="agent_prompt_new_title">New session · %1$s · %2$s</string>
+    <string name="agent_prompt_title">Prompt · %1$s · %2$s</string>
+    <string name="agent_prompt_replaces">A new session starts. An earlier session of this agent that is not working is closed.</string>
+    <string name="agent_prompt_hint">What should the agent do?</string>
+    <string name="agent_prompt_count">%1$d / %2$d</string>
+    <string name="agent_prompt_send">Send</string>
+    <string name="agent_prompt_sent">The PC accepted the prompt.</string>
+    <string name="agent_prompt_invalid">Write 1 to 500 characters, not only spaces and without control characters.</string>
+    <string name="agent_prompt_too_large">This text needs more bytes than one request allows. Make it shorter.</string>
+    <string name="agent_prompt_not_sent">Not sent. The tablet is busy or disconnected. Try again.</string>
+    <string name="agent_prompt_not_found">This agent is no longer configured on the PC.</string>
+    <string name="agent_prompt_gone">This session is no longer available.</string>
+    <string name="agent_prompt_busy">The agent is still working.</string>
+    <string name="agent_prompt_limit">Too many agents are running on the PC.</string>
+    <string name="agent_prompt_failed">The Windows Host could not start the agent.</string>
 </resources>
