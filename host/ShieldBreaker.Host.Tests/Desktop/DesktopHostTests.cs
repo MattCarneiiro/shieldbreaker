@@ -50,6 +50,18 @@ public sealed class DesktopHostTests : IAsyncDisposable
             // A new object each time, because the Host disposes it.
             LoadPairing = () => new Pairing(X509CertificateLoader.LoadPkcs12(
                 certificate.Export(X509ContentType.Pfx), (string?)null), pin),
+            Enroll = client =>
+            {
+                Assert.Equal(1, locks);
+                if (paired && client != pin) throw new InvalidDataException("Another device is already paired.");
+                paired = true;
+                return hostPin;
+            },
+            ForgetPairing = () =>
+            {
+                Assert.Equal(1, locks);
+                paired = false;
+            },
             Adapters = () => [new LanAdapter("Ethernet controller", NetworkInterfaceType.Ethernet, true, true,
                 NetworkCategory.Private, ["192.168.1.10"])],
             Devices = FakeDevices(),
@@ -136,7 +148,7 @@ public sealed class DesktopHostTests : IAsyncDisposable
         await host.Check();
 
         Assert.Equal(TabletLink.Unavailable, host.Status.Link);
-        Assert.Contains("Pair-USB.ps1", host.Status.Headline);
+        Assert.Contains("Settings", host.Status.Headline);
         Assert.Null(host.Grants);
         Assert.Null(usb);
         // The pairing script needs the lock.
@@ -285,6 +297,107 @@ public sealed class DesktopHostTests : IAsyncDisposable
         Assert.Null(host.Grants);
         await host.Check();
         Assert.Equal(TabletLink.Unavailable, host.Status.Link);
+    }
+
+    [Fact]
+    public async Task PairsTheTabletOnTheCableAndThenStartsTheHost()
+    {
+        paired = false;
+        adb.AppFiles["no_backup/sb-client.pin"] = peer.GetCertHashString(HashAlgorithmName.SHA256);
+        var host = Create();
+        await host.Check();
+
+        Assert.Equal("", await host.Pair());
+
+        Assert.Equal(hostPin, adb.AppFiles["no_backup/sb-host.pin"]);
+        Assert.Equal(0, locks);
+        await host.Check();
+        using var tablet = await Connect(usb!);
+        await tablet.Request("heartbeat");
+        Assert.Equal(TabletLink.Usb, host.Status.Link);
+        // The same tablet can pair again while the Host runs, and keeps its session.
+        Assert.Equal("", await host.Pair());
+        await tablet.Request("heartbeat");
+        Assert.DoesNotContain(log.Lines(), line => line.Contains(hostPin) || line.Contains("TABLET01"));
+    }
+
+    [Fact]
+    public async Task RefusesToPairAnotherTabletUntilTheOwnerForgetsTheOldOne()
+    {
+        adb.AppFiles["no_backup/sb-client.pin"] = new string('A', 64);
+        var host = Create();
+        await host.Check();
+        host.Grants!.SetAllowed("counter.increment", true);
+
+        Assert.Contains("another tablet", await host.Pair());
+        Assert.DoesNotContain("no_backup/sb-host.pin", adb.AppFiles.Keys);
+        Assert.Equal(TabletLink.Waiting, host.Status.Link);
+
+        Assert.Equal("", await host.Forget());
+
+        Assert.False(host.IsPaired);
+        Assert.Null(host.Grants);
+        Assert.Equal(0, locks);
+        Assert.Empty(adb.Mappings("TABLET01"));
+        Assert.Equal(ConnectionState.Off, usb!.State);
+        Assert.False(File.Exists(Path.Combine(folder, GrantStore.FileName)));
+        await host.Check();
+        Assert.Contains("No tablet is paired", host.Status.Headline);
+    }
+
+    [Fact]
+    public async Task PairAndForgetChangeNothingWhileAConsoleHostRuns()
+    {
+        otherHost = true;
+        adb.AppFiles["no_backup/sb-client.pin"] = peer.GetCertHashString(HashAlgorithmName.SHA256);
+        var host = Create();
+        await host.Check();
+
+        Assert.Contains("Another ShieldBreaker Host runs", await host.Pair());
+        Assert.Contains("Another ShieldBreaker Host runs", await host.Forget());
+
+        Assert.True(host.IsPaired);
+        Assert.Empty(adb.Calls);
+    }
+
+    [Fact]
+    public async Task ReloadReadsTheSavedSettingsAndKeepsGrantsMappingAndPairing()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        string script = Path.Combine(folder, "backup.cmd");
+        File.WriteAllText(script, "@exit /b 0");
+        Assert.Null(SettingsCheck.CheckScript(1, script, out var first));
+        Save(settings => settings with { Scripts = [first!] });
+        var host = Create();
+        await host.Check();
+        host.Grants!.SetAllowed("script.slot1", true);
+        host.Grants!.SetAllowed("counter.increment", true);
+        var old = usb!;
+
+        // The owner edits the script and accepts it again.
+        File.WriteAllText(script, "@exit /b 1");
+        Assert.Null(SettingsCheck.CheckScript(1, script, out var second));
+        string project = Directory.CreateDirectory(Path.Combine(folder, "project")).FullName;
+        Save(settings => settings with { Scripts = [second!], Projects = [new("New", project)] });
+        await host.Reload();
+
+        Assert.Equal(ConnectionState.Off, old.State);
+        Assert.Equal(0, locks);
+        Assert.Equal("tcp:38471", adb.Mappings("TABLET01")["tcp:38471"]);
+        await host.Check();
+        Assert.Equal(TabletLink.Waiting, host.Status.Link);
+        // Only the changed slot needs a new permission. The new project granted nothing.
+        Assert.Equal(["counter.increment"], host.Grants!.List().Where(grant => grant.Allowed).Select(grant => grant.Id));
+        using var tablet = await Connect(usb!);
+        await tablet.Request("heartbeat");
+        Assert.Equal("executed", Status(await Tap(tablet)));
+        Assert.Contains(log.Lines(), line => line.Contains("Workspaces loaded: 1."));
+    }
+
+    private void Save(Func<HostSettings, HostSettings> change)
+    {
+        var session = new SettingsSession(folder);
+        Assert.Equal("", session.Save(change(session.Saved)));
     }
 
     [Fact]

@@ -10,9 +10,11 @@ The Windows host reads one local command per line. By default it opens no networ
 dotnet run --project host/ShieldBreaker.Desktop
 ```
 
-Pair the tablet over USB first with [Pair-USB.ps1](../scripts/README.md). Without a pairing the window says so and starts nothing. It starts by itself after the pairing. The program and an authenticated console Host use the same lock, so only one of them runs. Exit the program before `--pair` or `--forget` when a pairing already exists.
+Without a pairing the window says so and starts nothing. **Settings → Tablet → Pair** runs the steps and checks of [Pair-USB.ps1](../scripts/README.md), and the Host then starts by itself. The program and an authenticated console Host use the same lock, so only one of them runs. Exit the program before `--pair` or `--forget` when a pairing already exists.
 
-The window shows the connection, the current Wi-Fi address, every permission with its description and a risk note, and the latest 1,000 log lines. Nothing of the log goes to the disk. Permissions start blocked at each start. The log names a permission by the ID in the list, so no console command is needed.
+The window shows the connection, the current Wi-Fi address, every permission with its description and a risk note, and the latest 1,000 log lines. Nothing of the log goes to the disk. `grants.json` keeps the permissions of the paired tablet. The log names a permission by the ID in the list, so no console command is needed.
+
+**Settings** edits the configuration files with the readers and limits of the Host. **Save** replaces only the changed files, all or none, and starts the Host again. A file with an error, or one that changed since the window opened, is not overwritten.
 
 Closing the window keeps the Host running. The menu of the icon has **Open**, **Block everything** and **Exit**. **Block everything** removes every permission at once. **Exit** asks first while a task or an agent's turn runs. A second start shows the window of the first one.
 

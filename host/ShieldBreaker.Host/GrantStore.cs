@@ -26,7 +26,6 @@ internal sealed class GrantStore
     };
 
     private readonly HostGrants grants;
-    private readonly string folder;
     private readonly string path;
     private readonly string clientPin;
     private readonly Action<string> warn;
@@ -38,7 +37,6 @@ internal sealed class GrantStore
     private GrantStore(HostGrants grants, string folder, string clientPin, Action<string> warn)
     {
         this.grants = grants;
-        this.folder = folder;
         path = Path.Combine(folder, FileName);
         this.clientPin = clientPin;
         this.warn = warn;
@@ -184,25 +182,6 @@ internal sealed class GrantStore
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(
             new { Version = 1, ClientPin = clientPin, Grants = entries.OrderBy(entry => entry.Id, StringComparer.Ordinal) },
             WriteOptions);
-        Directory.CreateDirectory(folder);
-        string temporary = path + ".tmp";
-        using (var file = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            file.Write(json);
-            file.Flush(flushToDisk: true);
-        }
-        for (int attempt = 1; ; attempt++)
-        {
-            try
-            {
-                File.Move(temporary, path, overwrite: true);
-                return;
-            }
-            // A virus scanner can hold the old file for a moment.
-            catch (Exception error) when (attempt < 5 && error is IOException or UnauthorizedAccessException)
-            {
-                Thread.Sleep(20);
-            }
-        }
+        SafeFile.Commit(SafeFile.Prepare(path, json), path);
     }
 }

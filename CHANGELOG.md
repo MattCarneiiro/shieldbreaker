@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a settings window to the Windows program. It pairs and forgets the tablet, edits projects, tasks, slots, servers and agents, and applies the changes without a restart of the program (U-004).
 - Added automatic connection on the tablet: after **Connect**, the app connects over USB or Wi-Fi each time it is on the screen and selects the last project again, until you tap **Disconnect** (U-003).
 - Added `grants.json`, where the Windows program keeps the grants of the paired tablet until the user removes them. A slot grant ends when its file, script or macro changes (U-002).
 - Changed the messages on the tablet that named console commands. They now name the permission to allow on the PC (EP-U).

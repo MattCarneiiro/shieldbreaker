@@ -14,6 +14,12 @@ internal sealed class FakeAdb : IAdb
     /// <summary>Fails every command with this text of adb.</summary>
     internal string? Error { get; set; }
 
+    /// <summary>The private files of the app on the tablet, by their path.</summary>
+    internal Dictionary<string, string> AppFiles { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The tablet refuses to save the pin of the PC.</summary>
+    internal bool RefusesWrites { get; set; }
+
     internal string[] Calls
     {
         get { lock (calls) return [.. calls]; }
@@ -40,6 +46,7 @@ internal sealed class FakeAdb : IAdb
         if (Error is not null) return new(1, Error: Error);
         if (Serial is null) return new(1, Error: "error: no devices/emulators found");
         if (arguments is ["-d", "get-serialno"]) return new(0, Serial + "\r\n");
+        if (arguments is ["-s", var shellSerial, "shell", var command] && shellSerial == Serial) return Shell(command);
         if (arguments is not ["-s", var serial, "reverse", .. var rest] || serial != Serial)
             return new(1, Error: $"error: device '{arguments[1]}' not found");
         var table = Mappings(serial);
@@ -54,5 +61,28 @@ internal sealed class FakeAdb : IAdb
             default:
                 return new(1, Error: "error: unknown command");
         }
+    }
+
+    /// <summary>Understands exactly the commands of the pairing, so a changed command fails a test.</summary>
+    private AdbResult Shell(string command)
+    {
+        const string app = "run-as io.github.mattcarneiiro.shieldbreaker ";
+        const string host = "no_backup/sb-host.pin";
+        if (!command.StartsWith(app, StringComparison.Ordinal)) return new(1, Error: "unexpected command");
+        string rest = command[app.Length..];
+        if (rest == $"sh -c 'if test -e {host}; then cat {host}; else echo EMPTY; fi'")
+            return new(0, AppFiles.GetValueOrDefault(host, "EMPTY") + "\n");
+        if (rest.StartsWith("cat ", StringComparison.Ordinal))
+        {
+            return AppFiles.TryGetValue(rest[4..], out var content) ? new(0, content + "\n")
+                : new(1, Error: $"cat: {rest[4..]}: No such file or directory");
+        }
+        const string write = "sh -c 'umask 077; set -C; echo ";
+        if (rest.StartsWith(write, StringComparison.Ordinal) && rest.EndsWith($" > {host}'", StringComparison.Ordinal))
+        {
+            string pin = rest[write.Length..^$" > {host}'".Length];
+            return !RefusesWrites && AppFiles.TryAdd(host, pin) ? new(0) : new(1, Error: "sh: can't create file");
+        }
+        return new(1, Error: "unexpected command");
     }
 }

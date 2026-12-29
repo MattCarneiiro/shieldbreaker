@@ -58,8 +58,11 @@ internal static class ScriptLaunch
         return null;
     }
 
-    /// <summary>Reads the owner's list once at startup. Problems skip entries but never stop the Host.</summary>
-    internal static ScriptConfiguration Load(string file)
+    /// <summary>
+    /// Reads the owner's list once at startup. Problems skip entries but never stop the Host. Only the settings window
+    /// passes keepChanged, to show a script that is missing or changed. Nothing runs from such a list.
+    /// </summary>
+    internal static ScriptConfiguration Load(string file, bool keepChanged = false)
     {
         var warnings = new List<string>();
         var scripts = new List<AuthorizedScript>();
@@ -100,7 +103,7 @@ internal static class ScriptLaunch
                     warnings.Add($"Skipped script slot {slot}: use a local .ps1, .bat or .cmd path and a 64-character SHA-256.");
                     continue;
                 }
-                if (!Matches(path, hash))
+                if (!keepChanged && !Matches(path, hash))
                 {
                     warnings.Add($"Skipped script slot {slot}: the file is missing or does not match its SHA-256.");
                     continue;
@@ -119,7 +122,7 @@ internal static class ScriptLaunch
 
     private static bool IsHash(string hash) => hash.Length == 64 && hash.All(Uri.IsHexDigit);
 
-    private static bool Matches(string path, string hash)
+    internal static bool Matches(string path, string hash)
     {
         try
         {

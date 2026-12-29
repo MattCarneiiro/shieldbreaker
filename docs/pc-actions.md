@@ -50,32 +50,28 @@ A media key goes where Windows sends it, usually to the program that plays. It i
 
 ## Files and folders
 
-Put up to four files or folders in [launch-targets.json](configuration.md#launch-targetsjson), restart the Host and allow the slot, for example `open.slot1`.
+In the [Windows program](program.md#settings), choose **Settings → Files and scripts**, select a slot and pick a file or folder. Choose **Save** and allow the slot, for example `open.slot1`. You can also write [launch-targets.json](configuration.md#launch-targetsjson) yourself.
 
 Windows opens a file with its default app and a folder with File Explorer. Programs, scripts, shortcuts and files without an extension are refused. Use a script slot to run a script.
 
 ## Scripts
 
-Put up to four scripts in [authorized-scripts.json](configuration.md#authorized-scriptsjson). Each entry pins the script by its SHA-256 hash.
+The Host pins each script by its SHA-256 hash.
 
-1. Get the hash. Replace the example path:
+1. In the Windows program, choose **Settings → Files and scripts**, select a slot and choose **Choose script**. The program computes the hash.
+2. Choose **Save**.
+3. Allow `script.slot1`.
+4. Add a button with **Run PC script 1**.
 
-```powershell
-Get-FileHash C:\Users\you\Scripts\backup.ps1
-```
-
-2. Write the path and the hash in the file.
-3. Restart the Host.
-4. Allow `script.slot1`.
-5. Add a button with **Run PC script 1**.
+You can also write [authorized-scripts.json](configuration.md#authorized-scriptsjson) yourself.
 
 The script runs on the PC with your rights, without a window and without arguments, in its own folder. The console prints its exit code when it ends. Its output is not captured or sent to the tablet. A PowerShell script follows the execution policy of the window that started the Host. One slot runs once at a time.
 
-If you edit the script, its hash changes and the Host refuses to run it. Pin the new hash and restart the Host. The pin covers that one file, not other files that the script calls.
+If you edit the script, its hash changes and the Host refuses to run it. The settings then show **Changed since you added it**. Choose **Use changed script** and **Save**, then allow the slot again. The pin covers that one file, not other files that the script calls.
 
 ## Macros
 
-A macro is a short list of actions, pauses and conditions. Put up to four in [macros.json](configuration.md#macrosjson), restart the Host and allow the slot.
+A macro is a short list of actions, pauses and conditions. Put up to four in [macros.json](configuration.md#macrosjson). **Settings → Macros and pages** opens the file, and **Apply files** reads it again. Then allow the slot.
 
 The macro needs its own permission **and** the permission of every action that it can reach, in both branches of a condition. If one is missing, nothing runs and the console prints the grants that the macro needs.
 
