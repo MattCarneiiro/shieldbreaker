@@ -70,7 +70,7 @@ The deck can follow the program that you use on the PC. When Notepad is in front
 
 1. On the tablet, create a page named **Writing**.
 2. On the PC, type `host.window` in the [Host console](console.md) and switch to the program within five seconds. It prints the process name.
-3. Add the rule to [profiles.json](configuration.md#profilesjson) and restart the Host.
+3. Add the rule to [profiles.json](configuration.md#profilesjson). **Settings → Macros and pages** in the [Windows program](program.md#settings) opens the file. Save it and choose **Apply files**.
 4. Connect, tap **Pages** and turn on **Follow PC context**.
 
 The profile name and the page name match without regard to case. When no rule matches, or the connection drops, the deck returns to the last page that you chose. Choosing a page by hand turns the option off. It is also off when you open the app again.

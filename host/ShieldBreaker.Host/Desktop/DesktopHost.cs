@@ -15,6 +15,9 @@ internal sealed record DesktopEnvironment
     /// <summary>Throws IOException while another Host holds the pairing.</summary>
     public required Func<IDisposable> AcquirePairingLock { get; init; }
     public required Func<Pairing> LoadPairing { get; init; }
+    /// <summary>Trusts the tablet with this pin and returns the pin of the PC. It never replaces another tablet.</summary>
+    public required Func<string, string> Enroll { get; init; }
+    public required Action ForgetPairing { get; init; }
     public required Func<IReadOnlyList<LanAdapter>> Adapters { get; init; }
     public HostDevices Devices { get; init; } = new();
     public Func<string?> PathVariable { get; init; } = () => Environment.GetEnvironmentVariable("PATH");
@@ -43,6 +46,15 @@ internal sealed record DesktopEnvironment
                     FileShare.None);
             },
             LoadPairing = () => new PairingStore(usb).Load(),
+            Enroll = pin =>
+            {
+                using var enrolled = new PairingStore(usb).Enroll(pin);
+                return enrolled.HostPin;
+            },
+            ForgetPairing = () =>
+            {
+                if (Directory.Exists(usb)) new PairingStore(usb).Forget();
+            },
             Adapters = WindowsNetworks.Read
         };
     }
@@ -61,6 +73,7 @@ internal sealed class DesktopHost : IAsyncDisposable
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan RemoveLimit = TimeSpan.FromSeconds(5);
+    private const string OtherHost = "Another ShieldBreaker Host runs on this PC. Type host.exit in its console.";
 
     private readonly DesktopEnvironment environment;
     private readonly LogBuffer log;
@@ -101,6 +114,11 @@ internal sealed class DesktopHost : IAsyncDisposable
 
     /// <summary>Null while the Host does not run.</summary>
     internal HostGrants? Grants => services?.Grants;
+
+    /// <summary>The ShieldBreaker folder of the current user, with the configuration files.</summary>
+    internal string Folder => environment.Folder;
+
+    internal bool IsPaired => environment.IsPaired();
 
     internal bool HasRunningWork => services?.HasRunningWork == true;
 
@@ -208,16 +226,14 @@ internal sealed class DesktopHost : IAsyncDisposable
     private string TryStart()
     {
         if (!environment.IsPaired())
-            return "No tablet is paired yet. Pair it over USB with scripts\\Pair-USB.ps1. This program then starts " +
-                "by itself.";
+            return "No tablet is paired yet. Choose Settings and pair it over USB.";
         try
         {
             pairingLock = environment.AcquirePairingLock();
         }
         catch (IOException)
         {
-            return "Another ShieldBreaker Host runs on this PC. Type host.exit in its console. This program then " +
-                "takes over.";
+            return OtherHost + " This program then takes over.";
         }
         catch (UnauthorizedAccessException)
         {
@@ -251,6 +267,132 @@ internal sealed class DesktopHost : IAsyncDisposable
                 ? "The pairing record can't be read. Forget the pairing and pair the tablet again."
                 : $"The Host could not start: {error.GetType().Name}. Check the files in the ShieldBreaker folder.";
         }
+    }
+
+    /// <summary>
+    /// Starts the Host again, so that it reads the configuration files. This ends running tasks and agents, and the
+    /// tablet connects again by itself. The cable mapping stays.
+    /// </summary>
+    internal async Task Reload()
+    {
+        await gate.WaitAsync();
+        try
+        {
+            if (disposed || services is null) return;
+            problem = "Applying the settings.";
+            await StopHost();
+        }
+        finally
+        {
+            gate.Release();
+        }
+        Wake();
+    }
+
+    /// <summary>Pairs the tablet on the cable. Returns an empty text, or else what to do.</summary>
+    internal async Task<string> Pair(CancellationToken stop = default)
+    {
+        await gate.WaitAsync(stop);
+        IDisposable? held = null;
+        try
+        {
+            if (disposed) return "Stopped.";
+            if (AdbPath is not { } path) return UsbBridge.Describe(UsbState.AdbMissing);
+            // A running Host already holds the lock. Then the same tablet pairs again, and another one is refused.
+            if (pairingLock is null) held = environment.AcquirePairingLock();
+            string result = await new TabletPairing(environment.Adb(path), environment.IsPaired, environment.Enroll)
+                .Run(stop);
+            log.WriteLine(result.Length == 0 ? "The tablet is paired." : $"Pairing: {result}");
+            return result;
+        }
+        catch (IOException)
+        {
+            return OtherHost;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return "Windows refused access to the pairing folder.";
+        }
+        finally
+        {
+            held?.Dispose();
+            gate.Release();
+            Wake();
+        }
+    }
+
+    /// <summary>
+    /// Removes the pairing of this PC and the grants of the tablet, and stops the Host. Returns an empty text, or else
+    /// what went wrong.
+    /// </summary>
+    internal async Task<string> Forget()
+    {
+        await gate.WaitAsync();
+        IDisposable? held = null;
+        try
+        {
+            if (disposed) return "Stopped.";
+            if (services is not null)
+            {
+                await RemoveMapping();
+                problem = "Removing the pairing.";
+                await StopHost();
+            }
+            try
+            {
+                held = environment.AcquirePairingLock();
+            }
+            catch (IOException)
+            {
+                return OtherHost;
+            }
+            environment.ForgetPairing();
+            log.WriteLine("The pairing was removed from this PC.");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            return "Windows refused to remove the pairing. The tablet is still paired.";
+        }
+        finally
+        {
+            held?.Dispose();
+            gate.Release();
+            Wake();
+        }
+        try
+        {
+            File.Delete(Path.Combine(environment.Folder, GrantStore.FileName));
+            return "";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The same tablet key could be paired again and would find its grants.
+            return $"The pairing was removed, but {GrantStore.FileName} could not be deleted. Delete it.";
+        }
+    }
+
+    private async Task RemoveMapping()
+    {
+        try
+        {
+            using var limit = new CancellationTokenSource(RemoveLimit);
+            await usbBridge.Remove(limit.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            log.WriteLine("The cable mapping could not be removed in time.");
+        }
+    }
+
+    private async Task StopHost()
+    {
+        await wifiBridge.Close();
+        if (usb is { } open) await open.DisposeAsync();
+        usb = null;
+        // After the listeners, as Program.cs does.
+        services?.Dispose();
+        services = null;
+        Release();
     }
 
     private async Task CheckUsb(CancellationToken stop)
@@ -300,23 +442,9 @@ internal sealed class DesktopHost : IAsyncDisposable
         {
             if (disposed) return;
             disposed = true;
-            try
-            {
-                using var limit = new CancellationTokenSource(RemoveLimit);
-                await usbBridge.Remove(limit.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                log.WriteLine("The cable mapping could not be removed in time.");
-            }
-            await wifiBridge.Close();
-            if (usb is { } open) await open.DisposeAsync();
-            usb = null;
-            // After the listeners, as Program.cs does.
-            services?.Dispose();
-            services = null;
+            await RemoveMapping();
+            await StopHost();
             problem = "Stopped.";
-            Release();
         }
         finally
         {

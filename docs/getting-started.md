@@ -50,7 +50,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 adb -d install -r app\ShieldBreaker-0.1.0.apk
 ```
 
-Go on with [Pair the tablet](#pair-the-tablet).
+Go on with [Start the program](#start-the-program).
 
 ## Build from source
 
@@ -119,7 +119,7 @@ Install it on the tablet:
 adb -d install -r client\app\build\outputs\apk\debug\app-debug.apk
 ```
 
-Go on with [Pair the tablet](#pair-the-tablet).
+Go on with [Start the program](#start-the-program).
 
 ## Prepare the tablet
 
@@ -135,21 +135,7 @@ adb devices
 
 Use USB debugging only with a PC that you trust. Connect only one Android device while you follow this guide.
 
-## Pair the tablet
-
-Pairing gives the PC and the tablet each other's identity. You do it once.
-
-1. On the tablet, open **ShieldBreaker**.
-2. Tap **USB tools**, then **Pair USB**, then **Prepare**. Wait for **Ready to pair**.
-3. On the PC, make sure that no Host is running. Then run:
-
-```powershell
-.\scripts\Pair-USB.ps1
-```
-
-From source, the script first builds the Host. It ends with **Pins enrolled. Start the authenticated USB listener and tap Verify.** If it stops with an error, see [Pairing is refused](troubleshooting.md#pairing-is-refused).
-
-## Start the program and connect
+## Start the program
 
 Open `ShieldBreaker.Desktop.exe` in the `host` folder of the release. From source, run this instead:
 
@@ -157,9 +143,24 @@ Open `ShieldBreaker.Desktop.exe` in the `host` folder of the release. From sourc
 dotnet run --project host/ShieldBreaker.Desktop
 ```
 
-A window opens, and an icon shows near the clock. If the window says **adb.exe was not found**, choose **Choose adb.exe...** and select it in your Platform-Tools folder. Wait for **Ready for the tablet on the cable.**
+A window opens, and an icon shows near the clock.
 
-On the tablet:
+## Pair the tablet
+
+Pairing gives the PC and the tablet each other's identity. You do it once.
+
+1. On the tablet, open **ShieldBreaker**.
+2. Tap **USB tools**, then **Pair USB**, then **Prepare**. Wait for **Ready to pair**.
+3. On the PC, choose **Settings** in the window. The **Tablet** tab opens.
+4. Choose **Pair**. If it says that **adb.exe was not found**, close the settings, choose **Choose adb.exe...** and select it in your Platform-Tools folder. Then try again.
+
+The tab says **The tablet is paired.** If it says something else, see [Pairing is refused](troubleshooting.md#pairing-is-refused).
+
+Without the program, the script `.\scripts\Pair-USB.ps1` does the same for the [console Host](#use-the-console-instead).
+
+## Connect
+
+Close the settings. Wait for **Ready for the tablet on the cable.** in the window. On the tablet:
 
 1. Go back to the **Control deck**. Tap **Control deck** or use Android Back.
 2. Tap **Connect**.
@@ -177,6 +178,7 @@ The tablet shows **PC counter · 1** and **Added 1 on the PC**. The PC did the w
 
 - Check **Start with Windows** in the window. The program then starts when you sign in.
 - The app connects by itself each time it is on the screen. Tap **Disconnect** to stop that.
+- Set up your projects, tasks and slots in [Settings](program.md#settings).
 - What you allowed stays allowed until you clear its box or choose **Block everything**.
 - **Close** only hides the window. To stop the Host, right-click the icon and choose **Exit**.
 

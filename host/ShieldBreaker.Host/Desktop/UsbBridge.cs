@@ -41,12 +41,8 @@ internal sealed class UsbBridge(Func<IAdb?> adb)
     internal async Task<UsbState> Check(CancellationToken stop)
     {
         if (adb() is not { } tool) return UsbState.AdbMissing;
-        // With -d, adb answers only when exactly one USB device is there.
-        var found = await tool.Run(stop, "-d", "get-serialno");
-        if (found.ExitCode != 0) return Problem(found);
-        string serial = found.Output.Trim();
-        if (serial.Length == 0 || serial == "unknown" || serial.Any(char.IsWhiteSpace) || serial.StartsWith('-'))
-            return UsbState.Failed;
+        var (serial, problem) = await Find(tool, stop);
+        if (serial is null) return problem;
 
         var list = await tool.Run(stop, "-s", serial, "reverse", "--list");
         if (list.ExitCode != 0) return Problem(list);
@@ -59,6 +55,17 @@ internal sealed class UsbBridge(Func<IAdb?> adb)
         if (made.ExitCode != 0) return Problem(made);
         owned = serial;
         return UsbState.Ready;
+    }
+
+    /// <summary>The serial of the only USB device, or null with the reason.</summary>
+    internal static async Task<(string? Serial, UsbState Problem)> Find(IAdb tool, CancellationToken stop)
+    {
+        // With -d, adb answers only when exactly one USB device is there.
+        var found = await tool.Run(stop, "-d", "get-serialno");
+        if (found.ExitCode != 0) return (null, Problem(found));
+        string serial = found.Output.Trim();
+        return serial.Length == 0 || serial == "unknown" || serial.Any(char.IsWhiteSpace) || serial.StartsWith('-')
+            ? (null, UsbState.Failed) : (serial, UsbState.Ready);
     }
 
     /// <summary>Removes the mapping of this program. Any other mapping of the port stays.</summary>
@@ -82,7 +89,7 @@ internal sealed class UsbBridge(Func<IAdb?> adb)
         return null;
     }
 
-    private static UsbState Problem(AdbResult result)
+    internal static UsbState Problem(AdbResult result)
     {
         if (result.ExitCode == AdbResult.NoAnswer) return UsbState.NoAnswer;
         bool Says(string text) => result.Error.Contains(text, StringComparison.OrdinalIgnoreCase);

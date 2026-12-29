@@ -57,7 +57,7 @@
     <string name="wifi_verified">Wi-Fi verified</string>
     <string name="wifi_failed">Wi-Fi not verified</string>
     <string name="wifi_unavailable">Wi-Fi unavailable</string>
-    <string name="pair_info">Prepare this tablet, then run Pair-USB on your trusted PC. Verify checks both devices. Forget removes this tablet’s local key and trust.</string>
+    <string name="pair_info">Prepare this tablet, then choose Settings → Tablet → Pair in ShieldBreaker on your trusted PC. Verify checks both devices. Forget removes this tablet’s local key and trust.</string>
     <string name="prepare">Prepare</string>
     <string name="forget">Forget</string>
     <string name="confirm_forget">Remove this tablet’s pairing key and saved Host? Pairing again will require a new setup on both devices.</string>

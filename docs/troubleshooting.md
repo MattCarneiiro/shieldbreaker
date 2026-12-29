@@ -29,6 +29,15 @@ Find the message that you see, then read its cause and what to do. App messages 
 
 ## Pairing is refused
 
+These messages come from **Settings → Tablet** in the Windows program.
+
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| **The tablet is not ready.** | **Prepare** was not done, or the app is not installed. | Tap **USB tools → Pair USB → Prepare**, wait for **Ready to pair** and choose **Pair** again. |
+| **The tablet is already paired with a PC.** | The tablet still trusts another PC, or this PC removed its pairing. | On the tablet, confirm **Pair USB → Forget**, tap **Prepare** and choose **Pair** again. |
+| **This PC is paired with another tablet or with an older key of this one.** | One Windows user trusts one tablet. | [Start the pairing again](#start-the-pairing-again). |
+| **Another ShieldBreaker Host runs on this PC.** | A console Host uses the pairing. | Type `host.exit` there and try again. |
+
 These messages come from `Pair-USB.ps1`.
 
 | What you see | Cause | What to do |
@@ -63,7 +72,7 @@ The first lines of its window say what is missing.
 | **adb.exe was not found.** | The program can't find Platform-Tools. | Choose **Choose adb.exe...** and select it. |
 | **No tablet on the cable.** while the cable is connected | USB debugging is off, the tablet asks for permission, or `adb` lost the tablet after it restarted. | Look at the tablet and reconnect the cable. If it stays, run `adb kill-server` in your Platform-Tools folder. The program starts `adb` again. |
 | It says that another Host runs | A console Host uses the pairing. | Type `host.exit` there. The program then starts by itself. |
-| It says that there is no pairing | This PC is not paired yet. | Exit the program and [pair the tablet](getting-started.md#pair-the-tablet). |
+| It says that there is no pairing | This PC is not paired yet. | [Pair the tablet](getting-started.md#pair-the-tablet) under **Settings**. |
 | It says that the network is public | Windows marks this Wi-Fi or cable network as public. | If it is your own network, mark it as private in the Windows settings. |
 
 ## The tablet does not stay connected
@@ -145,9 +154,9 @@ All IDs are in [Console commands and permissions](console.md#action-grants).
 
 ## A configuration entry is ignored
 
-The Host reads its files only when it starts. If an entry is wrong, the Host prints a line that starts with `Skipped` or says that a file was `ignored`, and it starts without that entry. Fix the file, then restart the Host. [Configuration files](configuration.md) lists every field and limit.
+In the Windows program, **Settings** shows the error next to the list. The Host reads its files only when it starts. If an entry is wrong, the Host prints a line that starts with `Skipped` or says that a file was `ignored`, and it starts without that entry. Fix the file, then choose **Settings → Macros and pages → Apply files**, or restart the Host. [Configuration files](configuration.md) lists every field and limit.
 
-A change that you expected but don't see usually means that the Host was not restarted.
+A change that you expected but don't see usually means that the Host did not read the file again.
 
 ## The agent sign-in has expired
 
@@ -169,8 +178,7 @@ Leaving the tablet on a charger for a long time without watching it has not been
 
 This removes the old pairing on both sides.
 
-1. Exit every Host.
-2. On the PC, run the command for your copy.
+1. On the PC, choose **Settings → Tablet → Forget** in the Windows program. Without the program, exit every Host and run the command for your copy.
 
 From the folder of the release:
 
@@ -184,9 +192,9 @@ From source:
 dotnet run --project host/ShieldBreaker.Host -- --forget
 ```
 
-3. On the tablet, tap **USB tools → Pair USB → Forget** and confirm.
-4. [Pair the tablet](getting-started.md#pair-the-tablet) again.
+2. On the tablet, tap **USB tools → Pair USB → Forget** and confirm.
+3. [Pair the tablet](getting-started.md#pair-the-tablet) again.
 
-If you lose the tablet, steps 1 and 2 are enough to lock it out.
+If you lose the tablet, step 1 is enough to lock it out.
 
 [Documentation index](README.md)

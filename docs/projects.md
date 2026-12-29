@@ -6,9 +6,10 @@ The tablet sends only names and fixed choices. It never sends a path, a program 
 
 ## Add a project
 
-1. List the folder in `workspaces.json`. See [the file format](configuration.md#workspacesjson).
-2. Restart the Host. Type `workspace.list` to check it.
-3. On the tablet, tap **Projects** and choose the name.
+1. In the [Windows program](program.md#settings), choose **Settings → Projects → Add** and pick the folder. Choose **Save**.
+2. On the tablet, tap **Projects** and choose the name.
+
+You can also write [workspaces.json](configuration.md#workspacesjson) yourself and restart the Host.
 
 **Projects** needs a paired session. The selection ends when the session ends, for example when you leave the app. **Clear selection** removes it. Choosing a project opens nothing and runs nothing.
 
@@ -50,7 +51,7 @@ Choose a project and tap **Dev → Open in VS Code**. VS Code opens the folder o
 
 ## Run tasks, tests and builds
 
-1. List the commands in `workspace-tasks.json`. See [the file format](configuration.md#workspace-tasksjson). Each one has a project, a name, a program and its arguments. Restart the Host.
+1. In the Windows program, choose **Settings → Tasks → Add**. Each task has a project, a name, a kind, a program and its arguments, one in each line. Choose **Save**. You can also write [workspace-tasks.json](configuration.md#workspace-tasksjson) yourself.
 2. Allow what you want: `dev.allow task.run`, `dev.allow test.run` or `dev.allow build.run`.
 3. Choose a project and tap **Dev → Run a task**, **Run tests** or **Run a build**.
 4. Choose a name and confirm with **Run**.
@@ -70,7 +71,7 @@ The Host keeps the last 64 KB of the latest run, in memory only. In the console,
 
 ## Watch local servers
 
-List the servers in `local-servers.json`. See [the file format](configuration.md#local-serversjson). Restart the Host and tap **Dev → Local servers**. Each server shows **Up**, **Unhealthy** or **Down**. The list checks again while it is open, and **Refresh** checks now.
+Add the servers under **Settings → Servers and agents** in the Windows program, or write [local-servers.json](configuration.md#local-serversjson) yourself. Then tap **Dev → Local servers**. Each server shows **Up**, **Unhealthy** or **Down**. The list checks again while it is open, and **Refresh** checks now.
 
 The Host checks only this PC. Without a `health` path, a server is up when it accepts a connection. With one, it is up when plain HTTP answers with a success or redirect status. A server with a `health` path that speaks only HTTPS shows as unhealthy. `server.list` gives the same states in the console.
 

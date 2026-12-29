@@ -77,8 +77,10 @@ internal sealed class TrayApplication : ApplicationContext
     {
         if (exiting) return;
         exiting = true;
-        if (host.HasRunningWork && MessageBox.Show(
-                "A task or an agent is running. Exit ends it.\n\nDo you want to exit?", "ShieldBreaker",
+        string lost = (host.HasRunningWork ? "A task or an agent is running. Exit ends it.\n\n" : "") +
+            (window.HasUnsavedSettings ? "The settings have changes that are not saved.\n\n" : "");
+        if (lost.Length > 0 && MessageBox.Show(
+                lost + "Do you want to exit?", "ShieldBreaker",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
         {
             exiting = false;

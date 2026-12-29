@@ -9,13 +9,13 @@ internal sealed class MainWindow : Form
     private readonly DesktopHost host;
     private readonly StartupSwitch startup;
     private readonly LogBuffer log;
-    private readonly Label headline = Wrapping();
-    private readonly Label usb = Wrapping();
-    private readonly Label wifi = Wrapping();
+    private readonly Label headline = Ui.Wrapping();
+    private readonly Label usb = Ui.Wrapping();
+    private readonly Label wifi = Ui.Wrapping();
     private readonly CheckBox wifiSwitch = Switch("&Wi-Fi", "Let the tablet connect over Wi-Fi");
     private readonly CheckBox startupSwitch = Switch("&Start with Windows", "Start ShieldBreaker when you sign in");
-    private readonly Button block = Command("&Block everything", "Block every permission");
-    private readonly Button chooseAdb = Command("Choose &adb.exe...", "Choose where adb.exe is");
+    private readonly Button block = Ui.Command("&Block everything", "Block every permission");
+    private readonly Button chooseAdb = Ui.Command("Choose &adb.exe...", "Choose where adb.exe is");
     private readonly PermissionList permissions = new()
     {
         Dock = DockStyle.Fill, View = View.Details, CheckBoxes = true, FullRowSelect = true, ShowItemToolTips = true,
@@ -26,6 +26,8 @@ internal sealed class MainWindow : Form
         Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false,
         MaxLength = 0, AccessibleName = "Recent log"
     };
+    private readonly Button settings = Ui.Command("Se&ttings...", "Pair the tablet and set up projects, tasks and slots");
+    private SettingsWindow? settingsWindow;
     private long shownLog = -1;
     // Set while the window changes a control itself, so that no change counts as the owner's.
     private bool updating;
@@ -50,17 +52,17 @@ internal sealed class MainWindow : Form
         connection.Controls.Add(headline, 0, 0);
         connection.SetColumnSpan(headline, 3);
         headline.Font = new Font(Font, FontStyle.Bold);
-        connection.Controls.Add(Caption("USB:"), 0, 1);
+        connection.Controls.Add(Ui.Caption("USB:"), 0, 1);
         connection.Controls.Add(usb, 1, 1);
         connection.Controls.Add(chooseAdb, 2, 1);
-        connection.Controls.Add(Caption("Wi-Fi:"), 0, 2);
+        connection.Controls.Add(Ui.Caption("Wi-Fi:"), 0, 2);
         connection.Controls.Add(wifi, 1, 2);
         connection.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         connection.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         connection.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         var switches = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true };
-        switches.Controls.AddRange([wifiSwitch, startupSwitch, block]);
+        switches.Controls.AddRange([wifiSwitch, startupSwitch, block, settings]);
 
         var page = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new(10) };
         page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -72,9 +74,9 @@ internal sealed class MainWindow : Form
         page.RowStyles.Add(new RowStyle(SizeType.Percent, 38));
         page.Controls.Add(connection, 0, 0);
         page.Controls.Add(switches, 0, 1);
-        page.Controls.Add(Caption("&Permissions"), 0, 2);
+        page.Controls.Add(Ui.Caption("&Permissions"), 0, 2);
         page.Controls.Add(permissions, 0, 3);
-        page.Controls.Add(Caption("Recent &log"), 0, 4);
+        page.Controls.Add(Ui.Caption("Recent &log"), 0, 4);
         page.Controls.Add(recent, 0, 5);
         Controls.Add(page);
 
@@ -94,6 +96,7 @@ internal sealed class MainWindow : Form
             Render();
         };
         chooseAdb.Click += (_, _) => ChooseAdb();
+        settings.Click += (_, _) => OpenSettings();
         permissions.ItemChecked += (_, e) => ChangePermission(e.Item);
         ResumeLayout(performLayout: true);
     }
@@ -104,6 +107,17 @@ internal sealed class MainWindow : Form
         if (!Visible) Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Activate();
+        Render();
+    }
+
+    /// <summary>True while the settings hold changes that nobody saved.</summary>
+    internal bool HasUnsavedSettings => settingsWindow?.HasChanges == true;
+
+    private void OpenSettings()
+    {
+        using var opened = settingsWindow = new SettingsWindow(host) { Icon = Icon };
+        opened.ShowDialog(this);
+        settingsWindow = null;
         Render();
     }
 
@@ -253,24 +267,8 @@ internal sealed class MainWindow : Form
         AutoSize = true, Dock = DockStyle.Fill, ColumnCount = columns
     };
 
-    private static Label Caption(string text) => new()
-    {
-        Text = text, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new(3, 6, 3, 3)
-    };
-
-    // Anchored on both sides, a label wraps inside its column instead of being cut.
-    private static Label Wrapping() => new()
-    {
-        AutoSize = true, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new(3, 6, 3, 3)
-    };
-
     private static CheckBox Switch(string text, string name) => new()
     {
         Text = text, AutoSize = true, AccessibleName = name, Margin = new(3, 6, 12, 3)
-    };
-
-    private static Button Command(string text, string name) => new()
-    {
-        Text = text, AutoSize = true, AccessibleName = name
     };
 }

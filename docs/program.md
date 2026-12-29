@@ -1,15 +1,15 @@
 # The Windows program
 
-ShieldBreaker for Windows runs the Host behind an icon near the clock. It shows the connection, lets you allow or block each permission and needs no console and no start script.
+ShieldBreaker for Windows runs the Host behind an icon near the clock. It shows the connection, pairs the tablet, holds the settings and lets you allow or block each permission. It needs no console and no script.
 
 ## Start it
 
-[Pair the tablet](getting-started.md#pair-the-tablet) once. Exit any console Host. Then:
+Exit any console Host. Then:
 
 - With the release, open `ShieldBreaker.Desktop.exe` in the `host` folder.
 - From source, run `dotnet run --project host/ShieldBreaker.Desktop` in the repository folder.
 
-The window opens. If it says **adb.exe was not found**, choose **Choose adb.exe...** and select `adb.exe` in your Platform-Tools folder. The program remembers it. With the cable connected, **USB** shows **Ready for the tablet on the cable.**
+The window opens. If it says **adb.exe was not found**, choose **Choose adb.exe...** and select `adb.exe` in your Platform-Tools folder. The program remembers it. Without a pairing, choose **Settings** and [pair the tablet](getting-started.md#pair-the-tablet) once. With the cable connected, **USB** then shows **Ready for the tablet on the cable.**
 
 On the tablet, tap **Connect** once. From then on the app connects by itself each time it is on the screen, until you tap **Disconnect**.
 
@@ -21,12 +21,30 @@ On the tablet, tap **Connect** once. From then on the app connects by itself eac
 | **Wi-Fi** | Lets the paired tablet connect over Wi-Fi. The line above shows the PC address to type on the tablet. |
 | **Start with Windows** | Starts the program without its window when you sign in. |
 | **Block everything** | Blocks every permission at once. |
+| **Settings** | Pairs the tablet and sets up [projects, tasks and slots](#settings). |
 | **Permissions** | Check a box to allow something, clear it to block it. Some lines name a risk. |
 | **Recent log** | What the Host did. It stays in memory and ends with the program. |
 
 **Close** and **Esc** hide the window, and the Host keeps running. Click the icon to open it again. To stop the Host, right-click the icon and choose **Exit**. If a task or an agent is running, the program asks first, because Exit ends it.
 
 The icon shows a full dot while the tablet is connected, a ring while the Host waits and a bar when the Host can't run.
+
+## Settings
+
+| Tab | What you set up |
+| --- | --- |
+| **Tablet** | Pair the tablet on the cable, or forget it. Both act at once. |
+| **Projects** | Folders that the tablet can choose. If you rename or remove a project, its tasks follow. |
+| **Tasks** | Commands, tests and builds that the tablet can run in a project. |
+| **Files and scripts** | The four slots of **Open PC target** and of **Run PC script**. |
+| **Servers and agents** | Development servers to watch, and agent programs. |
+| **Macros and pages** | Opens `macros.json` and `profiles.json`, which have no editor yet. **Apply files** reads them again. |
+
+**Save** writes the changes and starts the Host again, so the tablet disconnects for a few seconds. If a task or an agent is running, the window asks first, because Save ends it. A wrong field shows its reason, and nothing is saved.
+
+New settings allow nothing by themselves. But a permission such as `task.run` covers every task of its kind, also one that you add later.
+
+The settings are the [configuration files](configuration.md). A file that you wrote yourself still works. If it has an error, the window shows the error and does not change the file.
 
 ## Permissions stay
 
@@ -49,7 +67,7 @@ On the tablet, tap **Disconnect**, then **USB tools → PC address**, and type t
 ## Limits
 
 - Only one Host runs at a time. While a console Host runs, the program waits and starts when it ends.
-- Changes to your [configuration files](configuration.md) apply after you exit and open the program again.
+- A change that you make in a [configuration file](configuration.md) yourself applies after **Settings → Macros and pages → Apply files**, or after you open the program again.
 - The [console commands](console.md) work only in the console Host.
 
 [Documentation index](README.md)

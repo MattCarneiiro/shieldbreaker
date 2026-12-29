@@ -8,8 +8,8 @@ A real conversation with Claude Code from the tablet has not been verified on ha
 
 1. Install Codex or Claude Code on the PC and sign in there. ShieldBreaker uses the agent's own sign-in and settings. It does not read or store its credentials.
 2. Register the project folder. See [Projects](projects.md#add-a-project).
-3. List the agent in `agents.json`. See [the file format](configuration.md#agentsjson). You can list up to four.
-4. Restart the Host. It prints how many agents it loaded.
+3. In the [Windows program](program.md#settings), choose **Settings → Servers and agents** and add the agent. You can add up to four. You can also write [agents.json](configuration.md#agentsjson) yourself.
+4. Choose **Save**. The log says how many agents the Host loaded.
 5. Read the log. **Skipped agent** names an entry with a problem. In the console, `agent.list` marks an agent with a wrong program path as **not available**.
 
 `program` is the full path of a local `.exe`: `codex.exe` or `claude.exe`. ShieldBreaker was checked with Codex 0.180.0, and the Claude Code support was written for version 2.1.332. Other versions may behave differently.
@@ -35,11 +35,11 @@ dev.allow agent.read
 dev.allow agent.prompt
 ```
 
-`agent.read` shows text that can hold private data, such as file names and code. To take a permission back, type `dev.revoke` with its ID. Every permission ends when the Host exits.
+`agent.read` shows text that can hold private data, such as file names and code. To take a permission back, clear its box in the Windows program, or type `dev.revoke` with its ID in the console.
 
 ## Choose the access of an agent
 
-The `access` field in `agents.json` limits what an agent may do without asking.
+The **Access** of the agent in the settings, or `access` in `agents.json`, limits what an agent may do without asking.
 
 | `access` | Codex | Claude Code |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Configuration files
 
-You configure the Windows Host with small JSON files in `%LOCALAPPDATA%\ShieldBreaker`. None of them exists until you create it. To open the folder, run this in PowerShell.
+The settings of the Host are small JSON files in `%LOCALAPPDATA%\ShieldBreaker`. The [Windows program](program.md#settings) writes most of them for you. This page is for writing them yourself, and for `macros.json` and `profiles.json`, which have no editor yet. To open the folder, run this in PowerShell.
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\ShieldBreaker" | Out-Null; explorer "$env:LOCALAPPDATA\ShieldBreaker"
@@ -8,10 +8,11 @@ New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\ShieldBreaker" | Out-Null
 
 ## Rules for every file you write
 
-- The Host reads each file when it starts. Restart it after a change.
+- The Host reads each file when it starts. After a change, choose **Settings → Macros and pages → Apply files** in the Windows program, or restart the Host.
 - Each file has `"version": 1` and one list, with no other field. Comments and repeated fields are not allowed.
 - Write `\\` for each `\` in a path.
 - Paths are absolute local paths of at most 260 characters. Network paths are refused.
+- The settings window does not change a file with an error. It shows the error and opens the file.
 - A file over its size limit, or one that is not valid JSON, is ignored. A bad entry is skipped. The Host prints a warning and still starts.
 
 Names of projects, tasks, servers and agents have 1 to 32 letters, digits, single spaces, dots, hyphens or underscores. They start with a letter or digit and don't end with a space. Names in one list must differ by more than case.
