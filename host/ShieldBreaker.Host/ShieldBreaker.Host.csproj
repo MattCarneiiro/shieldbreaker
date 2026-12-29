@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ShieldBreaker.Host.Tests" />
+    <InternalsVisibleTo Include="ShieldBreaker.Desktop" />
   </ItemGroup>
 </Project>

@@ -137,9 +137,12 @@ internal sealed class HostServices : IDisposable
             new AgentNoticesHandler(agents, () => dev?.IsAllowed(AgentPermissions.Read.Id) == true),
             new AgentApprovalHandler(agents),
             new AgentAnswerHandler(agents));
+        Grants = new HostGrants(registry, dev);
     }
 
     internal DevRequests Requests => dev;
+
+    internal HostGrants Grants { get; }
 
     internal ProbeServer CreateServer(HostRuntime runtime, Pairing? pairing, IPAddress? wifi,
         int port = ProbeServer.DefaultPort) =>

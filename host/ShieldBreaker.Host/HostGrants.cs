@@ -1,0 +1,47 @@
+namespace ShieldBreaker.Host;
+
+/// <summary>One thing that the tablet may do, and whether the owner allows it.</summary>
+internal sealed record HostGrant(string Id, string Description, bool Allowed);
+
+/// <summary>
+/// Every grant of the Host in one list, for a window or a store. Only the person at the PC changes grants. The
+/// console commands change the registries directly and raise no event.
+/// </summary>
+internal sealed class HostGrants
+{
+    private readonly ActionRegistry actions;
+    private readonly DevRequests dev;
+
+    internal HostGrants(ActionRegistry actions, DevRequests dev)
+    {
+        this.actions = actions;
+        this.dev = dev;
+        var known = actions.List().Select(action => action.Id).ToHashSet(StringComparer.Ordinal);
+        if (dev.Permissions.FirstOrDefault(permission => known.Contains(permission.Id)) is { } repeated)
+            throw new ArgumentException($"Two grants have the ID {repeated.Id}.", nameof(dev));
+    }
+
+    /// <summary>Raised on the thread of the caller after a change through this class.</summary>
+    internal event Action? Changed;
+
+    internal IReadOnlyList<HostGrant> List() =>
+    [
+        .. actions.List().Select(action => new HostGrant(action.Id, action.Description, action.Allowed)),
+        .. dev.Permissions.Select(permission => new HostGrant(permission.Id, permission.Description, dev.IsAllowed(permission.Id)))
+    ];
+
+    /// <summary>Returns false for an ID that no grant has.</summary>
+    internal bool SetAllowed(string id, bool enabled)
+    {
+        if (!actions.SetAllowed(id, enabled) && !dev.SetAllowed(id, enabled)) return false;
+        Changed?.Invoke();
+        return true;
+    }
+
+    internal void BlockAll()
+    {
+        foreach (var grant in List())
+            if (!actions.SetAllowed(grant.Id, false)) dev.SetAllowed(grant.Id, false);
+        Changed?.Invoke();
+    }
+}
