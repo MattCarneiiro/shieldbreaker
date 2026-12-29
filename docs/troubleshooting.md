@@ -122,6 +122,7 @@ All IDs are in [Console commands and permissions](console.md#action-grants).
 | --- | --- |
 | **Select an available project first.** or **Choose a project under Projects first.** | Choose one under **Projects**. |
 | **The selected folder is not a Git working tree root.** | Register the folder that holds `.git`. |
+| **Could not read the changes on the Windows Host.** | Git needs an answer within two seconds. Try again. A repository with a clean or process filter in its settings can't be read. |
 | **Git is unavailable on the Windows Host.** | Install Git, put it on the `PATH` and restart the Host. |
 | **VS Code was not found on the PC.** | Install Visual Studio Code in its default folder. |
 | **Docker is not running on the Windows Host.** | Start Docker Desktop. |

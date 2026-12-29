@@ -13,7 +13,7 @@ Include the affected revision, impact and minimal reproduction using synthetic d
 ## What ShieldBreaker protects
 
 - A paired session needs TLS 1.2 with the pinned certificates of both sides. A peer on the network or a program on the PC without the tablet key gets no session. Wi-Fi listens only on one private IPv4 address.
-- The paired tablet can do only what you allow. Everything that acts, or reads logs, output or agent text, needs a grant in the Host console. Every grant starts blocked and ends when the Host exits.
+- The paired tablet can do only what you allow. Everything that acts, or reads logs, output, file changes or agent text, needs a grant in the Host console. Every grant starts blocked and ends when the Host exits.
 - Without a grant, the paired tablet still sees project names, the Git summary of the selected project, task and server names, server states and which actions are allowed.
 - The tablet names entries from your own files. It sends no path, program or argument.
 - Task output, logs, agent text and changed files reach the screen without control characters. Marks that reverse the order of text show as `\uXXXX`.

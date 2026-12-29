@@ -7,6 +7,9 @@ namespace ShieldBreaker.Host;
 internal sealed record GitSummary(string? Branch, bool Initial, int Staged, int Modified, int Untracked, int Conflicts);
 internal sealed record GitResult(string Status, GitSummary? Summary = null);
 
+/// <summary>What one Git command printed. Cut means that it printed more than was read.</summary>
+internal sealed record GitOutput(int Exit, string Text, bool Cut);
+
 internal sealed class GitStatus(string? executable, TimeSpan? timeLimit = null)
 {
     private const int MaxOutput = 512 * 1024;
@@ -36,13 +39,11 @@ internal sealed class GitStatus(string? executable, TimeSpan? timeLimit = null)
         using var budget = new CancellationTokenSource(limit);
         try
         {
-            // Do not let repository-configured clean/process filters start external commands during status.
-            var filters = Run(executable, workspace.Path, budget.Token,
-                "config", "--includes", "--name-only", "--get-regexp", @"^filter\..*\.(clean|process)$");
-            if (filters.Exit != 1 || filters.Output.Length != 0) return new("failed");
-            var status = Run(executable, workspace.Path, budget.Token, "status", "--porcelain=v2", "--branch",
-                "-z", "--untracked-files=normal", "--ignore-submodules=all", "--no-ahead-behind");
-            return status.Exit == 0 && Parse(status.Output) is { } summary ? new("ok", summary) : new("failed");
+            if (Prepare(executable, workspace.Path, budget.Token) is not { } lineEndings) return new("failed");
+            var status = Run(executable, workspace.Path, budget.Token, [.. lineEndings, "status", "--porcelain=v2",
+                "--branch", "-z", "--untracked-files=normal", "--ignore-submodules=all", "--no-ahead-behind"]);
+            return status is { Exit: 0, Cut: false } && Parse(status.Text) is { } summary
+                ? new("ok", summary) : new("failed");
         }
         catch (Exception error) when (error is Win32Exception or IOException or OperationCanceledException or InvalidOperationException)
         {
@@ -83,6 +84,24 @@ internal sealed class GitStatus(string? executable, TimeSpan? timeLimit = null)
         return new(head == "(detached)" ? null : head, initial, staged, modified, untracked, conflicts);
     }
 
+    /// <summary>
+    /// Returns the options that every reading command needs, or null when the repository must not be read: a clean or
+    /// process filter from its settings would start an external command.
+    /// </summary>
+    internal static string[]? Prepare(string git, string workspace, CancellationToken token)
+    {
+        var filters = Run(git, workspace, token,
+            "config", "--includes", "--name-only", "--get-regexp", @"^filter\..*\.(clean|process)$");
+        if (filters.Exit != 1 || filters.Text.Length != 0) return null;
+        // The only setting taken from the owner's own Git. Without it, each line of a file that Git checked out with
+        // Windows line endings counts as changed.
+        var info = StartInfo(git, workspace, ["config", "--get", "core.autocrlf"]);
+        info.Environment.Remove("GIT_CONFIG_NOSYSTEM");
+        info.Environment.Remove("GIT_CONFIG_GLOBAL");
+        string value = Run(info, token).Text.Trim().ToLowerInvariant();
+        return value is "true" or "input" ? ["-c", $"core.autocrlf={value}"] : [];
+    }
+
     internal static ProcessStartInfo StartInfo(string git, string workspace, string[] command)
     {
         var info = new ProcessStartInfo(git)
@@ -101,25 +120,29 @@ internal sealed class GitStatus(string? executable, TimeSpan? timeLimit = null)
         info.Environment["GIT_CONFIG_GLOBAL"] = OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
         foreach (var argument in new[]
         {
-            "--no-pager", "-C", workspace, $"--git-dir={Path.Combine(workspace, ".git")}", $"--work-tree={workspace}",
+            "--no-pager", "--literal-pathspecs", "-C", workspace, $"--git-dir={Path.Combine(workspace, ".git")}", $"--work-tree={workspace}",
             "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c",
             OperatingSystem.IsWindows() ? "core.hooksPath=NUL" : "core.hooksPath=/dev/null"
         }.Concat(command)) info.ArgumentList.Add(argument);
         return info;
     }
 
-    private static (int Exit, string Output) Run(string git, string workspace, CancellationToken token, params string[] command)
+    internal static GitOutput Run(string git, string workspace, CancellationToken token, params string[] command) =>
+        Run(StartInfo(git, workspace, command), token);
+
+    private static GitOutput Run(ProcessStartInfo info, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        using var process = Process.Start(StartInfo(git, workspace, command)) ?? throw new IOException("Git did not start.");
+        using var process = Process.Start(info) ?? throw new IOException("Git did not start.");
         process.StandardInput.Close();
         try
         {
-            var stdout = ReadBounded(process.StandardOutput, token);
             var stderr = ReadBounded(process.StandardError, token);
-            var exit = process.WaitForExitAsync(token);
-            Task.WhenAll(stdout, stderr, exit).WaitAsync(token).GetAwaiter().GetResult();
-            return (process.ExitCode, stdout.GetAwaiter().GetResult());
+            var (text, cut) = ReadBounded(process.StandardOutput, token).WaitAsync(token).GetAwaiter().GetResult();
+            // The rest of a longer output is not needed, so Git is stopped below.
+            if (cut) return new(0, text, true);
+            Task.WhenAll(stderr, process.WaitForExitAsync(token)).WaitAsync(token).GetAwaiter().GetResult();
+            return new(process.ExitCode, text, false);
         }
         finally
         {
@@ -131,15 +154,15 @@ internal sealed class GitStatus(string? executable, TimeSpan? timeLimit = null)
         }
     }
 
-    private static async Task<string> ReadBounded(StreamReader input, CancellationToken token)
+    private static async Task<(string Text, bool Cut)> ReadBounded(StreamReader input, CancellationToken token)
     {
         var text = new StringBuilder();
         var buffer = new char[4096];
         while (await input.ReadAsync(buffer, token).ConfigureAwait(false) is int count && count != 0)
         {
-            if (text.Length + count > MaxOutput) throw new IOException("Git output exceeded the limit.");
-            text.Append(buffer, 0, count);
+            text.Append(buffer, 0, Math.Min(count, MaxOutput - text.Length));
+            if (text.Length == MaxOutput) return (text.ToString(), true);
         }
-        return text.ToString();
+        return (text.ToString(), false);
     }
 }

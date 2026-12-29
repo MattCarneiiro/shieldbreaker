@@ -148,6 +148,8 @@ public sealed partial class DocumentationTests : IDisposable
         var listed = new DockerListed();
         var wsl = WslDistributions.ForThisPc();
         var saved = new AgentSavedSessions(agents);
+        var git = new GitDiff(null);
+        var changes = new GitListed();
         IDevRequest[] requests =
         [
             VsCodeOpen.CreateForWindows(),
@@ -161,6 +163,8 @@ public sealed partial class DocumentationTests : IDisposable
             new TaskRunHandler("builds_run", new("build.run", "Run a configured build in the selected project."),
                 TaskKind.Build, [], runner),
             new LogReadHandler(runner),
+            new GitChangesHandler(git, changes),
+            new GitChangeHandler(git, changes),
             new WslListRequest(wsl),
             new WslOpenRequest(wsl),
             new ServersStatusRequest(LocalServers.Empty),

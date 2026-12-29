@@ -200,6 +200,16 @@
     <string name="git_clean">Working tree clean</string>
     <string name="git_counts">Staged · %1$d\nModified but unstaged · %2$d\nUntracked entries · %3$d\nConflicts · %4$d</string>
     <string name="git_refresh">Refresh</string>
+    <string name="git_view_changes">View changes</string>
+    <string name="git_changes_title">Changes · %1$s</string>
+    <string name="git_changes_title_partial">Changes · %1$s · not all shown</string>
+    <string name="git_changes_empty">No staged or unstaged changes in tracked files. Untracked files and conflicts are not shown here.</string>
+    <string name="git_changes_failed">Could not read the changes on the Windows Host.</string>
+    <string name="git_change_staged">Staged</string>
+    <string name="git_change_unstaged">Not staged</string>
+    <string name="git_change_summary">%1$s · %2$s · +%3$d −%4$d</string>
+    <string name="git_change_binary">%1$s · %2$s · binary file</string>
+    <string name="git_change_gone">This list is out of date. Go back to load it again.</string>
     <string name="git_no_project">Select an available project first.</string>
     <string name="git_not_repository">The selected folder is not a Git working tree root.</string>
     <string name="git_unavailable">Git is unavailable on the Windows Host.</string>

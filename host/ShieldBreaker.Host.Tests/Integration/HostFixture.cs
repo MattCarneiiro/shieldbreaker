@@ -205,6 +205,10 @@ internal sealed class HostFixture : IAsyncDisposable
                 (_, _) => new(0, "Ubuntu\r\n"u8.ToArray()), _ => Did("wsl")),
             VsCode = () => new VsCodeOpen([Path.Combine(root, "Code.exe")], _ => true, _ => Did("vscode")),
             Git = () => _ => new GitResult("ok", new GitSummary("feature/example", false, 1, 2, 3, 0)),
+            GitChanges = () => new FakeGitChanges
+            {
+                Changes = [new("src/Parser.cs", true, "modified", 1, 1, false), new("docs/logo.png", false, "modified", 0, 0, true)]
+            },
             Agents = () => [Codex, Claude]
         };
     }

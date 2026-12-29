@@ -3,8 +3,6 @@ package io.github.mattcarneiiro.shieldbreaker
 import android.app.AlertDialog
 import android.os.Handler
 import android.os.Looper
-import android.widget.LinearLayout
-import android.widget.TextView
 import java.util.UUID
 
 internal enum class AgentChangeKind(val wire: String, val label: Int) {
@@ -46,9 +44,9 @@ internal sealed interface AgentChangeReply {
     data class Part(val value: AgentChangePart) : AgentChangeReply
 }
 
-private fun validPath(path: String) = path.isNotEmpty() && path.none(Char::isISOControl)
+internal fun validPath(path: String) = path.isNotEmpty() && path.none(Char::isISOControl)
 
-private fun changeKind(value: Any?) = AgentChangeKind.entries.find { it.wire == value }
+internal fun changeKind(value: Any?) = AgentChangeKind.entries.find { it.wire == value }
 
 internal class AgentChangesRequest(session: Long, id: UUID = UUID.randomUUID()) :
     DevRequest<AgentChangesReply>("agent_changes", mapOf("session" to session.toString()), MAX_REPLY_BYTES, id) {
@@ -172,44 +170,24 @@ internal class AgentChangesScreen(
 
     private fun diff(change: AgentChangeInfo) {
         val builder = builder()
-        val context = builder.context
-        val density = context.resources.displayMetrics.density
-        val status = TextView(context).apply {
-            setTextAppearance(android.R.style.TextAppearance_Material_Body1)
-            setPadding(0, 0, 0, (8 * density).toInt())
-            maxLines = 6
-        }
-        val view = AgentDiffView(context)
-        // The list may shorten the path, and the first part brings the whole one.
-        var path = change.path
-        fun tell(note: Int?) {
-            status.text = listOfNotNull(path, summary(change), note?.let(context::getString)).joinToString("\n")
-        }
-        tell(R.string.agent_session_loading)
-        val dialog = present(builder.setView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((24 * density).toInt(), (8 * density).toInt(), (24 * density).toInt(), (8 * density).toInt())
-            // Take all the space that the dialog can get, so that nothing moves while parts arrive.
-            minimumWidth = context.resources.displayMetrics.widthPixels
-            minimumHeight = context.resources.displayMetrics.heightPixels
-            addView(status)
-            addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        }), ::show)
+        val page = DiffPage(builder.context, change.path, summary(change))
+        page.tell(R.string.agent_session_loading)
+        val dialog = present(builder.setView(page.view), ::show)
 
         fun read(position: Long) {
             request(dialog, AgentChangeRequest(session, change.id, position)) { reply ->
                 when (reply) {
-                    AgentChangeReply.NoProject -> tell(R.string.task_no_project)
-                    AgentChangeReply.Gone -> tell(R.string.agent_change_gone)
+                    AgentChangeReply.NoProject -> page.tell(R.string.task_no_project)
+                    AgentChangeReply.Gone -> page.tell(R.string.agent_change_gone)
                     is AgentChangeReply.Part -> {
                         val part = reply.value
                         val next = part.next
-                        path = part.path
-                        view.add(part.text, last = next == null)
-                        tell(when {
+                        page.path = part.path
+                        page.lines.add(part.text, last = next == null)
+                        page.tell(when {
                             next != null -> R.string.agent_session_loading
                             part.truncated -> R.string.agent_change_cut
-                            view.isEmpty -> R.string.agent_change_empty
+                            page.lines.isEmpty -> R.string.agent_change_empty
                             else -> null
                         })
                         // Let the screen draw this part before the next one.
@@ -229,14 +207,6 @@ internal class AgentChangesScreen(
         // The Back key does the same. A lost connection only dismisses, so it opens nothing.
         .setOnCancelListener { back() })
 
-    /** Sends as soon as no other request is waiting, as long as the dialog is open. */
-    private fun <T : Any> request(dialog: AlertDialog, request: DevRequest<T>, onReply: (T) -> Unit) {
-        if (!dialog.isShowing) return
-        val sent = menu.submit(request) { if (dialog.isShowing) onReply(it) }
-        if (!sent) handler.postDelayed({ request(dialog, request, onReply) }, RETRY_MILLIS)
-    }
-
-    private companion object {
-        const val RETRY_MILLIS = 250L
-    }
+    private fun <T : Any> request(dialog: AlertDialog, request: DevRequest<T>, onReply: (T) -> Unit) =
+        menu.submitFor(dialog, handler, request, onReply)
 }

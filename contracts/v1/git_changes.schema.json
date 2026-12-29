@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 Git changes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "type",
+    "requestId"
+  ],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[\\p{L}\\p{Nd}][\\p{L}\\p{Nd} ._-]{0,31}$",
+      "not": {
+        "pattern": "  | $"
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "path",
+        "staged",
+        "kind",
+        "added",
+        "removed",
+        "binary"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$"
+        },
+        "staged": {
+          "type": "boolean"
+        },
+        "kind": {
+          "enum": [
+            "added",
+            "modified",
+            "deleted"
+          ]
+        },
+        "added": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "binary": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "type": {
+      "enum": [
+        "git_changes",
+        "git_changes_ack"
+      ]
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "no_project",
+        "not_repository",
+        "git_unavailable",
+        "failed",
+        "blocked"
+      ]
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project",
+        "changes",
+        "skipped"
+      ],
+      "properties": {
+        "project": {
+          "$ref": "#/$defs/name"
+        },
+        "changes": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/change"
+          }
+        },
+        "skipped": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "type": {
+        "const": "agent_changes_ack"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "status"
+    ],
+    "if": {
+      "properties": {
+        "status": {
+          "const": "ok"
+        }
+      }
+    },
+    "then": {
+      "required": [
+        "data"
+      ]
+    },
+    "else": {
+      "properties": {
+        "data": false
+      }
+    }
+  },
+  "else": {
+    "maxProperties": 3
+  }
+}

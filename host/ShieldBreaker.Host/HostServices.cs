@@ -18,6 +18,7 @@ internal sealed record HostDevices
     public Func<WslDistributions> Wsl { get; init; } = WslDistributions.ForThisPc;
     public Func<VsCodeOpen> VsCode { get; init; } = VsCodeOpen.CreateForWindows;
     public Func<Func<Workspace, GitResult>> Git { get; init; } = () => GitStatus.FromPath().Read;
+    public Func<IGitChanges> GitChanges { get; init; } = GitDiff.FromPath;
 
     // Add one adapter per line.
     public Func<IAgentAdapter[]> Agents { get; init; } = () =>
@@ -103,6 +104,8 @@ internal sealed class HostServices : IDisposable
         var docker = pc.Docker();
         var listedContainers = new DockerListed();
         var wsl = pc.Wsl();
+        var gitChanges = pc.GitChanges();
+        var listedChanges = new GitListed();
         dev = new DevRequests(
             pc.VsCode(),
             new DockerListRequest(docker, listedContainers),
@@ -115,6 +118,8 @@ internal sealed class HostServices : IDisposable
             new TaskRunHandler("builds_run", new("build.run", "Run a configured build in the selected project."),
                 TaskKind.Build, tasks, taskRunner),
             new LogReadHandler(taskRunner),
+            new GitChangesHandler(gitChanges, listedChanges),
+            new GitChangeHandler(gitChanges, listedChanges),
             new WslListRequest(wsl),
             new WslOpenRequest(wsl),
             new ServersStatusRequest(servers),

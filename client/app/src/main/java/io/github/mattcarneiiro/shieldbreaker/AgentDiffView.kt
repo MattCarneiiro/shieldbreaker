@@ -6,9 +6,36 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import kotlin.math.ceil
+
+/** The content of a dialog that shows one diff: what it is, with an optional note, and the lines below. */
+internal class DiffPage(context: Context, path: String, private val summary: String) {
+    /** The list may shorten the path, and the first part brings the whole one. */
+    var path = path
+    val lines = AgentDiffView(context)
+    private val density = context.resources.displayMetrics.density
+    private val status = TextView(context).apply {
+        setTextAppearance(android.R.style.TextAppearance_Material_Body1)
+        setPadding(0, 0, 0, (8 * density).toInt())
+        maxLines = 6
+    }
+    val view = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding((24 * density).toInt(), (8 * density).toInt(), (24 * density).toInt(), (8 * density).toInt())
+        // Take all the space that the dialog can get, so that nothing moves while parts arrive.
+        minimumWidth = context.resources.displayMetrics.widthPixels
+        minimumHeight = context.resources.displayMetrics.heightPixels
+        addView(status)
+        addView(lines, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+    }
+
+    fun tell(note: Int?) {
+        status.text = listOfNotNull(path, summary, note?.let(status.context::getString)).joinToString("\n")
+    }
+}
 
 /**
  * Shows a diff that arrives in parts, one row per line. Only the visible rows are views, so a long diff scrolls well

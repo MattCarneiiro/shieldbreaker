@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "type": "git_change_ack",
+  "requestId": "c94f1a68-2e7b-4d05-b3a9-70d6e2f8415c",
+  "status": "ok",
+  "data": {
+    "path": "src/Parser.cs",
+    "text": "@@ -7,2 +7,2 @@\n var line = reader.ReadLine();\n-if (line == \"\") break;\n+if (line is null) break;",
+    "next": null,
+    "truncated": false
+  }
+}

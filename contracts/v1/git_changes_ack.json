@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "type": "git_changes_ack",
+  "requestId": "3b7e0c52-6d14-4f8a-9c23-e1a5b8d07f46",
+  "status": "ok",
+  "data": {
+    "project": "ShieldBreaker",
+    "changes": [
+      { "id": 1, "path": "src/Parser.cs", "staged": true, "kind": "modified", "added": 1, "removed": 1, "binary": false },
+      { "id": 2, "path": "docs/logo.png", "staged": false, "kind": "modified", "added": 0, "removed": 0, "binary": true }
+    ],
+    "skipped": false
+  }
+}
