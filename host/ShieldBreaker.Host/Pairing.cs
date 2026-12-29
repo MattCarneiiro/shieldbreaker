@@ -34,6 +34,8 @@ internal sealed class PairingStore(string directory)
 
     internal Pairing Enroll(string? pin)
     {
+        // Windows PowerShell sends a byte order mark before the pin when its console uses UTF-8.
+        if (pin is ['\uFEFF', ..]) pin = pin[1..];
         if (!Pairing.ValidPin(pin)) throw new InvalidDataException("Invalid client pin.");
         if (File.Exists(path))
         {

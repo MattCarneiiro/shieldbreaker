@@ -4,6 +4,7 @@
 
 ## 0.1.0
 
+- Fixed pairing from a PowerShell window that uses UTF-8, and the steps to start the pairing again with the release (REL-001).
 - Added a release package with the Host, the app and the start scripts, and `scripts/Build-Release.ps1` to build it. The app version starts again at 0.1.0 (REL-001).
 - Added the staged and unstaged changes of the selected project to the tablet, with the diff of each file and the `git.diff` grant. Git status now follows the `core.autocrlf` setting of the PC (DEV-004).
 - Added WPA3 networks and a restarted tablet to the troubleshooting page, and made the test of the task time limit independent of the speed of the PC (QA-005).

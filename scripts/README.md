@@ -26,7 +26,7 @@ Use one trusted Windows PC and one USB-connected tablet with debugging already a
 3. Wait for **Authenticated USB ready**. Tap **Verify**. The tablet should show **Verified** and the Host should print **Paired USB peer authenticated.** This is one round trip. It grants no control over Windows.
 4. Enter `host.exit` to remove the temporary mapping. The pairing remains available next time.
 
-If setup was interrupted, reconnect the same tablet and repeat the enrollment command. A different saved peer is refused. To replace a pairing, stop the Host, run `dotnet run --project host/ShieldBreaker.Host -- --forget` on Windows and confirm **Pair USB → Forget** on Android. This deletes each local pairing key. Prepare and pair again on the intended devices.
+If setup was interrupted, reconnect the same tablet and repeat the enrollment command. A different saved peer is refused. To replace a pairing, stop the Host, run `.\host\ShieldBreaker.Host.exe --forget` from the release, or `dotnet run --project host/ShieldBreaker.Host -- --forget` from source, on Windows and confirm **Pair USB → Forget** on Android. This deletes each local pairing key. Prepare and pair again on the intended devices.
 
 ## Verify over Wi-Fi
 
