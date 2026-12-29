@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the Windows program with an icon near the clock: connection, permissions and recent log in a window, start with Windows, and USB and Wi-Fi without scripts. The Host no longer refuses actions after 4,096 requests (U-001).
+
 ## 0.1.0
 
 - Fixed pairing from a PowerShell window that uses UTF-8, and the steps to start the pairing again with the release (REL-001).

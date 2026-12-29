@@ -10,10 +10,13 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?
 {
     internal const int MaxBytes = 1024;
     private const int MaxDevices = 64;
-    // Used only by the server's sequential accept loop. No persistent trust state.
+    // Not thread safe. One session at a time uses it, or the sequential loop of the unpaired diagnostic. No
+    // persistent trust state.
     private readonly Dictionary<Guid, int> devices = new();
     internal const int MaxActionRequests = 4096;
     private readonly HashSet<Guid> requests = new();
+    // The same IDs, oldest first.
+    private readonly Queue<Guid> requestOrder = new();
     internal sealed record Reply(byte[] Body, string LogMessage, bool KeepOpen = false);
     private static readonly JsonDocumentOptions Options = new()
     {
@@ -195,14 +198,16 @@ internal sealed class ProbeProtocol(ActionRegistry? actions = null, Func<string?
 
     private Reply Execute(ActionRegistry registry, Guid requestId, string actionId, bool wantsCounter)
     {
-        // One sequential listener owns this set across reconnects. Never evict an old ID.
+        // The set lives across reconnects and transports. A Host runs for days, so it forgets the oldest ID and
+        // still refuses the latest ones. The app never sends an old action again.
         string status;
         ActionOutcome? result = null;
         if (requests.Contains(requestId)) status = "duplicate";
-        else if (requests.Count >= MaxActionRequests) status = "limit";
         else
         {
+            if (requestOrder.Count == MaxActionRequests) requests.Remove(requestOrder.Dequeue());
             requests.Add(requestId);
+            requestOrder.Enqueue(requestId);
             result = registry.TryRun(actionId);
             status = result is null ? "denied" : result.Succeeded ? "executed" : "failed";
         }

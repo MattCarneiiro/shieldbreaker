@@ -2,6 +2,36 @@
 
 The Windows host reads one local command per line. By default it opens no network listener. The optional [USB test](../scripts/README.md) starts it with `--usb` and binds TCP port 38471 only on IPv4 loopback.
 
+## The Windows program
+
+[ShieldBreaker.Desktop](ShieldBreaker.Desktop/Program.cs) runs the same Host without a console. An icon near the clock shows whether the tablet is connected: a dot while connected, a ring while waiting and a bar when the Host can't run. The release package has it as `host\ShieldBreaker.Desktop.exe`. From the repository root, run it with
+
+```powershell
+dotnet run --project host/ShieldBreaker.Desktop
+```
+
+Pair the tablet over USB first with [Pair-USB.ps1](../scripts/README.md). Without a pairing the window says so and starts nothing. It starts by itself after the pairing. The program and an authenticated console Host use the same lock, so only one of them runs. Exit the program before `--pair` or `--forget` when a pairing already exists.
+
+The window shows the connection, the current Wi-Fi address, every permission with its description and a risk note, and the latest 1,000 log lines. Nothing of the log goes to the disk. Permissions start blocked at each start. The log names a permission by the ID in the list, so no console command is needed.
+
+Closing the window keeps the Host running. The menu of the icon has **Open**, **Block everything** and **Exit**. **Block everything** removes every permission at once. **Exit** asks first while a task or an agent's turn runs. A second start shows the window of the first one.
+
+**Start with Windows** starts off. It adds the value `ShieldBreaker` to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, with the quoted path of the program and `--background`, which shows only the icon. It needs no administrator. A start from another folder moves the entry there.
+
+### USB
+
+While exactly one authorized USB device is connected, the program keeps `adb reverse tcp:38471 tcp:38471`. It checks every three seconds. It never replaces a mapping of the port that leads elsewhere, and on **Exit** it removes only a mapping that it made. A crash can leave the mapping until the cable is unplugged.
+
+`adb.exe` comes from the file chosen with **Choose adb.exe**, or else from an absolute folder of `PATH`. The program runs it without a window, with separate arguments and a time limit of 10 seconds. `ANDROID_ADB_SERVER_PORT` applies when it is set. The serial of the tablet is never shown or logged.
+
+### Wi-Fi
+
+The **Wi-Fi** switch starts off. While it is on, the program listens on TCP 38472 on one private IPv4 address of a cable or wireless adapter, and only on a network that Windows marks as private. It prefers an adapter with a gateway, then a cable. Virtual adapters of Hyper-V, WSL, Docker, VirtualBox and VMware don't count, unless they have a gateway, as an external switch of Hyper-V does. The program follows a change of address or network type within a few seconds. It changes no firewall rule, so Windows may ask about the program on the first use, or block the connection until you allow it.
+
+USB and Wi-Fi run at the same time with one paired session and one record of the action requests between them. A failure of one leaves the other running.
+
+The program keeps the Wi-Fi switch and the chosen `adb.exe` in `%LOCALAPPDATA%\ShieldBreaker\desktop.json`. A file that isn't exactly `{"version":1,"wifi":...,"adb":...}` is ignored, and Wi-Fi stays off. The other configuration files are the ones of the console Host, read at the start of the program.
+
 ## Run from the repository root
 
 Use Windows and the .NET 10 SDK.
@@ -438,7 +468,7 @@ dotnet publish host/ShieldBreaker.Host -c Release -r win-x64 --self-contained tr
 3. Each [handler](ShieldBreaker.Host/Commands/ICommandHandler.cs) supplies a domain and a map of actions. The dispatcher builds its help and lookup table from the same registrations. Duplicate IDs fail during startup.
 4. [HostCommands](ShieldBreaker.Host/Commands/HostCommands.cs) returns a [result](ShieldBreaker.Host/Commands/CommandResult.cs). The session prints any message and honors the exit flag.
 
-The [probe server](ShieldBreaker.Host/ProbeServer.cs) serves one paired session at a time. Paired handshakes run side by side, at most eight at once, so a peer that stays silent can't keep the tablet out. Past that limit, the Host closes the oldest connection of the address that holds the most. The unpaired diagnostic handles one connection at a time. The first exchange has three seconds for plaintext USB or eight seconds including TLS. [ProbeProtocol](ShieldBreaker.Host/ProbeProtocol.cs) checks the [v1 contract](../contracts/README.md) and returns a matching acknowledgement. A paired heartbeat opens the session. Further heartbeats, state requests and counter requests keep it open. Each reply allows 15 seconds for the next exchange. Invalid messages get no reply. Stop a session with **Disconnect** before running other checks. The listener has no access to the command dispatcher. Keep `host.exit` local.
+The [probe server](ShieldBreaker.Host/ProbeServer.cs) serves one paired session at a time, also across the USB and Wi-Fi listeners of the program. The Host remembers the latest 4,096 action request IDs and refuses a repeat of them. Paired handshakes run side by side, at most eight at once, so a peer that stays silent can't keep the tablet out. Past that limit, the Host closes the oldest connection of the address that holds the most. The unpaired diagnostic handles one connection at a time. The first exchange has three seconds for plaintext USB or eight seconds including TLS. [ProbeProtocol](ShieldBreaker.Host/ProbeProtocol.cs) checks the [v1 contract](../contracts/README.md) and returns a matching acknowledgement. A paired heartbeat opens the session. Further heartbeats, state requests and counter requests keep it open. Each reply allows 15 seconds for the next exchange. Invalid messages get no reply. Stop a session with **Disconnect** before running other checks. The listener has no access to the command dispatcher. Keep `host.exit` local.
 
 Each listener keeps up to 64 installation IDs in memory. New IDs get sequential device numbers. Existing IDs retain their numbers even when the list is full. Further new IDs get no reply. Closing the Host discards the list. A device number grants no permissions.
 
