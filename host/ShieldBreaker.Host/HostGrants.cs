@@ -33,15 +33,22 @@ internal sealed class HostGrants
     /// <summary>Returns false for an ID that no grant has.</summary>
     internal bool SetAllowed(string id, bool enabled)
     {
-        if (!actions.SetAllowed(id, enabled) && !dev.SetAllowed(id, enabled)) return false;
+        if (!Set(id, enabled)) return false;
         Changed?.Invoke();
         return true;
     }
 
-    internal void BlockAll()
+    internal void BlockAll() => Restore(new HashSet<string>());
+
+    /// <summary>Allows exactly these grants and raises Changed once, not once for each grant.</summary>
+    internal void Restore(IReadOnlySet<string> allowed)
     {
-        foreach (var grant in List())
-            if (!actions.SetAllowed(grant.Id, false)) dev.SetAllowed(grant.Id, false);
+        foreach (var grant in List()) Set(grant.Id, allowed.Contains(grant.Id));
         Changed?.Invoke();
     }
+
+    /// <summary>The hash of what a slot grant allows, or null for a grant that its ID describes fully.</summary>
+    internal string? Fingerprint(string id) => actions.Fingerprint(id);
+
+    private bool Set(string id, bool enabled) => actions.SetAllowed(id, enabled) || dev.SetAllowed(id, enabled);
 }

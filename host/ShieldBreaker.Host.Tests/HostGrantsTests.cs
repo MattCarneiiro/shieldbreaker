@@ -37,6 +37,20 @@ public class HostGrantsTests
     }
 
     [Fact]
+    public void RestoresExactlyTheGivenGrantsWithOneChange()
+    {
+        var grants = new HostGrants(Actions(), new DevRequests(new Request("sample.run")));
+        grants.SetAllowed("counter.increment", true);
+        int changes = 0;
+        grants.Changed += () => changes++;
+
+        grants.Restore(new HashSet<string> { "sample.run", "unknown.id" });
+
+        Assert.Equal(1, changes);
+        Assert.Equal("sample.run", Assert.Single(grants.List(), grant => grant.Allowed).Id);
+    }
+
+    [Fact]
     public void RefusesOneIdForTwoGrants() => Assert.Throws<ArgumentException>(() =>
         new HostGrants(Actions(), new DevRequests(new Request("counter.increment"))));
 }
