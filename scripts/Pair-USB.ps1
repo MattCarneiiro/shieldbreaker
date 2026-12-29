@@ -8,6 +8,9 @@ $ErrorActionPreference = 'Stop'
 $package = 'io.github.mattcarneiiro.shieldbreaker'
 if ($Dev) { $package += '.dev' }
 $project = Join-Path $PSScriptRoot '../host/ShieldBreaker.Host'
+# A release package brings the Host ready to run. A source checkout builds it.
+$packaged = Join-Path $PSScriptRoot '../host/ShieldBreaker.Host.exe'
+if (!$HostExecutable -and (Test-Path -LiteralPath $packaged)) { $HostExecutable = $packaged }
 if ($HostExecutable) {
     $HostExecutable = (Resolve-Path -LiteralPath $HostExecutable).Path
 } else {
@@ -19,7 +22,7 @@ if ($HostExecutable) {
 # A single trusted, authorized USB debug connection is the enrollment channel.
 $clientPin = & $Adb -d shell "run-as $package cat no_backup/sb-client.pin"
 if ($LASTEXITCODE -ne 0 -or $clientPin -isnot [string] -or $clientPin -cnotmatch '^[A-F0-9]{64}$') {
-    throw 'Connect one trusted tablet and select Pair USB > Prepare in the debug app.'
+    throw 'Connect one trusted tablet and select Pair USB > Prepare in the app.'
 }
 $saved = & $Adb -d shell "run-as $package sh -c 'if test -e no_backup/sb-host.pin; then cat no_backup/sb-host.pin; else echo EMPTY; fi'"
 if ($LASTEXITCODE -ne 0 -or $saved -isnot [string] -or $saved -cnotmatch '^(EMPTY|[A-F0-9]{64})$') {

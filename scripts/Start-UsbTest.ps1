@@ -7,6 +7,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $endpoint = 'tcp:38471'
 $project = Join-Path $PSScriptRoot '../host/ShieldBreaker.Host'
+# A release package brings the Host ready to run. A source checkout builds it.
+$packaged = Join-Path $PSScriptRoot '../host/ShieldBreaker.Host.exe'
+if (!$HostExecutable -and (Test-Path -LiteralPath $packaged)) { $HostExecutable = $packaged }
 
 function Get-ShieldBreakerUsbMapping {
     $list = & $Adb -d reverse --list
