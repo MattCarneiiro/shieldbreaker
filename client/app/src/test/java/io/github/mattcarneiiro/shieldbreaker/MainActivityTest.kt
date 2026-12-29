@@ -173,7 +173,6 @@ class MainActivityTest {
             val connect = activity.findViewById<TextView>(R.id.wifi)
             connect.performClick()
             val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
-            dialog.findViewById<View>(R.id.use_usb).performClick()
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
             assertEquals("Disconnect", connect.text.toString())
             controller.pause().stop()
@@ -185,14 +184,12 @@ class MainActivityTest {
     }
 
     @Test
-    fun usbSelectionHidesTheAddressAndManualDisconnectRestoresControls() {
+    fun anEmptyAddressConnectsAndManualDisconnectRestoresControls() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val connect = activity.findViewById<TextView>(R.id.wifi)
             connect.performClick()
             val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
-            dialog.findViewById<View>(R.id.use_usb).performClick()
-            assertEquals(View.GONE, dialog.findViewById<View>(android.R.id.edit).visibility)
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
             assertEquals("Disconnect", connect.text.toString())
             assertFalse(activity.findViewById<View>(R.id.verify).isEnabled)

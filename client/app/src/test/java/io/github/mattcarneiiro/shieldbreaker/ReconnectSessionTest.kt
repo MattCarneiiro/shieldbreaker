@@ -1,7 +1,9 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import java.io.IOException
+import java.net.InetAddress
 import java.net.ProtocolException
+import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -22,12 +24,13 @@ class ReconnectSessionTest {
         val states = mutableListOf<ReconnectSession.State>()
         val done = CountDownLatch(1)
         val session = ReconnectSession(
-            attempt = { socket, ack ->
+            plan = ReconnectPlan(),
+            attempt = { socket, _, ack ->
                 sockets.add(socket)
                 if (sockets.size == 8) ack()
                 throw IOException("Host offline")
             },
-            notify = { states.add(it) },
+            notify = { state, _ -> states.add(state) },
             pause = {
                 delays.add(it)
                 if (delays.size == 8) {
@@ -51,14 +54,15 @@ class ReconnectSessionTest {
         val retried = CountDownLatch(1)
         val attempts = AtomicInteger()
         ReconnectSession(
-            attempt = { _, _ ->
+            plan = ReconnectPlan(),
+            attempt = { _, _, _ ->
                 when (attempts.incrementAndGet()) {
                     1 -> throw SSLHandshakeException("Connection closed by peer")
                     2 -> throw SSLHandshakeException("Handshake failed").apply { initCause(java.io.EOFException()) }
                     else -> { retried.countDown(); throw InterruptedException() }
                 }
             },
-            notify = {},
+            notify = { _, _ -> },
             pause = {}
         ).use {
             it.start()
@@ -80,8 +84,9 @@ class ReconnectSessionTest {
             val expected = if (failure is ProtocolException) ReconnectSession.State.INVALID_REPLY
                 else ReconnectSession.State.REJECTED
             ReconnectSession(
-                attempt = { _, _ -> throw failure },
-                notify = { if (it == expected) rejected.countDown() },
+                plan = ReconnectPlan(),
+                attempt = { _, _, _ -> throw failure },
+                notify = { state, _ -> if (state == expected) rejected.countDown() },
                 pause = { retries.incrementAndGet() }
             ).use {
                 it.start()
@@ -97,8 +102,9 @@ class ReconnectSessionTest {
         val interrupted = CountDownLatch(1)
         val attempts = AtomicInteger()
         val session = ReconnectSession(
-            attempt = { _, _ -> attempts.incrementAndGet(); throw IOException() },
-            notify = {},
+            plan = ReconnectPlan(),
+            attempt = { _, _, _ -> attempts.incrementAndGet(); throw IOException() },
+            notify = { _, _ -> },
             pause = {
                 entered.countDown()
                 try { Thread.sleep(30_000) } finally { interrupted.countDown() }
@@ -110,6 +116,121 @@ class ReconnectSessionTest {
         }
         assertTrue(interrupted.await(1, TimeUnit.SECONDS))
         assertEquals(1, attempts.get())
+    }
+
+    @Test
+    fun aFailedUsbAttemptGoesToWifiWithoutWaiting() {
+        // Without a mapping the connection is refused. With one and no Host it opens and closes.
+        for (failure in listOf(java.net.ConnectException("refused"),
+            SSLHandshakeException("Connection closed by peer"))) {
+            val events = Collections.synchronizedList(mutableListOf<String>())
+            val connected = CountDownLatch(1)
+            ReconnectSession(
+                plan = ReconnectPlan(wifi) { true },
+                attempt = { _, route, ack ->
+                    events.add(name(route))
+                    if (route == Route.Usb) throw failure
+                    ack()
+                    Thread.sleep(30_000)
+                },
+                notify = { state, route ->
+                    if (state == ReconnectSession.State.CONNECTED) {
+                        events.add("connected " + name(route))
+                        connected.countDown()
+                    }
+                },
+                pause = { events.add("wait") }
+            ).use {
+                it.start()
+                assertTrue(connected.await(2, TimeUnit.SECONDS))
+            }
+            assertEquals(listOf("usb", "wifi", "connected wifi"), events)
+        }
+    }
+
+    @Test
+    fun aSessionKeepsItsTransportUntilItEndsAndThenStartsOverWithUsb() {
+        val events = Collections.synchronizedList(mutableListOf<String>())
+        val attempts = AtomicInteger()
+        val done = CountDownLatch(1)
+        ReconnectSession(
+            plan = ReconnectPlan(wifi) { true },
+            attempt = { _, route, ack ->
+                events.add(name(route))
+                when (attempts.incrementAndGet()) {
+                    1 -> { ack(); throw IOException("cable unplugged") }
+                    2 -> throw IOException("no cable")
+                    3 -> { ack(); throw IOException("Wi-Fi lost") }
+                    else -> { done.countDown(); throw InterruptedException() }
+                }
+            },
+            notify = { _, _ -> },
+            pause = { events.add("wait $it") }
+        ).use {
+            it.start()
+            assertTrue(done.await(2, TimeUnit.SECONDS))
+        }
+        // A session that worked resets the delay and its round stops there.
+        assertEquals(listOf("usb", "wait 1000", "usb", "wifi", "wait 1000", "usb"), events)
+    }
+
+    @Test
+    fun startingBeforeThePcRetriesBothTransportsAtMostThirtySecondsApart() {
+        val events = Collections.synchronizedList(mutableListOf<String>())
+        val delays = Collections.synchronizedList(mutableListOf<Long>())
+        val connected = CountDownLatch(1)
+        ReconnectSession(
+            plan = ReconnectPlan(wifi) { true },
+            attempt = { _, route, ack ->
+                events.add(name(route))
+                if (delays.size < 7 || route == Route.Usb) throw IOException("PC off")
+                ack()
+                Thread.sleep(30_000)
+            },
+            notify = { state, _ -> if (state == ReconnectSession.State.CONNECTED) connected.countDown() },
+            pause = { delays.add(it) }
+        ).use {
+            it.start()
+            assertTrue(connected.await(2, TimeUnit.SECONDS))
+        }
+        assertEquals(listOf(1000L, 2000L, 4000L, 8000L, 16000L, 30000L, 30000L), delays)
+        assertEquals(List(8) { listOf("usb", "wifi") }.flatten(), events)
+    }
+
+    @Test
+    fun aPairingErrorOnOneTransportStopsAll() {
+        val events = Collections.synchronizedList(mutableListOf<String>())
+        val rejected = CountDownLatch(1)
+        val retries = AtomicInteger()
+        val session = ReconnectSession(
+            plan = ReconnectPlan(wifi) { true },
+            attempt = { _, route, _ ->
+                events.add(name(route))
+                if (route == Route.Usb) throw IOException("no cable")
+                throw SSLPeerUnverifiedException("another pairing")
+            },
+            notify = { state, route ->
+                if (state == ReconnectSession.State.REJECTED) {
+                    events.add("rejected " + name(route))
+                    rejected.countDown()
+                }
+            },
+            pause = { retries.incrementAndGet() }
+        )
+        session.use {
+            it.start()
+            assertTrue(rejected.await(2, TimeUnit.SECONDS))
+        }
+        assertEquals(listOf("usb", "wifi", "rejected wifi"), events)
+        assertEquals(0, retries.get())
+    }
+
+    private val wifi = InetAddress.getByAddress(byteArrayOf(192.toByte(), 168.toByte(), 1, 10))
+
+    private fun name(route: Route?) = when (route) {
+        Route.Usb -> "usb"
+        is Route.Wifi -> "wifi"
+        null -> "none"
     }
 
     @Test

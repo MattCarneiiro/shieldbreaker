@@ -23,6 +23,9 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
         private set
     private var onSelected: ((Boolean) -> Unit)? = null
 
+    /** The selection that the user made or cleared, to select it again in a later session. */
+    var onRemember: (String?) -> Unit = {}
+
     /** Opens the changed files of a project from its Git status. */
     var onViewChanges: (String) -> Unit = {}
     private var requests: ProjectRequests? = null
@@ -69,6 +72,8 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
         val selected = onSelected
         onSelected = null
         selected?.invoke(reply.status == ProjectStatus.SELECTED)
+        if (reply.status == ProjectStatus.SELECTED || reply.status == ProjectStatus.CLEARED)
+            onRemember(reply.selected)
         when (reply.status) {
             ProjectStatus.LISTED -> show(reply)
             ProjectStatus.SELECTED -> notify(context.getString(R.string.project_selected, reply.selected))

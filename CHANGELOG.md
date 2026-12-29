@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added automatic connection on the tablet: after **Connect**, the app connects over USB or Wi-Fi each time it is on the screen and selects the last project again, until you tap **Disconnect** (U-003).
 - Added `grants.json`, where the Windows program keeps the grants of the paired tablet until the user removes them. A slot grant ends when its file, script or macro changes (U-002).
 - Added the Windows program with an icon near the clock: connection, permissions and recent log in a window, start with Windows, and USB and Wi-Fi without scripts. The Host no longer refuses actions after 4,096 requests (U-001).
 

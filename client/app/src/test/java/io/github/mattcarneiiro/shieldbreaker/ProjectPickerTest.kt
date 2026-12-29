@@ -59,6 +59,32 @@ class ProjectPickerTest {
         }
     }
 
+    @Test fun remembersOnlyASelectionThatTheUserMadeOrCleared() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val picker = ProjectPicker(controller.get().findViewById(R.id.projects))
+            val requests = ProjectRequests()
+            val remembered = mutableListOf<String?>()
+            val names = listOf("Notes")
+            picker.onRemember = { remembered.add(it) }
+            picker.attach(requests)
+            assertTrue(picker.select("Gone") {})
+            requests.take()
+            picker.receive(ProjectReply(names, null, ProjectStatus.UNAVAILABLE))
+            assertTrue(remembered.isEmpty())
+            assertTrue(picker.select("Notes") {})
+            requests.take()
+            picker.receive(ProjectReply(names, "Notes", ProjectStatus.SELECTED))
+            controller.get().findViewById<Button>(R.id.projects).performClick()
+            requests.take()
+            picker.receive(ProjectReply(names, "Notes", ProjectStatus.LISTED))
+            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            requests.take()
+            picker.receive(ProjectReply(names, null, ProjectStatus.CLEARED))
+            assertEquals(listOf("Notes", null), remembered)
+        }
+    }
+
     @Test fun selectedProjectCanRequestAndRefreshGitStatus() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val control = controller.get().findViewById<Button>(R.id.projects)

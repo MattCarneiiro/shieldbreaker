@@ -13,7 +13,7 @@ ShieldBreaker 0.1.0 opens on the last selected deck page. The Home page has four
 
 The two PC shortcuts stay locked until a paired session is ready. The Host still checks each permission. While connected, disconnect before running a USB diagnostic or changing pairing.
 
-Tap **Control deck** or use Android Back from either tool to return. Switching tools keeps the session and latest result. Rotation restores the selected screen and local counts, and ends the live connection. A fresh launch starts disconnected on the deck. The four Home shortcuts are fixed. Custom pages hold the buttons and widgets you configure.
+Tap **Control deck** or use Android Back from either tool to return. Switching tools keeps the session and latest result. Rotation restores the selected screen and local counts, and starts a new session if you [stay connected](#stay-connected). A fresh launch starts on the deck. The four Home shortcuts are fixed. Custom pages hold the buttons and widgets you configure.
 
 ## Pages
 
@@ -29,7 +29,7 @@ An unmatched profile or a lost connection returns to your last manual page. The 
 
 ## Projects
 
-In a paired session with the matching Host, tap **Projects** to see the available workspace names. Tap a name to select it. Open **Projects** again to view the checked selection or choose **Clear selection**. The selection ends when the session ends.
+In a paired session with the matching Host, tap **Projects** to see the available workspace names. Tap a name to select it. Open **Projects** again to view the checked selection or choose **Clear selection**. The app remembers the selection and selects the same project after the next connection. If the PC no longer offers it, no project is selected. **Clear selection** also forgets it.
 
 Projects come from the workspace list registered on the PC. Their paths stay there. Selecting a project opens no files and runs no actions.
 
@@ -148,7 +148,7 @@ Tap **Layout** on Home or a custom page to move your layout through a file. The 
 
 One error rejects the whole file and leaves your layout as it was. The import follows the same naming rules as the editor and accepts only actions, widgets and themes this version knows. Page names can have at most 64 characters. A file can have up to 64 pages, 64 buttons per page and 256 KB. A layout over these limits can't be exported.
 
-Opening the picker leaves the app's screen, which ends a live session. Tap **Connect** again afterward. Importing never sends an action or grants a permission. The file has no pairing keys, installation ID or address. PC targets, scripts and macros are saved only as slot numbers, so the same slot may do something else on another PC. ShieldBreaker and ShieldBreaker Dev can read each other's files. [File format](../contracts/README.md#version-1--deck-layout-file)
+Opening the picker leaves the app's screen, which ends a live session. The app [connects again](#stay-connected) when you return. Importing never sends an action or grants a permission. The file has no pairing keys, installation ID or address. PC targets, scripts and macros are saved only as slot numbers, so the same slot may do something else on another PC. ShieldBreaker and ShieldBreaker Dev can read each other's files. [File format](../contracts/README.md#version-1--deck-layout-file)
 
 The app needs no storage permission because Android grants access only to the file you pick.
 
@@ -179,13 +179,13 @@ All PC controls pause while waiting for a reply. The result below the buttons de
 | Duplicate | The Host skipped a repeated request. Check the original outcome on the PC. |
 | Action limit reached | Restart the Host and grant the actions you need again. |
 
-Reconnection never resends an action. Leaving or rotating the screen ends the session. If Android restores a pending action after rotation, the tablet shows the uncertainty warning without sending another request.
+Reconnection never resends an action. Leaving or rotating the screen ends the session, and the next one starts empty. If Android restores a pending action after rotation, the tablet shows the uncertainty warning without sending another request.
 
 ## Fullscreen
 
 The panel opens in fullscreen. Swipe inward from a system bar edge to reveal the Android controls temporarily. To keep them visible, tap **Exit fullscreen** in the upper-right corner. Tap **Enter fullscreen** to hide them again.
 
-The choice survives rotation and applies again after you dismiss a dialog. A fresh launch without saved Activity state starts in fullscreen. The app leaves the device's sleep settings and Android navigation controls available. Changing the display mode keeps the checked pads and connection intact. Rotation still recreates the Activity and ends a live session.
+The choice survives rotation and applies again after you dismiss a dialog. A fresh launch without saved Activity state starts in fullscreen. The app leaves the device's sleep settings and Android navigation controls available. Changing the display mode keeps the checked pads and connection intact. Rotation still recreates the Activity, which ends a live session and starts a new one.
 
 ## Local checks
 
@@ -197,21 +197,27 @@ Android requires INTERNET for TCP. The [probe](app/src/main/java/io/github/mattc
 
 ## Read the connection state
 
-The header shows the live session and its transport, for example **USB · Connected** or **Wi-Fi · Reconnecting…**. **Check pairing** means attempts have stopped. **Disconnect** or leaving the Activity resets the header to **Disconnected**.
+The header shows the live session and the transport in use, for example **USB · Connected** or **Wi-Fi · Connected**. While the app looks for the PC, it shows **Connecting…** or **Reconnecting…** without a transport. **Check pairing** means attempts have stopped. **Disconnect** or leaving the Activity resets the header to **Disconnected**.
 
 Single checks and pairing steps display their results just below the header. **Verified** with **Disconnected** means the check succeeded and its socket closed. The next session clears the result. The [indicator](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ConnectionIndicator.kt) uses text as well as color.
 
 ## Stay connected
 
-After USB enrollment, start the matching [authenticated listener](../scripts/README.md). Tap **Connect**, choose **USB** or **Wi-Fi**, enter the PC's private IPv4 address for Wi-Fi and tap **Connect**. **Connected** means the app received a valid Host snapshot after the opening heartbeat.
+After USB enrollment, start the matching [authenticated listener](../scripts/README.md). Tap **Connect**. The first time, the app asks for the PC's private IPv4 address. Enter it to use Wi-Fi too, or leave it empty to use only USB, then tap **Connect**. **Connected** means the app received a valid Host snapshot after the opening heartbeat.
+
+From then on the app connects by itself each time it is on the screen: after you turn the screen on, rotate the tablet, return to the app, open it again or restart the tablet. Nothing runs while the app is in the background. **Disconnect** turns this off until you tap **Connect** again, which then needs no questions. The [saved choice](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ConnectionChoice.kt) holds whether to connect, the address and the last project, in private app storage outside backups.
+
+To change or remove the address, disconnect and tap **USB tools → PC address**.
 
 **Host uptime** shows the latest sample sent by the Windows Host. It refreshes about every five seconds. [HostStateSync](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/HostStateSync.kt) checks each reply against the active transport and the previous sample on that connection. The app clears the value when it detects a lost session. **Invalid reply** stops retries. Check that the Host and client builds match.
 
-The [session](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ReconnectSession.kt) checks the link every five seconds. **Reconnecting…** means it will retry the same destination after 1, 2, 4, 8, 16 and then 30 seconds between attempts. A valid acknowledgement resets the delay. **Check pairing** ends the session. Check both the pairing and the Host version before trying again. **Disconnect** or leaving the screen stops retries. Open **Connect** again after the Activity restarts.
+The [session](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ReconnectSession.kt) checks the link every five seconds. Each round of attempts tries USB and then, on a Wi-Fi network, the saved address. **Reconnecting…** means the next round starts after 1, 2, 4, 8, 16 and then 30 seconds. A valid acknowledgement resets the delay. A working session stays on its transport until it ends. If you unplug the cable, the app continues over Wi-Fi.
+
+**Check pairing** and **Invalid reply** stop the attempts on both transports, because both use the same pairing. Check the pairing and the Host version. The app keeps your choice, so it tries again the next time it opens, or when you tap **Connect**. **Disconnect** frees the connection for the USB tools.
 
 ## Verify once
 
-Select **Verify once** in the same dialog to make a single check. On Wi-Fi, the app uses ACCESS_NETWORK_STATE to select the active Wi-Fi network and binds only this socket to it. VPN and non-Wi-Fi routes are refused. The address stays in memory while the screen is open.
+While disconnected, tap **USB tools → PC address**, then **Verify once** to make a single check. With an address it checks Wi-Fi, and with an empty field it checks USB. For Wi-Fi, the app uses ACCESS_NETWORK_STATE to select the active Wi-Fi network and binds only this socket to it. VPN and non-Wi-Fi routes are refused. A verified address is saved for the next connection.
 
 **Wi-Fi verified** confirms one authenticated exchange. **Wi-Fi unavailable** indicates that the app could not select a suitable network. **Wi-Fi not verified** includes missing keys, unreachable peers, certificate failures and invalid replies. The app never falls back to USB or plaintext.
 
@@ -241,6 +247,7 @@ On macOS or Linux use `./gradlew`. The debug APK is written to `app/build/output
 - [Fullscreen](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Fullscreen.kt) controls the current window. [Fullscreen tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/FullscreenTest.kt) cover the SHIELD's API 24 path and the modern controller on API 35.
 - [MainActivity](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/MainActivity.kt) tracks positive counts by pad and restores them by local action ID after recreation. A fresh launch without saved state starts at zero.
 - [PadButton](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/PadButton.kt) draws the shape, label, count, pressed state, focus outline and check mark. It sends one typed pad event through Android's click handler. [Input tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/PadButtonTest.kt) cover cancellation, holding, keyboard input, accessibility and local action IDs.
+- [ReconnectPlan](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ReconnectPlan.kt) decides what to try and when, without Android. [Plan tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/ReconnectPlanTest.kt), [session tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/ReconnectSessionTest.kt) and [automatic connection tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/AutoConnectTest.kt) cover the order, the delays and the screen.
 - The [stacked layout](app/src/main/res/layout/test_panel.xml) and [wide layout](app/src/main/res/layout-w840dp-h480dp-land/test_panel.xml) share the same controls and behavior.
 - [Activity tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/MainActivityTest.kt) exercise simulated Android versions. [Layout tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/TabletLayoutTest.kt) write reference renders under `app/build/reports/tablet/`.
 
