@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Find the message that you see, then read its cause and what to do. App messages show on the tablet. Host messages show in the Host console or in the PowerShell window that runs a script.
+Find the message that you see, then read its cause and what to do. App messages show on the tablet. Host messages show in the log of the [Windows program](program.md), in the Host console or in the PowerShell window that runs a script.
 
 - [The build or the install fails](#the-build-or-the-install-fails)
 - [Pairing is refused](#pairing-is-refused)
@@ -54,30 +54,42 @@ These messages come from `Pair-USB.ps1`.
 | **The USB host stopped with an error.** | The Host ended with an error. The reason is above this line. | Look up that line on this page. |
 | **Check adb -d reverse --list before starting another test.** | The script could not remove its USB mapping. | Run that command and remove the ShieldBreaker line. |
 
+## The Windows program does not start or connect
+
+The first lines of its window say what is missing.
+
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| **adb.exe was not found.** | The program can't find Platform-Tools. | Choose **Choose adb.exe...** and select it. |
+| **No tablet on the cable.** while the cable is connected | USB debugging is off, the tablet asks for permission, or `adb` lost the tablet after it restarted. | Look at the tablet and reconnect the cable. If it stays, run `adb kill-server` in your Platform-Tools folder. The program starts `adb` again. |
+| It says that another Host runs | A console Host uses the pairing. | Type `host.exit` there. The program then starts by itself. |
+| It says that there is no pairing | This PC is not paired yet. | Exit the program and [pair the tablet](getting-started.md#pair-the-tablet). |
+| It says that the network is public | Windows marks this Wi-Fi or cable network as public. | If it is your own network, mark it as private in the Windows settings. |
+
 ## The tablet does not stay connected
 
 The header of the app shows the state of the connection.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| **USB · Reconnecting…** | The Host is not running, the cable is out, or the USB start script stopped. | Start `Start-UsbTest.ps1 -Authenticated` again. The app retries by itself and waits at most 30 seconds between tries. |
+| **Reconnecting…** | The Host is not running, the cable is out, or Wi-Fi can't reach the PC. | Open the [Windows program](program.md) and read its first lines. The app retries by itself and waits at most 30 seconds between tries. |
 | **Check pairing** | The tablet has no pairing, or the two sides no longer match. Retries stop. | Exit the Host, [start the pairing again](#start-the-pairing-again) and tap **Connect**. |
 | **Invalid reply** | The app and the Host do not understand each other. Retries stop. | Build both from the same revision of the code. |
-| **Disconnected** after you left the app, turned off the screen or rotated the tablet | This ends the session on purpose. | Tap **Connect**. |
-| Grants are gone after a restart | Every grant ends when the Host exits. | Allow them again. |
-| The selected project is gone | The selection ends with the session. | Choose it again under **Projects**. |
+| **Disconnected** when you open the app | You tapped **Disconnect** before, so the app does not connect by itself. | Tap **Connect**. |
+| Grants are gone after a restart | In the console, every grant ends when the Host exits. | Allow them again, or use the [Windows program](program.md), which remembers them. |
+| The selected project is gone | The project is no longer in `workspaces.json`, or its folder is gone. | Choose another under **Projects**. |
 | **Disconnect before running a USB check or changing pairing.** | **USB tools** need the connection to be free. | Tap **Disconnect** first. |
 
 ## Wi-Fi does not connect
 
-Wi-Fi needs a pairing that you made over USB. Start the Host with `.\scripts\Start-WifiTest.ps1`.
+Wi-Fi needs a pairing that you made over USB. Check **Wi-Fi** in the [Windows program](program.md#wi-fi), or start a console Host with `.\scripts\Start-WifiTest.ps1`.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
 | **Choose one local IPv4 address with -Address. Available addresses:** | The PC has no private address, or more than one. | Run the script with `-Address` and one of the listed addresses. |
-| **Use a private IPv4 address, such as 192.168.1.10.** | The app accepts only a private IPv4 address. | Type the address that the script shows. |
+| **Use a private IPv4 address, such as 192.168.1.10.** | The app accepts only a private IPv4 address. | Type the address that the program or the script shows. |
 | **Wi-Fi unavailable** | The tablet has no active Wi-Fi network without a VPN. | Connect to Wi-Fi and turn off the VPN. |
-| **Wi-Fi not verified** or **Wi-Fi · Reconnecting…** | The tablet can't reach the PC. | Check the list below. |
+| **Wi-Fi not verified** or **Reconnecting…** | The tablet can't reach the PC. | Check the list below. |
 | The tablet joins the network in the Android settings and leaves it again | The network uses WPA3. The tablet could not stay on a WPA3 network in our tests. | Put the tablet on a WPA2 network that reaches the PC. Many routers can offer one. |
 | **Wi-Fi verification unavailable. Check the pairing and local address.** | The Host could not start on that address. | Check the address and the pairing. |
 
@@ -92,14 +104,15 @@ ShieldBreaker creates and changes no firewall rule. Windows may ask you about th
 
 ## Blocked on the PC
 
-Everything that acts on the PC starts blocked. The PC owner allows it in the Host console, and it stays allowed until the Host exits.
+Everything that acts on the PC starts blocked. The PC owner allows it in the [Windows program](program.md), where it stays allowed, or in the Host console, where it ends when the Host exits.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| A tile or button shows **Blocked on the PC** or a lock | The action has no grant. | Run `action.list` to find its ID, then `action.allow` with that ID. |
-| **Blocked ·** with an action name | The same, seen after a tap. | Run the command that the message shows. For a slot, also check its [configuration](configuration.md). |
-| **Blocked on the PC. Run dev.list in the Host console to see the grant that this tool needs.** | A developer tool has no grant. | Run `dev.list`, then `dev.allow` with the grant. |
-| The Host console prints `Tablet` and `Needs dev.allow` | The tablet asked for something without its grant. | Allow it only if you want the tablet to do that. |
+| A tile or button shows **Blocked on the PC** or a lock | The action has no grant. | Tap it to see its ID. Check that ID under **Permissions** in the program, or type `action.allow` with it in the console. |
+| **Blocked ·** with an action name | The same, seen after a tap. | Allow the ID that the message shows. For a slot, also check its [configuration](configuration.md). |
+| **Blocked on the PC. Allow the permission of this tool in ShieldBreaker there.** | A developer tool has no grant. | Check it under **Permissions**. In the console, run `dev.list`, then `dev.allow` with the grant. |
+| The log shows `Tablet` and `Needs dev.allow` | The tablet asked for something without its grant. | Allow it only if you want the tablet to do that. |
+| A permission that you allowed is blocked again | Its file, script or macro changed, another tablet was paired, or `grants.json` was damaged. | Read the log, check the slot and allow it again. |
 | An agent's request is declined at once | `agent.approve` is not granted. | See [Approvals](agents.md#approvals). |
 
 All IDs are in [Console commands and permissions](console.md#action-grants).
@@ -110,11 +123,10 @@ All IDs are in [Console commands and permissions](console.md#action-grants).
 | --- | --- | --- |
 | **Shortcut failed ·** | Ctrl, Shift, Alt, the Windows key or that letter is held on the PC, or the front window runs as administrator. | Release the keys or choose another window. |
 | **Media key failed ·** | That media key is held down, or Windows refused it. | Release it and tap again. |
-| **Could not open ·** | Windows refused the start, or the target changed or is gone. | Read the Host console and check the slot. |
+| **Could not open ·** | Windows refused the start, or the target changed or is gone. | Read the log on the PC and check the slot. |
 | **Could not run ·** for a script | The script is still running, or the file changed since you pinned it. | Wait, or [pin the new hash](pc-actions.md#scripts) and restart the Host. |
-| **Could not run ·** for a macro | A step has no grant, or another macro is running. | The console names the grants that are missing. |
+| **Could not run ·** for a macro | A step has no grant, or another macro is running. | The log names the grants that are missing. |
 | **Result unknown ·** or **Duplicate ·** | The tablet can't tell whether the PC did it. | **Check the PC before trying again.** |
-| **Action limit reached** | The Host handled too many requests in this run. | Restart the Host. |
 
 ## A developer tool shows an error
 
@@ -127,9 +139,9 @@ All IDs are in [Console commands and permissions](console.md#action-grants).
 | **VS Code was not found on the PC.** | Install Visual Studio Code in its default folder. |
 | **Docker is not running on the Windows Host.** | Start Docker Desktop. |
 | **WSL is unavailable on the Windows Host.** | Check that `wsl --list` works on the PC. |
-| **Another run is in progress on the PC. Only one runs at a time.** | Wait, or type `task.stop` in the console. |
-| **The PC could not start it. Check the Host console.** | Check the program and arguments of the task. |
-| **The Host can't start this agent. Run agent.list in the Host console.** | Check the program path in [agents.json](configuration.md#agentsjson). |
+| **Another run is in progress on the PC. Only one runs at a time.** | Wait, or type `task.stop` in the console. Exiting the Host also ends it. |
+| **The PC could not start it. Check the log there.** | Check the program and arguments of the task. |
+| **The Host can't start this agent. Check agents.json and the log on the PC.** | Check the program path in [agents.json](configuration.md#agentsjson). |
 
 ## A configuration entry is ignored
 

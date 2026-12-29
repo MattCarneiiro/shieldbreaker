@@ -188,6 +188,8 @@ Don't edit these.
 | File | Content | When the Host reads it |
 | --- | --- | --- |
 | `claude-sessions.json` | ID, project folder and time of up to 10 Claude Code conversations per project and 80 in total. No text. Delete it to empty the list. | When the tablet lists saved sessions, and when it saves or removes one. |
+| `desktop.json` | Whether Wi-Fi is on in the Windows program, and the path of `adb.exe`. | When the Windows program starts. |
+| `grants.json` | The permissions that you allowed in the Windows program, for the paired tablet, with a fingerprint of each slot. Delete it while the program is closed to block everything. | When the Windows program starts the Host. |
 | `USB\pairing.json` | The Host's public certificate and the tablet's fingerprint. The private key stays in Windows. | When a paired mode starts, and during pairing. |
 | `USB\pairing.lock` | Stops two Host processes from using the pairing at once. | When a paired mode, `--pair` or `--forget` starts. |
 

@@ -22,7 +22,7 @@ internal sealed class TrayApplication : ApplicationContext
         bool showWindow)
     {
         this.host = host;
-        window = new MainWindow(host, startup, log);
+        window = new MainWindow(host, startup, log) { Icon = icons.For(TabletLink.Unavailable) };
         // The handle exists before the window shows, so that a second start can reach it.
         _ = window.Handle;
 
@@ -56,6 +56,7 @@ internal sealed class TrayApplication : ApplicationContext
     {
         var status = host.Status;
         var picture = icons.For(status.Link);
+        if (!ReferenceEquals(window.Icon, picture)) window.Icon = picture;
         if (!ReferenceEquals(icon.Icon, picture)) icon.Icon = picture;
         string text = $"ShieldBreaker: {status.Headline}";
         // Windows shows at most 127 characters.

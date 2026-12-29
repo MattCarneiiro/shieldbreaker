@@ -2,7 +2,7 @@
 
 This guide takes you from nothing to your first action: you tap a button on the tablet and the PC answers.
 
-ShieldBreaker has two parts. The **Host** is a console program on your Windows PC. The **app** runs on your SHIELD Tablet K1. In these docs, the **PC owner** is the person who uses the Host console, and the **paired tablet** is the one tablet that the PC trusts.
+ShieldBreaker has two parts. The **Host** runs on your Windows PC, behind an icon near the clock. The **app** runs on your SHIELD Tablet K1. In these docs, the **PC owner** is the person who uses the Host, and the **paired tablet** is the one tablet that the PC trusts.
 
 You can install the [release package](#install-the-release) or [build from source](#build-from-source). After that, the steps are the same.
 
@@ -149,55 +149,52 @@ Pairing gives the PC and the tablet each other's identity. You do it once.
 
 From source, the script first builds the Host. It ends with **Pins enrolled. Start the authenticated USB listener and tap Verify.** If it stops with an error, see [Pairing is refused](troubleshooting.md#pairing-is-refused).
 
-## Start the Host and connect
+## Start the program and connect
 
-Start the Host:
+Open `ShieldBreaker.Desktop.exe` in the `host` folder of the release. From source, run this instead:
 
 ```powershell
-.\scripts\Start-UsbTest.ps1 -Authenticated
+dotnet run --project host/ShieldBreaker.Desktop
 ```
 
-Wait for **Authenticated USB ready on 127.0.0.1:38471.** This window is now the Host console. Leave it open. You type [Host commands](console.md) here.
+A window opens, and an icon shows near the clock. If the window says **adb.exe was not found**, choose **Choose adb.exe...** and select it in your Platform-Tools folder. Wait for **Ready for the tablet on the cable.**
 
 On the tablet:
 
 1. Go back to the **Control deck**. Tap **Control deck** or use Android Back.
 2. Tap **Connect**.
-3. Choose **USB**, then tap **Connect**.
+3. Leave the PC address empty and tap **Connect**.
 
-The header shows **USB · Connected**. The console shows **Paired session opened.**
+The header shows **USB · Connected**.
 
 ## Run your first action
 
-Every action starts blocked. The **PC counter +1** tile shows **Blocked on the PC**. To allow it, type this in the Host console:
-
-```text
-action.allow counter.increment
-```
-
-The console answers **Allowed: counter.increment.** Wait a few seconds for the tile to unlock. Then tap **PC counter +1** on the tablet.
+Every action starts blocked. The **PC counter +1** tile shows **Blocked on the PC**. To allow it, check **counter.increment** in the window on the PC. Wait a few seconds for the tile to unlock. Then tap **PC counter +1** on the tablet.
 
 The tablet shows **PC counter · 1** and **Added 1 on the PC**. The PC did the work and sent the new value back. That is the whole idea: you allow something on the PC, then you use it from the tablet.
 
-## Stop and start again
+## Every day
 
-To stop, tap **Disconnect** on the tablet and type `host.exit` in the console.
+- Check **Start with Windows** in the window. The program then starts when you sign in.
+- The app connects by itself each time it is on the screen. Tap **Disconnect** to stop that.
+- What you allowed stays allowed until you clear its box or choose **Block everything**.
+- **Close** only hides the window. To stop the Host, right-click the icon and choose **Exit**.
 
-- Every permission ends when the Host exits. Allow your actions again next time.
-- The session ends when you leave the app, turn off the screen or rotate the tablet. Tap **Connect** again.
-- If the connection drops while the app is open, the app tries again by itself. It waits at most 30 seconds between tries.
+[The Windows program](program.md) explains the window, Wi-Fi and what the program remembers.
 
-Next time, you need only the start script and **Connect**. In a new PowerShell window, set the path and the script policy again.
+## Use the console instead
 
-## Use Wi-Fi instead
+The Host also runs in a PowerShell window, where you type [commands](console.md). There, every permission ends when the Host exits. Exit the program first. Then run one of these:
 
-Pair over USB first. Then put the tablet on a trusted Wi-Fi network that can reach the PC, and exit any running Host. Run:
+```powershell
+.\scripts\Start-UsbTest.ps1 -Authenticated
+```
 
 ```powershell
 .\scripts\Start-WifiTest.ps1
 ```
 
-Wait for **Authenticated Wi-Fi ready**. On the tablet, tap **Connect**, choose **Wi-Fi**, type the PC address that the script shows and tap **Connect**. No cable is needed. If it fails, see [Wi-Fi does not connect](troubleshooting.md#wi-fi-does-not-connect).
+Wait for **Authenticated USB ready on 127.0.0.1:38471.** or **Authenticated Wi-Fi ready**, then tap **Connect** on the tablet. Wi-Fi needs the address that the script shows, under **USB tools → PC address**. Type `host.exit` to stop.
 
 ## Next
 

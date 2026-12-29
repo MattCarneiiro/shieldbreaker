@@ -178,7 +178,7 @@ class AgentChangesToolTest {
         assertEquals("Changes · Codex · Scratch · not all shown", title())
         open()
         answer(""""status":"blocked"""")
-        assertTrue(message().contains("dev.list"))
+        assertTrue(message().contains("permission of this tool"))
     }
 
     @Test fun showsADiffThatArrivesInPartsAndGoesBackOneScreen() = withScreen {

@@ -4,7 +4,9 @@ An action is one thing that the PC can do when you tap a button: send a shortcut
 
 ## Allow an action
 
-Every action starts blocked. In the Host console:
+Every action starts blocked. In the [Windows program](program.md), check its box under **Permissions**. It stays allowed until you clear the box.
+
+In the Host console:
 
 ```text
 action.list
@@ -14,7 +16,7 @@ action.list
 action.allow app.notepad
 ```
 
-`action.list` shows each action and whether it is allowed. `action.revoke` with the ID blocks it again. `action.test` with the ID runs an allowed action from the console, so you can try it without the tablet. Every permission ends when the Host exits. The tablet can't grant anything.
+`action.list` shows each action and whether it is allowed. `action.revoke` with the ID blocks it again. `action.test` with the ID runs an allowed action from the console, so you can try it without the tablet. In the console, every permission ends when the Host exits. The tablet can't grant anything.
 
 Then add a [button](deck.md#buttons) on the tablet and choose the action. The tablet sends only the name of the action.
 
@@ -48,7 +50,7 @@ A media key goes where Windows sends it, usually to the program that plays. It i
 
 ## Files and folders
 
-Put up to four files or folders in [launch-targets.json](configuration.md#launch-targetsjson), restart the Host and allow the slot, for example `action.allow open.slot1`.
+Put up to four files or folders in [launch-targets.json](configuration.md#launch-targetsjson), restart the Host and allow the slot, for example `open.slot1`.
 
 Windows opens a file with its default app and a folder with File Explorer. Programs, scripts, shortcuts and files without an extension are refused. Use a script slot to run a script.
 
@@ -64,7 +66,7 @@ Get-FileHash C:\Users\you\Scripts\backup.ps1
 
 2. Write the path and the hash in the file.
 3. Restart the Host.
-4. Type `action.allow script.slot1`.
+4. Allow `script.slot1`.
 5. Add a button with **Run PC script 1**.
 
 The script runs on the PC with your rights, without a window and without arguments, in its own folder. The console prints its exit code when it ends. Its output is not captured or sent to the tablet. A PowerShell script follows the execution policy of the window that started the Host. One slot runs once at a time.

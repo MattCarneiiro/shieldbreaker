@@ -55,7 +55,7 @@ Client 0.12.0 sends [execute](v1/execute.json) only after the first successful s
 | `executed` | The Host ran the callback and logged its result locally. |
 | `denied` | The action lacked a grant when the Host checked it. |
 | `duplicate` | This listener already handled this request ID. The original outcome is unspecified. |
-| `limit` | The listener has recorded 4,096 unique action requests. Further new actions are blocked until restart. |
+| `limit` | Older Hosts sent this after 4,096 unique action requests. The Host now keeps the latest 4,096 request IDs and does not send it. |
 
 The sequential listener retains IDs across reconnects, including denied requests. Restarting the Host clears the ID set, grants and counter. A reply can be lost after execution. The client never retries an action or transfers pending work to another socket. Check the PC before making another request if the outcome is unknown.
 

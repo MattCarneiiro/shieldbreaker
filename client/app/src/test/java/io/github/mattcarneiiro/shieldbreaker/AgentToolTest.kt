@@ -98,7 +98,7 @@ class AgentToolTest {
     @Test fun explainsWhatIsMissing() {
         withMenu(emptyList(), ok(entry(available = "false"), entry("Two"))) {
             pick(0)
-            assertEquals("The Host can't start this agent. Run agent.list in the Host console.", message())
+            assertEquals("The Host can't start this agent. Check agents.json and the log on the PC.", message())
         }
         withMenu(emptyList(), ok(entry())) {
             pick(0)
@@ -106,6 +106,6 @@ class AgentToolTest {
         }
         withMenu(emptyList(), ok()) { assertTrue(message().contains("agents.json")) }
         withMenu(emptyList(), """"status":"no_project"""") { assertEquals("AI agents", title()) }
-        withMenu(emptyList(), """"status":"blocked"""") { assertTrue(message().contains("dev.list")) }
+        withMenu(emptyList(), """"status":"blocked"""") { assertTrue(message().contains("permission of this tool")) }
     }
 }

@@ -41,7 +41,7 @@ class MainActivityTest {
             }
             panel.complete(requireNotNull(status))
             assertTrue(result.text.startsWith("Blocked"))
-            assertTrue(result.text.contains("action.allow counter.increment"))
+            assertTrue(result.text.contains("Allow counter.increment in ShieldBreaker"))
             assertTrue(reset.performClick())
             panel.complete(requireNotNull(actions.processNext(0) {
                 assertTrue(it.encode().decodeToString().contains("counter.reset"))

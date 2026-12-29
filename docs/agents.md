@@ -10,13 +10,13 @@ A real conversation with Claude Code from the tablet has not been verified on ha
 2. Register the project folder. See [Projects](projects.md#add-a-project).
 3. List the agent in `agents.json`. See [the file format](configuration.md#agentsjson). You can list up to four.
 4. Restart the Host. It prints how many agents it loaded.
-5. Type `agent.list` in the console. An agent marked **not available** has a wrong program path.
+5. Read the log. **Skipped agent** names an entry with a problem. In the console, `agent.list` marks an agent with a wrong program path as **not available**.
 
 `program` is the full path of a local `.exe`: `codex.exe` or `claude.exe`. ShieldBreaker was checked with Codex 0.180.0, and the Claude Code support was written for version 2.1.332. Other versions may behave differently.
 
 ## Allow what the tablet may do
 
-Each permission starts blocked. Give only the ones you need, with `dev.allow` in the Host console.
+Each permission starts blocked. Give only the ones you need, in the [Windows program](program.md) or with `dev.allow` in the Host console.
 
 | Permission | What it releases to the tablet |
 | --- | --- |

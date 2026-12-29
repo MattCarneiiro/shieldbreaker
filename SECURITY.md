@@ -13,7 +13,7 @@ Include the affected revision, impact and minimal reproduction using synthetic d
 ## What ShieldBreaker protects
 
 - A paired session needs TLS 1.2 with the pinned certificates of both sides. A peer on the network or a program on the PC without the tablet key gets no session. Wi-Fi listens only on one private IPv4 address.
-- The paired tablet can do only what you allow. Everything that acts, or reads logs, output, file changes or agent text, needs a grant in the Host console. Every grant starts blocked and ends when the Host exits.
+- The paired tablet can do only what you allow. Everything that acts, or reads logs, output, file changes or agent text, needs a grant that you give on the PC. Every grant starts blocked. In the console it ends when the Host exits. The Windows program remembers it for the paired tablet until you remove it. A slot grant ends when its file, script or macro changes.
 - Without a grant, the paired tablet still sees project names, the Git summary of the selected project, task and server names, server states and which actions are allowed.
 - The tablet names entries from your own files. It sends no path, program or argument.
 - Task output, logs, agent text and changed files reach the screen without control characters. Marks that reverse the order of text show as `\uXXXX`.
@@ -21,7 +21,7 @@ Include the affected revision, impact and minimal reproduction using synthetic d
 
 ## What it does not protect
 
-- Someone who controls your Windows account. They can change the Host, its files and the programs it starts.
+- Someone who controls your Windows account. They can change the Host, the remembered grants, its files and the programs it starts.
 - Someone with root on the tablet. They can use the tablet key.
 - A lost tablet that you did not revoke. It keeps its key and can use whatever a running Host allows.
 - Code that runs because you allowed it. Scripts, tasks and agents run with your rights and use the settings of the project folder.
@@ -31,7 +31,7 @@ Include the affected revision, impact and minimal reproduction using synthetic d
 
 ## Revoke the pairing
 
-To remove one grant while the Host runs, use `action.revoke` or `dev.revoke`. To remove the pairing:
+To remove a grant, clear its box in the Windows program or choose **Block everything**. In the console, use `action.revoke` or `dev.revoke`. To remove the pairing:
 
 1. Exit the Host.
 2. On the PC, run `dotnet run --project host/ShieldBreaker.Host -- --forget`.

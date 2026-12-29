@@ -133,13 +133,15 @@ public sealed class ProgramStateTests : IDisposable
     [InlineData("task.run")]
     [InlineData("test.run")]
     [InlineData("build.run")]
+    [InlineData("git.diff")]
+    [InlineData("log.read")]
     [InlineData("docker.read")]
     [InlineData("docker.control")]
     [InlineData("agent.read")]
     [InlineData("agent.prompt")]
     [InlineData("agent.approve")]
     [InlineData("agent.cancel")]
-    public void WarnsAboutScriptsMacrosTasksDockerAndAgents(string id) =>
+    public void WarnsAboutGrantsThatDoDamageOrShowPrivateText(string id) =>
         Assert.StartsWith("Risk: ", GrantRisk.Warning(id));
 
     [Fact]

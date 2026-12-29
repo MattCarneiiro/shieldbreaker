@@ -62,14 +62,14 @@ Keep a copy of your pages, or move them to another installation.
 
 The file holds names, action IDs, widgets and the theme. It holds no pairing, address or PC path. A file can be at most 256 KB, with 64 pages and 64 buttons on a page. A file that is not valid changes nothing.
 
-Opening the file picker leaves the app, so it ends the connection. Tap **Connect** again afterwards.
+Opening the file picker leaves the app, so it ends the connection. The app connects again when you return.
 
 ## Contextual pages
 
 The deck can follow the program that you use on the PC. When Notepad is in front, for example, the tablet shows your page **Writing**.
 
 1. On the tablet, create a page named **Writing**.
-2. On the PC, type `host.window` in the Host console and switch to the program within five seconds. It prints the process name.
+2. On the PC, type `host.window` in the [Host console](console.md) and switch to the program within five seconds. It prints the process name.
 3. Add the rule to [profiles.json](configuration.md#profilesjson) and restart the Host.
 4. Connect, tap **Pages** and turn on **Follow PC context**.
 

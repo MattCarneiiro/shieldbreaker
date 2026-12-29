@@ -12,6 +12,7 @@ Read these pages in order the first time:
 
 Look up details when you need them:
 
+- [The Windows program](program.md): the window, start with Windows, Wi-Fi and permissions that stay.
 - [Configuration files](configuration.md): every file that you can write for the Host.
 - [Console commands and permissions](console.md): everything that you can type in the Host console.
 - [Version 0.1.0](release-0.1.0.md): what is in it and its known limits.
@@ -19,11 +20,11 @@ Look up details when you need them:
 
 ## Words used here
 
-- **Host**: the ShieldBreaker console program on the Windows PC.
+- **Host**: ShieldBreaker on the Windows PC, as the Windows program or in a console.
 - **App**: ShieldBreaker on the tablet.
-- **PC owner**: the person who uses the Host console.
+- **PC owner**: the person who uses the Host.
 - **Paired tablet**: the one tablet that the Host trusts.
-- **Grant**: a permission that you give in the Host console. It ends when the Host exits.
+- **Grant**: a permission that you give on the PC. The Windows program remembers it. In the console it ends when the Host exits.
 
 ## For developers
 

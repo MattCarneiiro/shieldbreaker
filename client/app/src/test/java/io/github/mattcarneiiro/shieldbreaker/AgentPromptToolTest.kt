@@ -190,7 +190,7 @@ class AgentPromptToolTest {
         send(form)
         answer(""""status":"blocked"""")
         assertFalse(form.isShowing)
-        assertTrue(shadowOf(dialog).message.toString().contains("dev.list"))
+        assertTrue(shadowOf(dialog).message.toString().contains("permission of this tool"))
         assertEquals("Fix it", input(open()).text.toString())
     }
 

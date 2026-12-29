@@ -100,6 +100,34 @@ public sealed class DesktopHostTests : IAsyncDisposable
     private static string Status(JsonNode reply) => reply["status"]!.GetValue<string>();
 
     [Fact]
+    public async Task ThePermissionsOfTheTabletSurviveARestartUntilTheOwnerRemovesThem()
+    {
+        var first = Create();
+        await first.Check();
+        Assert.True(first.Grants!.SetAllowed("counter.increment", true));
+        await first.DisposeAsync();
+
+        var second = Create();
+        await second.Check();
+        using (var tablet = await Connect(usb!))
+        {
+            await tablet.Request("heartbeat");
+            Assert.Equal("executed", Status(await Tap(tablet)));
+        }
+        second.Grants!.BlockAll();
+        await second.DisposeAsync();
+
+        var third = Create();
+        await third.Check();
+        Assert.DoesNotContain(third.Grants!.List(), grant => grant.Allowed);
+        using (var tablet = await Connect(usb!))
+        {
+            await tablet.Request("heartbeat");
+            Assert.Equal("denied", Status(await Tap(tablet)));
+        }
+    }
+
+    [Fact]
     public async Task WithoutAPairingItSaysWhatToDoAndStartsNothingUntilThereIsOne()
     {
         paired = false;

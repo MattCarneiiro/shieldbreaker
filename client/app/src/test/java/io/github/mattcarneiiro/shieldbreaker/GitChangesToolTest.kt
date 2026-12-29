@@ -190,7 +190,7 @@ class GitChangesToolTest {
         }
         open()
         answer(""""status":"blocked"""")
-        assertTrue(message().contains("dev.list"))
+        assertTrue(message().contains("permission of this tool"))
     }
 
     @Test fun aLostConnectionClosesTheScreenWithoutOpeningAnother() = withScreen {

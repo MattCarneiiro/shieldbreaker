@@ -82,25 +82,25 @@ internal sealed class HostServices : IDisposable
         foreach (var warning in configured?.Warnings ?? []) output.WriteLine(warning);
         workspaces = configured?.Registry ?? WorkspaceRegistry.Empty;
         if (workspaces.All.Count > 0)
-            output.WriteLine($"Workspaces loaded: {workspaces.All.Count}. See workspace.list.");
+            output.WriteLine($"Workspaces loaded: {workspaces.All.Count}.");
         gitStatus = paired ? pc.Git() : null;
         var taskConfiguration = windows
             ? TaskLaunch.Load(File(TaskLaunch.FileName), workspaces, System.IO.File.Exists) : null;
         foreach (var warning in taskConfiguration?.Warnings ?? []) output.WriteLine(warning);
         tasks = taskConfiguration?.Tasks ?? [];
-        if (tasks.Count > 0) output.WriteLine($"Tasks loaded: {tasks.Count}. See task.list.");
+        if (tasks.Count > 0) output.WriteLine($"Tasks loaded: {tasks.Count}.");
         taskRunner = new TaskRunner(Environment.SystemDirectory, line => output.WriteLine(line));
         var localServers = windows ? LocalServers.Load(File(LocalServers.FileName)) : null;
         foreach (var warning in localServers?.Warnings ?? []) output.WriteLine(warning);
         servers = localServers?.Servers ?? LocalServers.Empty;
-        if (servers.All.Count > 0) output.WriteLine($"Local servers loaded: {servers.All.Count}. See server.list.");
+        if (servers.All.Count > 0) output.WriteLine($"Local servers loaded: {servers.All.Count}.");
         var agentConfiguration = windows
             ? AgentConfiguration.Load(File(AgentConfiguration.FileName), System.IO.File.Exists) : null;
         foreach (var warning in agentConfiguration?.Warnings ?? []) output.WriteLine(warning);
         // The hub is created before the grants, so it reads them through this field when an agent asks.
         agents = new AgentHub(agentConfiguration?.Agents ?? [], pc.Agents(), line => output.WriteLine(line),
             mayApprove: () => dev?.IsAllowed(AgentPermissions.Approve.Id) == true);
-        if (agents.Agents.Count > 0) output.WriteLine($"Agents loaded: {agents.Agents.Count}. See agent.list.");
+        if (agents.Agents.Count > 0) output.WriteLine($"Agents loaded: {agents.Agents.Count}.");
         var savedAgents = new AgentSavedSessions(agents);
         // Developer requests from the tablet. Add one handler per line.
         var docker = pc.Docker();
@@ -181,16 +181,16 @@ internal sealed class HostServices : IDisposable
         if (targets is not null)
         {
             foreach (var warning in targets.Warnings) output.WriteLine(warning);
-            if (targets.Targets.Count > 0) output.WriteLine($"Launch targets loaded: {targets.Targets.Count}. See action.list.");
+            if (targets.Targets.Count > 0) output.WriteLine($"Launch targets loaded: {targets.Targets.Count}.");
         }
         if (scripts is not null)
         {
             foreach (var warning in scripts.Warnings) output.WriteLine(warning);
-            if (scripts.Scripts.Count > 0) output.WriteLine($"Authorized scripts loaded: {scripts.Scripts.Count}. See action.list.");
+            if (scripts.Scripts.Count > 0) output.WriteLine($"Authorized scripts loaded: {scripts.Scripts.Count}.");
         }
         foreach (var warning in macroWarnings) output.WriteLine(warning);
         int macroCount = registry.List().Count(action => MacroLaunch.IsId(action.Id));
-        if (macroCount > 0) output.WriteLine($"Macros loaded: {macroCount}. See action.list.");
+        if (macroCount > 0) output.WriteLine($"Macros loaded: {macroCount}.");
     }
 
     public void Dispose()

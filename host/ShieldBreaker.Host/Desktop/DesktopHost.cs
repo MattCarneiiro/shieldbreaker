@@ -230,7 +230,8 @@ internal sealed class DesktopHost : IAsyncDisposable
             try
             {
                 started.ReportConfiguration();
-                // Load and save the permissions here, through started.Grants. No connection is open yet (U-002).
+                // Before any connection opens, so the tablet never sees a state that the owner did not leave.
+                GrantStore.Attach(started.Grants, environment.Folder, pairing.ClientPin, log.WriteLine);
             }
             catch
             {
@@ -238,7 +239,9 @@ internal sealed class DesktopHost : IAsyncDisposable
                 throw;
             }
             services = started;
-            log.WriteLine("ShieldBreaker Host started. All permissions start blocked.");
+            int allowed = started.Grants.List().Count(grant => grant.Allowed);
+            log.WriteLine(allowed == 0 ? "ShieldBreaker Host started. Everything is blocked."
+                : $"ShieldBreaker Host started. Permissions allowed: {allowed}.");
             return "";
         }
         catch (Exception error)

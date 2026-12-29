@@ -106,7 +106,7 @@ class DockerControlRequestTest {
             "busy" to "Another operation on this container is still running.",
             "docker_unavailable" to "Docker is not running on the Windows Host.",
             "failed" to "The Windows Host could not request this action.",
-            "blocked" to "Blocked on the PC. Run dev.list in the Host console to see the grant that this tool needs."
+            "blocked" to "Blocked on the PC. Allow the permission of this tool in ShieldBreaker there."
         )) {
             stopWeb()
             answer(queue, "docker_control", """"status":"$status"""")
