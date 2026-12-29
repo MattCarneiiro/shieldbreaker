@@ -49,6 +49,8 @@ public class PairingTests
             string hostPin;
             using (var created = store.Enroll(pin)) hostPin = created.HostPin;
             using (var retry = store.Enroll(pin)) Assert.Equal(hostPin, retry.HostPin);
+            using (var marked = store.Enroll("\uFEFF" + pin)) Assert.Equal(hostPin, marked.HostPin);
+            Assert.Throws<InvalidDataException>(() => store.Enroll("\uFEFF\uFEFF" + pin));
             Assert.Throws<InvalidDataException>(() => store.Enroll(stranger.GetCertHashString(HashAlgorithmName.SHA256)));
             using var loaded = store.Load();
             Assert.Equal(hostPin, loaded.HostPin);

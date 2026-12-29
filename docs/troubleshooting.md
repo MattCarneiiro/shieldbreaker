@@ -33,7 +33,7 @@ These messages come from `Pair-USB.ps1`.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| **Connect one trusted tablet and select Pair USB > Prepare in the debug app.** | The script can't read the tablet: no tablet, more than one, not authorized, or **Prepare** not done. | Connect only the tablet, tap **USB tools → Pair USB → Prepare**, wait for **Ready to pair** and run the script again. For **ShieldBreaker Dev**, add `-Dev`. |
+| **Connect one trusted tablet and select Pair USB > Prepare in the app.** | The script can't read the tablet: no tablet, more than one, not authorized, or **Prepare** not done. | Connect only the tablet, tap **USB tools → Pair USB → Prepare**, wait for **Ready to pair** and run the script again. For **ShieldBreaker Dev**, add `-Dev`. |
 | **Cannot inspect the saved Host pin.** | `adb` failed while it read the tablet. | Reconnect the same tablet and run the script again. |
 | **The tablet already has a Host. Verify or forget the old pairing first.** | The tablet is paired with another PC, or this PC removed its pairing. | [Start the pairing again](#start-the-pairing-again). |
 | **Enrollment refused. Close the active Host and check the existing pairing.** | A Host is running, or this PC trusts another tablet or an older key of this one. One Windows user trusts one tablet. | Exit every Host. If it still fails, [start the pairing again](#start-the-pairing-again). |
@@ -158,7 +158,15 @@ Leaving the tablet on a charger for a long time without watching it has not been
 This removes the old pairing on both sides.
 
 1. Exit every Host.
-2. On the PC, in the project folder, run:
+2. On the PC, run the command for your copy.
+
+From the folder of the release:
+
+```powershell
+.\host\ShieldBreaker.Host.exe --forget
+```
+
+From source:
 
 ```powershell
 dotnet run --project host/ShieldBreaker.Host -- --forget
