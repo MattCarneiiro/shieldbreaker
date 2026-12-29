@@ -13,8 +13,10 @@ import javax.net.ssl.SSLProtocolException
 
 /** One foreground owner, one worker and at most one live socket. */
 internal class ReconnectSession(
-    private val attempt: (ProbeConnection, () -> Unit) -> Unit,
-    private val notify: (State) -> Unit,
+    private val plan: ReconnectPlan,
+    private val attempt: (ProbeConnection, Route, () -> Unit) -> Unit,
+    /** The route is null while no transport is in use. */
+    private val notify: (State, Route?) -> Unit,
     private val pause: (Long) -> Unit = { Thread.sleep(it) }
 ) : Closeable {
     enum class State { CONNECTING, CONNECTED, RETRYING, REJECTED, INVALID_REPLY }
@@ -25,39 +27,46 @@ internal class ReconnectSession(
     fun start() = worker.start()
 
     private fun run() {
-        var delay = 1000L
+        var current: Route? = null
         try {
-            notify(State.CONNECTING)
+            notify(State.CONNECTING, null)
             while (!stopped) {
-                val connection = ProbeConnection()
-                active = connection
-                try {
-                    connection.use {
-                        if (stopped) return
-                        attempt(it) {
-                            delay = 1000L
-                            if (!stopped) notify(State.CONNECTED)
+                for (route in plan.round()) {
+                    current = route
+                    var worked = false
+                    val connection = ProbeConnection()
+                    active = connection
+                    try {
+                        connection.use {
+                            if (stopped) return
+                            attempt(it, route) {
+                                worked = true
+                                plan.connected()
+                                if (!stopped) notify(State.CONNECTED, route)
+                            }
                         }
+                    } catch (error: IOException) {
+                        if (error is SSLPeerUnverifiedException || error is ProtocolException) throw error
+                        if ((error is SSLHandshakeException || error is SSLProtocolException) &&
+                            !interruptedTransport(error)) throw error
+                        // A lost network, closed socket or read timeout can recover.
+                    } finally {
+                        active = null
                     }
-                } catch (error: IOException) {
-                    if (error is SSLPeerUnverifiedException || error is ProtocolException) throw error
-                    if ((error is SSLHandshakeException || error is SSLProtocolException) &&
-                        !interruptedTransport(error)) throw error
-                    // A lost network, closed socket or read timeout can recover.
-                } finally {
-                    active = null
+                    if (stopped) return
+                    // A session that worked is over. The transport is chosen again in a new round.
+                    if (worked) break
                 }
-                if (stopped) return
-                notify(State.RETRYING)
-                pause(delay)
-                delay = minOf(delay * 2, 30_000L)
+                notify(State.RETRYING, null)
+                pause(plan.nextPause())
             }
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
         } catch (_: ProtocolException) {
-            if (!stopped) notify(State.INVALID_REPLY)
+            if (!stopped) notify(State.INVALID_REPLY, current)
         } catch (_: Exception) {
-            if (!stopped) notify(State.REJECTED)
+            // The pairing key is the same for every transport, so one rejection stops all of them.
+            if (!stopped) notify(State.REJECTED, current)
         }
     }
 

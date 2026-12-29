@@ -35,6 +35,8 @@ internal static class ScriptLaunch
 
     internal static string Id(int slot) => $"script.slot{slot}";
 
+    internal static string Fingerprint(AuthorizedScript script) => GrantStore.Hash(script.Path, script.Sha256);
+
     internal static bool IsId(string id) =>
         id.Length == 12 && id.StartsWith("script.slot", StringComparison.Ordinal) && id[11] is >= '1' and <= '4';
 

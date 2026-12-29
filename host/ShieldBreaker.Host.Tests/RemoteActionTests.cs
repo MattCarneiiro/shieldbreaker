@@ -130,18 +130,26 @@ public class RemoteActionTests
     }
 
     [Fact]
-    public void FullHistoryRefusesNewWorkWithoutEvictingEarlyRequests()
+    public void FullHistoryForgetsTheOldestRequestAndStillRefusesTheLatest()
     {
         var protocol = new ProbeProtocol(registry);
-        var first = Request(Guid.NewGuid());
-        Send(protocol, first, "denied");
-        for (int i = 1; i < ProbeProtocol.MaxActionRequests; i++)
+        var oldest = Request(Guid.NewGuid());
+        var second = Request(Guid.NewGuid());
+        Send(protocol, oldest, "denied");
+        Send(protocol, second, "denied");
+        for (int i = 2; i < ProbeProtocol.MaxActionRequests; i++)
             Send(protocol, Request(Guid.NewGuid()), "denied");
         registry.SetAllowed("counter.increment", true);
-        Send(protocol, first, "duplicate");
-        var limit = Send(protocol, Fixture("execute_feedback"), "limit");
-        Assert.Null(JsonNode.Parse(limit.Body)!["counterValue"]);
-        Assert.Equal(1L, registry.TryRun("counter.increment")?.CounterValue);
+        Send(protocol, oldest, "duplicate");
+
+        // One more than the history holds still runs, and pushes out only the oldest ID.
+        var latest = Request(Guid.NewGuid());
+        Send(protocol, latest, "executed");
+
+        Send(protocol, second, "duplicate");
+        Send(protocol, latest, "duplicate");
+        Send(protocol, oldest, "executed");
+        Assert.Equal(3L, registry.TryRun("counter.increment")?.CounterValue);
     }
 
     [Fact]

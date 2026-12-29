@@ -8,8 +8,27 @@ namespace ShieldBreaker.Host;
 
 internal enum ConnectionState { Off, UsbDiagnostic, WaitingUsb, WaitingWifi, ConnectedUsb, ConnectedWifi }
 
+/// <summary>A running listener. The program shows its state and closes it.</summary>
+internal interface IListener : IAsyncDisposable
+{
+    ConnectionState State { get; }
+}
+
+/// <summary>
+/// What the paired listeners of one Host share, so that USB and Wi-Fi together hold one session and one record of
+/// the requests.
+/// </summary>
+internal sealed class SharedSession(ProbeProtocol protocol)
+{
+    internal ProbeProtocol Protocol => protocol;
+
+    // One paired session at a time. It also guards the protocol state, which is not thread safe. Its wait handle is
+    // never used, so it needs no disposal.
+    internal SemaphoreSlim Gate { get; } = new(1, 1);
+}
+
 // Only authenticated sessions have access to the counter registry, never the console.
-internal sealed class ProbeServer : IAsyncDisposable
+internal sealed class ProbeServer : IListener
 {
     internal const int DefaultPort = 38471;
     internal const int WifiPort = 38472;
@@ -17,7 +36,7 @@ internal sealed class ProbeServer : IAsyncDisposable
     internal const int MaxPending = 8;
     private readonly bool wifi;
     private readonly TcpListener listener;
-    private readonly ProbeProtocol protocol;
+    private readonly SharedSession shared;
     private readonly HostRuntime runtime;
     private readonly Pairing? pairing;
     private readonly WorkspaceRegistry workspaces;
@@ -26,28 +45,28 @@ internal sealed class ProbeServer : IAsyncDisposable
     // Oldest first. The lock also keeps a connection from being closed after it was disposed.
     private readonly List<PendingPeer> pending = [];
     private readonly Lock pendingGate = new();
-    // One paired session at a time. It also guards the protocol state, which is not thread safe.
-    private readonly SemaphoreSlim sessionGate = new(1, 1);
     private volatile ConnectionState state;
 
     internal int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
-    internal ConnectionState State => state;
+    public ConnectionState State => state;
     private ConnectionState Listening => pairing is null ? ConnectionState.UsbDiagnostic :
         wifi ? ConnectionState.WaitingWifi : ConnectionState.WaitingUsb;
 
     public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null,
         IPAddress? wifiAddress = null, HostRuntime? runtime = null, ActionRegistry? actions = null,
         Func<string?>? activeProfile = null, WorkspaceRegistry? workspaces = null,
-        Func<Workspace, GitResult>? gitStatus = null, DevRequests? dev = null)
+        Func<Workspace, GitResult>? gitStatus = null, DevRequests? dev = null, SharedSession? session = null)
     {
         this.runtime = runtime ?? new HostRuntime(TimeProvider.System);
         wifi = wifiAddress is not null;
         if (wifi && (pairing is null || !IsPrivateAddress(wifiAddress!.ToString())))
             throw new ArgumentException("Wi-Fi requires pairing and a private IPv4 address.");
+        if (session is not null && pairing is null)
+            throw new ArgumentException("A shared session requires pairing.");
         this.pairing = pairing;
         this.workspaces = workspaces ?? WorkspaceRegistry.Empty;
-        protocol = new ProbeProtocol(pairing is null ? null : actions, pairing is null ? null : activeProfile,
-            pairing is null ? null : gitStatus, pairing is null ? null : dev);
+        shared = session ?? new SharedSession(new ProbeProtocol(pairing is null ? null : actions,
+            pairing is null ? null : activeProfile, pairing is null ? null : gitStatus, pairing is null ? null : dev));
         listener = new TcpListener(wifiAddress ?? IPAddress.Loopback, wifi ? WifiPort : port);
         listener.ExclusiveAddressUse = true;
         listener.Start(backlog: MaxPending);
@@ -120,9 +139,9 @@ internal sealed class ProbeServer : IAsyncDisposable
             }, deadline.Token);
             if (!tls.IsMutuallyAuthenticated || !tls.IsEncrypted) return;
             Release(waiting);
-            if (!await sessionGate.WaitAsync(0, deadline.Token))
+            if (!await shared.Gate.WaitAsync(0, deadline.Token))
             {
-                await sessionGate.WaitAsync(deadline.Token);
+                await shared.Gate.WaitAsync(deadline.Token);
                 // The wait for the other session does not count against this one.
                 deadline.CancelAfter(TimeSpan.FromSeconds(8));
             }
@@ -132,7 +151,7 @@ internal sealed class ProbeServer : IAsyncDisposable
             }
             finally
             {
-                sessionGate.Release();
+                shared.Gate.Release();
             }
         }
         catch (Exception error) when (error is AuthenticationException or OperationCanceledException or IOException)
@@ -201,7 +220,7 @@ internal sealed class ProbeServer : IAsyncDisposable
                 HostSnapshot? snapshot = inSession
                     ? new HostSnapshot(wifi, runtime.Uptime.Ticks / TimeSpan.TicksPerSecond)
                     : null;
-                var reply = protocol.Respond(body, !wifi, authenticated, snapshot, projects);
+                var reply = shared.Protocol.Respond(body, !wifi, authenticated, snapshot, projects);
                 if (reply is null) return;
                 if (inSession && reply.LogMessage.Length > 0) output.WriteLine(reply.LogMessage);
 
@@ -245,7 +264,6 @@ internal sealed class ProbeServer : IAsyncDisposable
             listener.Stop();
             state = ConnectionState.Off;
             shutdown.Dispose();
-            sessionGate.Dispose();
         }
     }
 

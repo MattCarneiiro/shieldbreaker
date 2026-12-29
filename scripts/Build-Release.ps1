@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-Builds the release package: the Host with its own .NET runtime, the app and the start scripts in one ZIP file.
+Builds the release package: the Windows program and the console Host with their own .NET runtime, the app and the
+start scripts in one ZIP file.
 
 .DESCRIPTION
 The version comes from versionName in client/app/build.gradle. The script publishes nothing and writes only to the
@@ -44,10 +45,16 @@ foreach ($folder in 'host', 'app', 'scripts') {
     New-Item -ItemType Directory -Path (Join-Path $package $folder) -Force | Out-Null
 }
 
-& $dotnet publish (Join-Path $root 'host/ShieldBreaker.Host') -c Release -r win-x64 --self-contained `
-    -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-    -p:DebugType=none "-p:Version=$version" --nologo -o (Join-Path $package 'host')
-if ($LASTEXITCODE -ne 0) { throw 'The Host build failed.' }
+# The program and the console Host go to the same folder. The console Host comes last, because publishing the
+# program also copies files of the Host project that it references.
+foreach ($project in 'ShieldBreaker.Desktop', 'ShieldBreaker.Host') {
+    & $dotnet publish (Join-Path $root "host/$project") -c Release -r win-x64 --self-contained `
+        -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+        -p:DebugType=none "-p:Version=$version" --nologo -o (Join-Path $package 'host')
+    if ($LASTEXITCODE -ne 0) { throw "The build of $project failed." }
+}
+# Left over from the reference. Each executable carries its own.
+Remove-Item -LiteralPath (Join-Path $package 'host/ShieldBreaker.Host.runtimeconfig.json') -ErrorAction SilentlyContinue
 
 $previous = @{ JAVA_HOME = $env:JAVA_HOME; ANDROID_HOME = $env:ANDROID_HOME }
 if ($JavaHome) { $env:JAVA_HOME = $JavaHome }

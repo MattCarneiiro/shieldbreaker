@@ -20,7 +20,7 @@ The folder must be the root of the repository, the one that holds `.git`. Git mu
 
 ## See what changed
 
-1. Type `dev.allow git.diff` in the Host console. A diff can hold secrets from your files, so this has its own permission.
+1. Allow `git.diff` in the [Windows program](program.md), or type `dev.allow git.diff` in the Host console. A diff can hold secrets from your files, so this has its own permission.
 2. In the Git status dialog, tap **View changes**. The button appears when tracked files have staged or unstaged changes.
 3. Tap a file to see its diff. **Back** returns one screen.
 
@@ -28,7 +28,7 @@ A file with staged and unstaged edits appears twice. Added lines start with `+` 
 
 ## The Dev menu
 
-The **Dev** button opens the developer tools. It is disabled while disconnected. A tool that needs a permission says **Blocked on the PC** until you allow it with `dev.allow` in the Host console. `dev.list` shows all of them.
+The **Dev** button opens the developer tools. It is disabled while disconnected. A tool that needs a permission says **Blocked on the PC** until you allow it in the [Windows program](program.md), or with `dev.allow` in the Host console. `dev.list` shows all of them there.
 
 | Tool | Permission | Needs a selected project |
 | --- | --- | --- |

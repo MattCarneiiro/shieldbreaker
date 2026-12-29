@@ -1,8 +1,8 @@
 # Host console
 
-The Host reads one command per line in its own window. The tablet can't type here or change a grant. Command IDs ignore case and surrounding spaces. An unknown command prints the list.
+The console Host reads one command per line in its own window. The [Windows program](program.md) has no console. There, you allow permissions with boxes. The tablet can't type here or change a grant. Command IDs ignore case and surrounding spaces. An unknown command prints the list.
 
-Every grant starts blocked and ends when the Host exits.
+In the console, every grant starts blocked and ends when the Host exits. The console does not read or change what the Windows program remembers.
 
 ## Commands
 

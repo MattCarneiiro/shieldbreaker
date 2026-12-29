@@ -41,6 +41,8 @@ class MainActivity : Activity() {
     private var session: ReconnectSession? = null
     private lateinit var connect: Button
     private var lastAddress = ""
+    private lateinit var choice: ConnectionChoice
+    internal var link = PcLink { probe, wifi, events -> pairedLink(probe, wifi, events) }
     private enum class Screen { DECK, TOUCH, TOOLS }
     private var screen = Screen.DECK
     private lateinit var pages: DeckPages
@@ -81,16 +83,27 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.back_to_deck).setOnClickListener { show(Screen.DECK) }
         val unresolved = savedInstanceState?.getString(STATE_UNRESOLVED)
         remote = RemotePanel(this, RemoteAction.entries.firstOrNull { it.id == unresolved })
+        choice = ConnectionChoice(this)
+        lastAddress = choice.wifi?.hostAddress.orEmpty()
         projects = ProjectPicker(findViewById(R.id.projects))
+        projects.onRemember = { choice.project = it }
         devMenu = DevMenu(findViewById(R.id.dev_menu), DevMenu.TOOLS, projects)
         projects.onViewChanges = { GitChangesScreen(devMenu, it, projects::showGitStatus).show() }
         notices = AgentNotices(this, devMenu)
-        connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.wifi)
+        connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.pc_address, R.id.verify, R.id.wifi)
             .map { findViewById(it) }
         connect = findViewById(R.id.wifi)
         connect.setOnClickListener {
-            if (session == null) connectionDialog() else disconnect()
+            when {
+                session != null -> {
+                    choice.automatic = false
+                    disconnect()
+                }
+                choice.automatic == null -> connectionDialog()
+                else -> connectByItself()
+            }
         }
+        findViewById<Button>(R.id.pc_address).setOnClickListener { connectionDialog() }
         findViewById<Button>(R.id.test_usb).setOnClickListener { checkConnection(Action.HELLO) }
         findViewById<Button>(R.id.identify).setOnClickListener { checkConnection(Action.IDENTIFY) }
         findViewById<Button>(R.id.verify).setOnClickListener { checkConnection(Action.VERIFY) }
@@ -168,7 +181,7 @@ class MainActivity : Activity() {
         }
         for ((role, ids) in listOf(
             R.color.primary to listOf(R.id.app_title, R.id.deck_title, R.id.touch_title,
-                R.id.progress_label, R.id.usb_tools_title, R.id.test_usb, R.id.identify, R.id.pair),
+                R.id.progress_label, R.id.usb_tools_title, R.id.test_usb, R.id.identify, R.id.pair, R.id.pc_address),
             R.color.secondary to listOf(R.id.empty_page, R.id.touch_instructions, R.id.tools_hint),
             R.color.lime to listOf(R.id.pages, R.id.choose_theme, R.id.layout_file, R.id.back_to_deck, R.id.reset, R.id.projects, R.id.dev_menu),
             R.color.canvas to listOf(R.id.wifi, R.id.verify)
@@ -180,7 +193,7 @@ class MainActivity : Activity() {
         for (id in listOf(R.id.reset, R.id.back_to_deck)) {
             findViewById<TextView>(id).compoundDrawableTintList = iconTint
         }
-        val checkButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair)
+        val checkButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.pc_address)
         // Keep dark lettering on the light divider-colored diagnostics in High contrast.
         for (id in checkButtons) {
             findViewById<Button>(id).apply {
@@ -467,13 +480,9 @@ class MainActivity : Activity() {
 
     private fun connectionDialog() {
         val form = layoutInflater.inflate(R.layout.connect_dialog, null)
-        val transport = form.findViewById<RadioGroup>(R.id.transport)
         val input = form.findViewById<EditText>(android.R.id.edit).apply {
             setText(lastAddress)
             selectAll()
-        }
-        transport.setOnCheckedChangeListener { _, id ->
-            input.visibility = if (id == R.id.use_usb) View.GONE else View.VISIBLE
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.connect_title)
@@ -484,53 +493,40 @@ class MainActivity : Activity() {
             .setPositiveButton(R.string.connect, null)
             .show()
         fun submit(continuous: Boolean) {
-            val usb = transport.checkedRadioButtonId == R.id.use_usb
-            val address = if (usb) null else WifiTarget.parse(input.text.toString())
-            if (!usb && address == null) {
+            val text = input.text.toString()
+            val address = WifiTarget.parse(text)
+            // An empty address means USB only.
+            if (text.isNotEmpty() && address == null) {
                 input.error = getString(R.string.wifi_invalid)
                 return
             }
-            if (!usb) lastAddress = input.text.toString()
+            lastAddress = text
             dialog.dismiss()
-            if (continuous) startSession(address)
-            else checkConnection(if (usb) Action.VERIFY else Action.WIFI, address)
+            if (continuous) {
+                choice.wifi = address
+                // A screen that came back while the dialog was open may already hold the previous address.
+                if (session != null) disconnect()
+                connectByItself()
+            } else checkConnection(if (address == null) Action.VERIFY else Action.WIFI, address)
         }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { submit(true) }
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { submit(false) }
     }
 
-    private fun startSession(address: InetAddress?) {
+    private fun connectByItself() {
+        choice.automatic = true
+        startSession()
+    }
+
+    private fun startSession() {
         if (session != null || activeProbe != null) return
-        val transport = if (address == null) R.string.usb else R.string.wifi
         lateinit var owner: ReconnectSession
         owner = ReconnectSession(
-            attempt = { probe, ready ->
-                val factory = try {
-                    UsbPairing(noBackupFilesDir).socketFactory()
-                } catch (error: java.io.IOException) {
-                    throw java.security.KeyStoreException("Pairing unavailable", error)
-                }
-                probe.maintain(address, factory, { wifiNetwork().bindSocket(it) }, ready,
-                    onActions = { actions -> runOnUiThread { if (session === owner) remote.attach(actions) } },
-                    onResult = { feedback -> runOnUiThread { if (session === owner) remote.complete(feedback) } },
-                    includeProfile = { automaticProfiles },
-                    onProjectsReady = { requests -> runOnUiThread { if (session === owner) projects.attach(requests) } },
-                    onProjectReply = { reply -> runOnUiThread { if (session === owner) projects.receive(reply) } },
-                    onGitStatus = { reply -> runOnUiThread { if (session === owner) projects.receiveGit(reply) } },
-                    onDevReady = { queue -> runOnUiThread { if (session === owner) devMenu.attach(queue) } },
-                    onDevReply = { deliver -> runOnUiThread { if (session === owner) deliver() } },
-                    onNoticesReady = { queue -> runOnUiThread { if (session === owner) notices.attach(queue) } }
-                ) { snapshot ->
-                    runOnUiThread {
-                        if (session === owner) {
-                            indicator.snapshot(snapshot)
-                            remote.update(snapshot.allowed)
-                            updateContextProfile(snapshot.profile)
-                        }
-                    }
-                }
+            plan = ReconnectPlan(choice.wifi, ::onWifi),
+            attempt = { probe, route, ready ->
+                link.run(probe, (route as? Route.Wifi)?.address, events(owner, ready))
             },
-            notify = { state ->
+            notify = { state, route ->
                 runOnUiThread {
                     if (session !== owner) return@runOnUiThread
                     if (state == ReconnectSession.State.RETRYING) {
@@ -542,7 +538,11 @@ class MainActivity : Activity() {
                     }
                     if (state == ReconnectSession.State.REJECTED || state == ReconnectSession.State.INVALID_REPLY)
                         releaseSession()
-                    indicator.session(state, transport)
+                    indicator.session(state, when (route) {
+                        Route.Usb -> R.string.usb
+                        is Route.Wifi -> R.string.wifi
+                        null -> null
+                    })
                 }
             }
         )
@@ -553,6 +553,54 @@ class MainActivity : Activity() {
         owner.start()
     }
 
+    /** Every callback is dropped once its session is no longer the one on the screen. */
+    private fun events(owner: ReconnectSession, ready: () -> Unit): LinkEvents {
+        fun onScreen(update: () -> Unit) = runOnUiThread { if (session === owner) update() }
+        return LinkEvents(
+            ready = ready,
+            actions = { actions -> onScreen { remote.attach(actions) } },
+            result = { feedback -> onScreen { remote.complete(feedback) } },
+            projects = { requests ->
+                onScreen {
+                    projects.attach(requests)
+                    selectLastProject()
+                }
+            },
+            projectReply = { reply -> onScreen { projects.receive(reply) } },
+            gitStatus = { reply -> onScreen { projects.receiveGit(reply) } },
+            devQueue = { queue -> onScreen { devMenu.attach(queue) } },
+            devReply = { deliver -> onScreen(deliver) },
+            notices = { queue -> onScreen { notices.attach(queue) } },
+            snapshot = { snapshot ->
+                onScreen {
+                    indicator.snapshot(snapshot)
+                    remote.update(snapshot.allowed)
+                    updateContextProfile(snapshot.profile)
+                }
+            },
+            includeProfile = { automaticProfiles }
+        )
+    }
+
+    private fun pairedLink(probe: ProbeConnection, wifi: InetAddress?, events: LinkEvents) {
+        val factory = try {
+            UsbPairing(noBackupFilesDir).socketFactory()
+        } catch (error: java.io.IOException) {
+            throw java.security.KeyStoreException("Pairing unavailable", error)
+        }
+        probe.maintain(wifi, factory, { wifiNetwork().bindSocket(it) }, events.ready,
+            onActions = events.actions, onResult = events.result, includeProfile = events.includeProfile,
+            onProjectsReady = events.projects, onProjectReply = events.projectReply,
+            onGitStatus = events.gitStatus, onDevReady = events.devQueue, onDevReply = events.devReply,
+            onNoticesReady = events.notices, onSnapshot = events.snapshot)
+    }
+
+    private fun selectLastProject() {
+        val name = choice.project ?: return
+        projects.select(name) { selected -> if (!selected) choice.project = null }
+    }
+
+    /** Closes the session and keeps the choice to connect again. */
     private fun disconnect() {
         releaseSession()
         indicator.reset()
@@ -581,6 +629,13 @@ class MainActivity : Activity() {
             throw WifiUnavailable()
         }
         return network
+    }
+
+    private fun onWifi() = try {
+        wifiNetwork()
+        true
+    } catch (_: WifiUnavailable) {
+        false
     }
 
     private fun pairingDialog() {
@@ -627,6 +682,8 @@ class MainActivity : Activity() {
                 else -> R.string.pairing_error
             }
             runOnUiThread {
+                // A verified address is the latest one of the PC.
+                if (action == Action.WIFI && message != null && activeProbe === probe) choice.wifi = address
                 finishProbe(probe, message ?: getString(error), if (message == null) R.color.amber else R.color.lime)
             }
         }
@@ -676,6 +733,7 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         widgets.start()
+        if (choice.automatic == true) startSession()
     }
 
     override fun onStop() {

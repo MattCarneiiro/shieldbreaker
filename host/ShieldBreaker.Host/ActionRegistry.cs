@@ -7,7 +7,9 @@ internal sealed record ActionOutcome(string Message, long? CounterValue = null, 
     public static ActionOutcome Counter(long value) => new($"Counter: {value}", value);
 }
 
-internal sealed record ActionDefinition(string Id, string Description, Func<ActionOutcome> Run);
+// A slot action also has a fingerprint of what it does, so that a saved grant ends when the slot changes.
+internal sealed record ActionDefinition(string Id, string Description, Func<ActionOutcome> Run,
+    string? Fingerprint = null);
 internal sealed record ActionStatus(string Id, string Description, bool Allowed);
 
 // Only the Host supplies definitions and callbacks. Only the console changes grants.
@@ -44,6 +46,8 @@ internal sealed class ActionRegistry
             return catalog.Values.Select(entry =>
                 new ActionStatus(entry.Id, entry.Description, allowed.Contains(entry.Id))).ToArray();
     }
+
+    public string? Fingerprint(string id) => catalog.TryGetValue(id, out var entry) ? entry.Fingerprint : null;
 
     public bool SetAllowed(string id, bool enabled)
     {
@@ -122,7 +126,8 @@ internal sealed class ActionRegistry
                 definitions.Add(new ActionDefinition(TargetLaunch.Id(target.Slot), $"Open {kind}: {target.Path}",
                     () => openTarget(target)
                         ? new ActionOutcome($"Open requested: slot {target.Slot} ({kind}).")
-                        : new ActionOutcome($"Could not open slot {target.Slot} ({kind}).", Succeeded: false)));
+                        : new ActionOutcome($"Could not open slot {target.Slot} ({kind}).", Succeeded: false),
+                    TargetLaunch.Fingerprint(target)));
             }
         }
         if (runScript is not null)
@@ -132,7 +137,7 @@ internal sealed class ActionRegistry
             {
                 string kind = script.Kind == ScriptKind.PowerShell ? "PowerShell" : "batch";
                 definitions.Add(new ActionDefinition(ScriptLaunch.Id(script.Slot), $"Run {kind} script: {script.Path}",
-                    () => runScript(script)));
+                    () => runScript(script), ScriptLaunch.Fingerprint(script)));
             }
         }
         if (macroRunner is not null)
@@ -148,7 +153,7 @@ internal sealed class ActionRegistry
                     continue;
                 }
                 definitions.Add(new ActionDefinition(MacroLaunch.Id(macro.Slot), MacroLaunch.Describe(macro),
-                    () => macroRunner.Start(macro)));
+                    () => macroRunner.Start(macro), MacroLaunch.Fingerprint(macro)));
             }
         }
         var registry = new ActionRegistry(definitions.ToArray());

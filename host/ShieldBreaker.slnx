@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="ShieldBreaker.Desktop/ShieldBreaker.Desktop.csproj" />
   <Project Path="ShieldBreaker.Host.Tests/ShieldBreaker.Host.Tests.csproj" />
   <Project Path="ShieldBreaker.Host/ShieldBreaker.Host.csproj" />
 </Solution>

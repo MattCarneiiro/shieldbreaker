@@ -36,7 +36,7 @@ Complete USB pairing once, exit the USB Host and connect the tablet to a trusted
 .\scripts\Start-WifiTest.ps1
 ```
 
-If the PC has multiple private addresses, pass the intended one with `-Address`. Use `-HostExecutable` for a standalone Host. Wait for **Authenticated Wi-Fi ready**, tap **Connect → Wi-Fi** on the tablet, enter the displayed PC address and tap **Verify once**. Expect **Wi-Fi verified** and one **Paired Wi-Fi peer authenticated.** message. Type `host.exit` to stop listening.
+If the PC has multiple private addresses, pass the intended one with `-Address`. Use `-HostExecutable` for a standalone Host. Wait for **Authenticated Wi-Fi ready**, open **USB tools → PC address** on the tablet, enter the displayed PC address and tap **Verify once**. Expect **Wi-Fi verified** and one **Paired Wi-Fi peer authenticated.** message. Type `host.exit` to stop listening.
 
 The Wi-Fi check uses TCP 38472. It requires neither ADB nor a USB cable after enrollment. The launcher leaves firewall rules unchanged. If verification fails, check the selected network, routing, client isolation, the Windows inbound policy and the existing pairing.
 
@@ -52,7 +52,7 @@ Use matching builds. After connecting, compare **Host uptime** on the tablet wit
 
 ## Check automatic reconnection
 
-1. Start either authenticated launcher above. Tap **Connect**, select the matching transport, enter the displayed address for Wi-Fi and tap **Connect**. Wait for **Connected** and **Paired session opened.**
+1. Start either authenticated launcher above. For Wi-Fi, enter the displayed address under **USB tools → PC address**. Tap **Connect**. Wait for **Connected** and **Paired session opened.**
 2. Type `host.exit`. Keep the tablet screen open until it shows **Reconnecting…**. Restart the same launcher with the same options. The USB launcher recreates its own reverse mapping.
 3. Wait for **Connected** without tapping again. After repeated failures the app waits up to 30 seconds between attempts. Tap **Disconnect** and check for **Paired session closed.** Enter `host.exit` to finish.
 

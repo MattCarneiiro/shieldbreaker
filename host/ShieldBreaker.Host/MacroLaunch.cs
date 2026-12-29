@@ -112,6 +112,15 @@ internal static class MacroLaunch
 
     internal static string Describe(Macro macro) => "Run macro: " + string.Join(", ", macro.Steps);
 
+    /// <summary>Covers every step in order, with each condition and both of its branches.</summary>
+    internal static string Fingerprint(Macro macro) => GrantStore.Hash(Parts(macro.Steps));
+
+    // A condition goes in as an object, so the hash has every property of its own type.
+    private static object[] Parts(IReadOnlyList<MacroStep>? steps) => [.. (steps ?? []).Select(step =>
+        step.If is { } condition
+            ? new object?[] { "if", condition.GetType().Name, condition, Parts(step.Then), Parts(step.Else) }
+            : [step.Action, step.DelayMs])];
+
     /// <summary>Reads the owner's list once at startup. Problems skip entries but never stop the Host.</summary>
     internal static MacroConfiguration Load(string file)
     {

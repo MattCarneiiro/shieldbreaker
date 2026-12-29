@@ -49,6 +49,8 @@ internal sealed class HostServices : IDisposable
     private readonly LocalServers servers;
     private readonly AgentHub agents;
     private readonly DevRequests dev;
+    // Made with the first paired listener.
+    private SharedSession? shared;
 
     internal HostServices(string folder, TextWriter output, bool paired, HostDevices? devices = null)
     {
@@ -80,25 +82,25 @@ internal sealed class HostServices : IDisposable
         foreach (var warning in configured?.Warnings ?? []) output.WriteLine(warning);
         workspaces = configured?.Registry ?? WorkspaceRegistry.Empty;
         if (workspaces.All.Count > 0)
-            output.WriteLine($"Workspaces loaded: {workspaces.All.Count}. See workspace.list.");
+            output.WriteLine($"Workspaces loaded: {workspaces.All.Count}.");
         gitStatus = paired ? pc.Git() : null;
         var taskConfiguration = windows
             ? TaskLaunch.Load(File(TaskLaunch.FileName), workspaces, System.IO.File.Exists) : null;
         foreach (var warning in taskConfiguration?.Warnings ?? []) output.WriteLine(warning);
         tasks = taskConfiguration?.Tasks ?? [];
-        if (tasks.Count > 0) output.WriteLine($"Tasks loaded: {tasks.Count}. See task.list.");
+        if (tasks.Count > 0) output.WriteLine($"Tasks loaded: {tasks.Count}.");
         taskRunner = new TaskRunner(Environment.SystemDirectory, line => output.WriteLine(line));
         var localServers = windows ? LocalServers.Load(File(LocalServers.FileName)) : null;
         foreach (var warning in localServers?.Warnings ?? []) output.WriteLine(warning);
         servers = localServers?.Servers ?? LocalServers.Empty;
-        if (servers.All.Count > 0) output.WriteLine($"Local servers loaded: {servers.All.Count}. See server.list.");
+        if (servers.All.Count > 0) output.WriteLine($"Local servers loaded: {servers.All.Count}.");
         var agentConfiguration = windows
             ? AgentConfiguration.Load(File(AgentConfiguration.FileName), System.IO.File.Exists) : null;
         foreach (var warning in agentConfiguration?.Warnings ?? []) output.WriteLine(warning);
         // The hub is created before the grants, so it reads them through this field when an agent asks.
         agents = new AgentHub(agentConfiguration?.Agents ?? [], pc.Agents(), line => output.WriteLine(line),
             mayApprove: () => dev?.IsAllowed(AgentPermissions.Approve.Id) == true);
-        if (agents.Agents.Count > 0) output.WriteLine($"Agents loaded: {agents.Agents.Count}. See agent.list.");
+        if (agents.Agents.Count > 0) output.WriteLine($"Agents loaded: {agents.Agents.Count}.");
         var savedAgents = new AgentSavedSessions(agents);
         // Developer requests from the tablet. Add one handler per line.
         var docker = pc.Docker();
@@ -137,15 +139,29 @@ internal sealed class HostServices : IDisposable
             new AgentNoticesHandler(agents, () => dev?.IsAllowed(AgentPermissions.Read.Id) == true),
             new AgentApprovalHandler(agents),
             new AgentAnswerHandler(agents));
+        Grants = new HostGrants(registry, dev);
     }
 
     internal DevRequests Requests => dev;
 
+    internal HostGrants Grants { get; }
+
+    /// <summary>Running work that an exit of the Host would end: a task, or an agent in a turn.</summary>
+    internal bool HasRunningWork => taskRunner.Latest is { State: RunState.Running } ||
+        agents.Sessions().Any(session => session.Snapshot.State is
+            AgentState.Starting or AgentState.Working or AgentState.Waiting);
+
+    /// <summary>Paired listeners of one Host share their session, over USB and Wi-Fi.</summary>
     internal ProbeServer CreateServer(HostRuntime runtime, Pairing? pairing, IPAddress? wifi,
-        int port = ProbeServer.DefaultPort) =>
-        new(output, port, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
-            activeProfile: () => profiles?.Profiles.Resolve(devices.Foreground), workspaces: workspaces,
-            gitStatus: gitStatus, dev: dev);
+        int port = ProbeServer.DefaultPort)
+    {
+        Func<string?> activeProfile = () => profiles?.Profiles.Resolve(devices.Foreground);
+        return new(output, port, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
+            activeProfile: activeProfile, workspaces: workspaces, gitStatus: gitStatus, dev: dev,
+            // The program opens USB and Wi-Fi from two tasks, and both must get the same object.
+            session: pairing is null ? null : LazyInitializer.EnsureInitialized(ref shared,
+                () => new SharedSession(new ProbeProtocol(registry, activeProfile, gitStatus, dev))));
+    }
 
     /// <summary>Prints what the tablet may be granted, then returns the console commands.</summary>
     internal CommandDispatcher CreateCommands(HostRuntime runtime, Func<ConnectionState> connection)
@@ -153,22 +169,28 @@ internal sealed class HostServices : IDisposable
         var commands = new HostCommands(runtime, connection);
         if (paired)
             output.WriteLine("Actions are available to the paired tablet after explicit grants. All start blocked.");
+        ReportConfiguration();
+        return new CommandDispatcher(commands, new WindowCommands(devices.Foreground, Thread.Sleep, output.WriteLine),
+            new ActionCommands(registry), new WorkspaceCommands(workspaces, Directory.Exists), new DevCommands(dev),
+            new TaskCommands(tasks, taskRunner), new ServerCommands(servers), new AgentCommands(agents));
+    }
+
+    /// <summary>Prints the configured slots and why an entry was skipped.</summary>
+    internal void ReportConfiguration()
+    {
         if (targets is not null)
         {
             foreach (var warning in targets.Warnings) output.WriteLine(warning);
-            if (targets.Targets.Count > 0) output.WriteLine($"Launch targets loaded: {targets.Targets.Count}. See action.list.");
+            if (targets.Targets.Count > 0) output.WriteLine($"Launch targets loaded: {targets.Targets.Count}.");
         }
         if (scripts is not null)
         {
             foreach (var warning in scripts.Warnings) output.WriteLine(warning);
-            if (scripts.Scripts.Count > 0) output.WriteLine($"Authorized scripts loaded: {scripts.Scripts.Count}. See action.list.");
+            if (scripts.Scripts.Count > 0) output.WriteLine($"Authorized scripts loaded: {scripts.Scripts.Count}.");
         }
         foreach (var warning in macroWarnings) output.WriteLine(warning);
         int macroCount = registry.List().Count(action => MacroLaunch.IsId(action.Id));
-        if (macroCount > 0) output.WriteLine($"Macros loaded: {macroCount}. See action.list.");
-        return new CommandDispatcher(commands, new WindowCommands(devices.Foreground, Thread.Sleep, output.WriteLine),
-            new ActionCommands(registry), new WorkspaceCommands(workspaces, Directory.Exists), new DevCommands(dev),
-            new TaskCommands(tasks, taskRunner), new ServerCommands(servers), new AgentCommands(agents));
+        if (macroCount > 0) output.WriteLine($"Macros loaded: {macroCount}.");
     }
 
     public void Dispose()

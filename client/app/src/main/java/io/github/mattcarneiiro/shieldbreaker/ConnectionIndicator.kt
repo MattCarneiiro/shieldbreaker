@@ -29,7 +29,8 @@ internal class ConnectionIndicator(private val header: TextView, private val res
         show(context.getString(R.string.disconnected), R.color.secondary)
     }
 
-    fun session(state: ReconnectSession.State, transport: Int) {
+    /** A null transport means that no transport is in use. */
+    fun session(state: ReconnectSession.State, transport: Int?) {
         val (label, color) = when (state) {
             ReconnectSession.State.CONNECTING -> R.string.connecting to R.color.secondary
             ReconnectSession.State.CONNECTED -> R.string.connected to R.color.lime
@@ -39,7 +40,9 @@ internal class ConnectionIndicator(private val header: TextView, private val res
         }
         result.visibility = View.INVISIBLE
         result.text = ""
-        show(context.getString(R.string.session_status, context.getString(transport), context.getString(label)), color)
+        val text = context.getString(label)
+        show(if (transport == null) text else
+            context.getString(R.string.session_status, context.getString(transport), text), color)
     }
 
     fun check(message: String, color: Int) {

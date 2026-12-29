@@ -104,7 +104,7 @@ class TabletLayoutTest {
             file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
             root.findViewById<View>(R.id.open_tools).performClick()
             layout()
-            listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.verify, R.id.back_to_deck).forEach(::visible)
+            listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.pc_address, R.id.verify, R.id.back_to_deck).forEach(::visible)
             root.findViewById<View>(R.id.back_to_deck).performClick()
             root.findViewById<View>(R.id.open_touch).performClick()
             layout()

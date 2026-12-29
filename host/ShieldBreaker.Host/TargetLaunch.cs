@@ -36,6 +36,8 @@ internal static class TargetLaunch
 
     internal static string Id(int slot) => $"open.slot{slot}";
 
+    internal static string Fingerprint(LaunchTarget target) => GrantStore.Hash(target.Kind.ToString(), target.Path);
+
     /// <summary>Reads a small JSON file. Windows PowerShell 5.1 writes UTF-8 with a byte order mark, so skip it.</summary>
     internal static ReadOnlyMemory<byte> ReadJson(string file)
     {

@@ -76,7 +76,7 @@ class TaskToolTest {
         answer("ok", list(last("running", "null", 2)))
         assertEquals("Pack · Scratch", title)
         assertTrue(message.startsWith("Running for 2 s."))
-        assertTrue("run task.output" in message)
+        assertTrue("Tap Output" in message)
         click(AlertDialog.BUTTON_NEUTRAL)
         answer("ok", list(last("failed", "3", 75)))
         assertTrue(message.startsWith("Failed after 1 min 15 s. Exit code 3."))

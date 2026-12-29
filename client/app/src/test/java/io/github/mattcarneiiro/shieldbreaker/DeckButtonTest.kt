@@ -265,7 +265,7 @@ class DeckButtonTest {
             panel.bindCustom(listOf(button to config.action))
             val result = activity.findViewById<TextView>(R.id.action_result)
             for ((status, title, detail) in listOf(
-                Triple(ActionStatus.DENIED, "Blocked · PC target 3", "Configure this slot on the PC, then run action.allow open.slot3."),
+                Triple(ActionStatus.DENIED, "Blocked · PC target 3", "Configure this slot on the PC, then allow open.slot3 there."),
                 Triple(ActionStatus.FAILED, "Could not open · PC target 3", null),
                 Triple(ActionStatus.EXECUTED, "Launch requested · PC target 3", null)
             )) {
@@ -310,9 +310,9 @@ class DeckButtonTest {
             assertNull(queue.processNext(0) { error("Editing ran a script") })
             val result = activity.findViewById<TextView>(R.id.action_result)
             for ((status, title, detail) in listOf(
-                Triple(ActionStatus.DENIED, "Blocked · PC script 2", "Pin this script on the PC, then run action.allow script.slot2."),
-                Triple(ActionStatus.FAILED, "Could not run · PC script 2", "It may still be running or changed since it was pinned. Check the Host console."),
-                Triple(ActionStatus.EXECUTED, "Script started · PC script 2", "The script runs on the PC. Its result stays in the Host console.")
+                Triple(ActionStatus.DENIED, "Blocked · PC script 2", "Pin this script on the PC, then allow script.slot2 there."),
+                Triple(ActionStatus.FAILED, "Could not run · PC script 2", "It may still be running or changed since it was pinned. Check the log on the PC."),
+                Triple(ActionStatus.EXECUTED, "Script started · PC script 2", "The script runs on the PC. Its result stays in the log there.")
             )) {
                 button.performClick()
                 assertFalse(button.isEnabled)
@@ -412,9 +412,9 @@ class DeckButtonTest {
             assertNull(queue.processNext(0) { error("Editing ran a macro") })
             val result = activity.findViewById<TextView>(R.id.action_result)
             for ((status, title, detail) in listOf(
-                Triple(ActionStatus.DENIED, "Blocked · PC macro 4", "Define this macro on the PC, then run action.allow macro.slot4."),
-                Triple(ActionStatus.FAILED, "Could not run · PC macro 4", "A step may need its own grant, or another macro is running. Check the Host console."),
-                Triple(ActionStatus.EXECUTED, "Macro started · PC macro 4", "Its steps run on the PC. Progress stays in the Host console.")
+                Triple(ActionStatus.DENIED, "Blocked · PC macro 4", "Define this macro on the PC, then allow macro.slot4 there."),
+                Triple(ActionStatus.FAILED, "Could not run · PC macro 4", "A step may need its own permission, or another macro is running. Check the log on the PC."),
+                Triple(ActionStatus.EXECUTED, "Macro started · PC macro 4", "Its steps run on the PC. Progress stays in the log there.")
             )) {
                 button.performClick()
                 assertFalse(button.isEnabled)

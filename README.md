@@ -6,14 +6,15 @@ ShieldBreaker turns an NVIDIA SHIELD Tablet K1 into a control panel for a Window
 
 ## What works
 
-- Pair one tablet with your PC over USB, then connect over USB or Wi-Fi.
+- Pair one tablet with your PC over USB. After that the app connects by itself, over USB or Wi-Fi.
+- Run the Host behind an icon near the clock, start it with Windows and allow or block each permission in a window.
 - Arrange buttons and widgets on your own pages, change the theme, export the layout and let the deck follow the program in front.
 - Send shortcuts and media keys, open apps, files and folders, and run your own scripts and macros.
 - Choose a project to check Git status, open VS Code, run tasks, tests and builds, and read their output.
 - Watch local servers, control Docker containers and open a WSL terminal.
 - Start Codex and Claude Code agents, follow their sessions and file changes, and answer their approval requests.
 
-Everything that acts on the PC starts blocked. Only the person at the PC can allow it, and every permission ends when the Host exits. [Security](SECURITY.md) explains what ShieldBreaker protects and what it does not.
+Everything that acts on the PC starts blocked. Only the person at the PC can allow it. The [Windows program](docs/program.md) remembers what you allowed until you remove it. [Security](SECURITY.md) explains what ShieldBreaker protects and what it does not.
 
 ## Documentation
 
