@@ -18,6 +18,7 @@ internal sealed record HostDevices
     public Func<WslDistributions> Wsl { get; init; } = WslDistributions.ForThisPc;
     public Func<VsCodeOpen> VsCode { get; init; } = VsCodeOpen.CreateForWindows;
     public Func<Func<Workspace, GitResult>> Git { get; init; } = () => GitStatus.FromPath().Read;
+    public InputDevice Input { get; init; } = InputDevice.Windows;
     public Func<IGitChanges> GitChanges { get; init; } = GitDiff.FromPath;
 
     // Add one adapter per line.
@@ -48,6 +49,7 @@ internal sealed class HostServices : IDisposable
     private readonly TaskRunner taskRunner;
     private readonly LocalServers servers;
     private readonly AgentHub agents;
+    private readonly RemoteInput input;
     private readonly DevRequests dev;
     // Made with the first paired listener.
     private SharedSession? shared;
@@ -108,7 +110,11 @@ internal sealed class HostServices : IDisposable
         var wsl = pc.Wsl();
         var gitChanges = pc.GitChanges();
         var listedChanges = new GitListed();
+        input = new RemoteInput(pc.Input, TimeProvider.System);
         dev = new DevRequests(
+            new InputPointerHandler(input),
+            new InputTextHandler(input),
+            new InputKeyHandler(input),
             pc.VsCode(),
             new DockerListRequest(docker, listedContainers),
             new DockerControlRequest(docker, listedContainers, output),
@@ -195,6 +201,7 @@ internal sealed class HostServices : IDisposable
 
     public void Dispose()
     {
+        input.Dispose();
         try
         {
             agents.Dispose();

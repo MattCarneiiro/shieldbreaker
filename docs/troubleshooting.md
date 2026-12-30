@@ -131,6 +131,9 @@ All IDs are in [Console commands and permissions](console.md#action-grants).
 | What you see | Cause | What to do |
 | --- | --- | --- |
 | **Shortcut failed ·** | Ctrl, Shift, Alt, the Windows key or that letter is held on the PC, or the front window runs as administrator. | Release the keys or choose another window. |
+| **The PC did not take the click** or **the keys** | The PC is locked, or someone holds Ctrl, Shift, Alt or the Windows key there. | Unlock the PC and let go of the keys. |
+| **ShieldBreaker is in the way** | The pointer or the keyboard is on the window of ShieldBreaker, which the tablet can't use. | Point at another window, or close that one on the PC. |
+| The mouse and the keyboard do nothing, without a message | The program in front runs as administrator. | Use it at the PC. |
 | **Media key failed ·** | That media key is held down, or Windows refused it. | Release it and tap again. |
 | **Could not open ·** | Windows refused the start, or the target changed or is gone. | Read the log on the PC and check the slot. |
 | **Could not run ·** for a script | The script is still running, or the file changed since you pinned it. | Wait, or [pin the new hash](pc-actions.md#scripts) and restart the Host. |

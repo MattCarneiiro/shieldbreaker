@@ -150,9 +150,13 @@ public sealed partial class DocumentationTests : IDisposable
         var saved = new AgentSavedSessions(agents);
         var git = new GitDiff(null);
         var changes = new GitListed();
+        var input = new RemoteInput(new(_ => 0, _ => false, () => false, () => false), TimeProvider.System);
         IDevRequest[] requests =
         [
             VsCodeOpen.CreateForWindows(),
+            new InputPointerHandler(input),
+            new InputTextHandler(input),
+            new InputKeyHandler(input),
             new DockerListRequest(docker, listed),
             new DockerControlRequest(docker, listed, TextWriter.Null),
             new TaskListHandler([], runner),

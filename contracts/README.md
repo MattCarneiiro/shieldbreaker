@@ -154,6 +154,25 @@ Only `ok` has `data`, with `containers` and `truncated`. Each container has an `
 
 The Host reads the container's state again before acting. `requested` does not mean that the operation succeeded. Send `docker_list` again to see the state. The client never resends a control request.
 
+## Version 1 · Mouse and keyboard
+
+Three [developer requests](#version-1--developer-requests) act on the PC as its mouse and keyboard. Each reply has no `data` and one of these statuses:
+
+| Status | Meaning |
+| --- | --- |
+| `done` | Windows accepted the input. It doesn't tell when a program that runs as administrator ignored it. |
+| `protected` | The input was for a window of ShieldBreaker, which the tablet can't use. |
+| `failed` | Windows refused it, or the person at the PC holds a key that would change it. |
+| `blocked` | The grant is missing. |
+
+[input_pointer](v1/input_pointer.json) needs the `input.mouse` grant. Its arguments are an `action` and the decimal integers `x` and `y` from -4096 to 4096. `move` moves the pointer by both. `scroll` turns the wheel by `y`, where 120 is one notch and a positive number goes up, and `x` is `0`. `click`, `rightclick`, `down` and `up` have two zeros. `down` holds the left button until `up`. The Host releases it after two seconds without a pointer request, so the client repeats a `move` of zero while the user holds it. See the [schema](v1/input_pointer.schema.json).
+
+[input_text](v1/input_text.json) needs the `input.keyboard` grant and types a `text` of 1 to 200 UTF-16 code units in the window in front. Line feeds and tabs press their keys. Other control characters are not allowed. The Host log holds the length only. See the [schema](v1/input_text.schema.json).
+
+[input_key](v1/input_key.json) needs the same grant. Its `key` is `enter`, `backspace`, `delete`, `tab`, `escape`, `left`, `up`, `right`, `down`, `start` for the Windows key, `switch` for Alt+Tab, or `copy`, `cut`, `paste`, `undo` or `save` for the usual chord with Ctrl. See the [schema](v1/input_key.schema.json).
+
+The client sends the next input after the reply to the last one and adds up the movements that wait. It never sends an input again.
+
 ## Version 1 · Authorized tasks
 
 [tasks_list](v1/tasks_list.json) needs no arguments and no grant, because the PC owner's task file is the opt-in. [tasks_list_ack](v1/tasks_list_ack.json) has the status `ok` or `no_project`. A successful `data` object holds the selected `project` name, up to eight `tasks` with a `name` and a `kind`, and `last`. That is null, or the latest run of the Host when it belongs to the selected project: `name`, `kind`, `state`, `exitCode` and whole `seconds`. The state is `running`, `succeeded`, `failed`, `timed_out` or `stopped`. `exitCode` is null unless the process exited by itself. This reply can use frames of up to 4096 bytes. See the [schema](v1/tasks_list.schema.json).
@@ -333,6 +352,12 @@ Test-Json -Path v1/execute_macro.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_macro_ack.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_media.json -SchemaFile v1/execute.schema.json
 Test-Json -Path v1/execute_media_ack.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/input_pointer.json -SchemaFile v1/input_pointer.schema.json
+Test-Json -Path v1/input_pointer_ack.json -SchemaFile v1/input_pointer.schema.json
+Test-Json -Path v1/input_text.json -SchemaFile v1/input_text.schema.json
+Test-Json -Path v1/input_text_ack.json -SchemaFile v1/input_text.schema.json
+Test-Json -Path v1/input_key.json -SchemaFile v1/input_key.schema.json
+Test-Json -Path v1/input_key_ack.json -SchemaFile v1/input_key.schema.json
 Test-Json -Path v1/tasks_list.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_list_ack.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_run.json -SchemaFile v1/tasks_run.schema.json

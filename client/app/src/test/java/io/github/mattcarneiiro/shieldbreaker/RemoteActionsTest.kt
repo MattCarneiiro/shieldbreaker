@@ -197,4 +197,16 @@ class RemoteActionsTest {
         actions.close()
         assertNull(actions.processNext(0) { error("Unexpected send") })
     }
+
+    @Test(timeout = 10_000)
+    fun aMovementEndsTheWaitOfTheWorkerAtOnce() {
+        RemoteActions().use { actions ->
+            val input = InputQueue(actions.wake)
+            val worker = Thread { actions.processNext(java.util.concurrent.TimeUnit.MINUTES.toNanos(5)) { error("No action") } }
+            worker.start()
+            input.move(1, 1)
+            worker.join()
+            assertFalse(input.isEmpty)
+        }
+    }
 }

@@ -42,6 +42,24 @@ On the tablet, the place **Control** shows every action. You can also put the on
 
 A success message means that Windows accepted the request. Check the PC for the effect.
 
+## Mouse and keyboard
+
+Tap **Mouse and keyboard** on **Home** or **Control**. The person at the PC allows two permissions: `input.mouse` and `input.keyboard`. Whoever holds the tablet can then use the PC like the person in front of it, so allow them only while you want that.
+
+| On the tablet | On the PC |
+| --- | --- |
+| Slide one finger on the surface | The pointer moves. |
+| Tap | A click. |
+| Tap with two fingers | A click with the right button. |
+| Slide two fingers | The window under the pointer scrolls. |
+| Hold **Left button** and slide another finger on the surface | It drags. |
+| Write in the field and tap **Send** | The program in front gets the text, with accents and emoji. |
+| **Enter**, **Erase**, the arrows, **Copy** and the other pieces | The key or the shortcut of that name. **Switch** is Alt+Tab and **Start** is the Windows key. |
+
+Nothing leaves the tablet before you tap **Send**. The log on the PC shows how many characters were typed, not which. If the PC refuses a part of a long text, the field keeps the rest.
+
+The tablet can't use the window of ShieldBreaker, the lock screen, the questions of User Account Control or a program that runs as administrator. For the last one Windows gives no error.
+
 ## Shortcuts and media keys
 
 A shortcut goes to the window that is in front on the PC at that moment. The Host refuses it while Ctrl, Shift, Alt, the Windows key or that letter is held down. A program that runs as administrator may not receive it.
