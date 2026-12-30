@@ -1,41 +1,43 @@
 <resources>
-    <color name="canvas">#0D1016</color>
-    <color name="primary">#F3F6FB</color>
-    <color name="secondary">#B4BDCD</color>
-    <color name="lime">#C2FA70</color>
-    <color name="amber">#FFC17C</color>
-    <color name="divider">#2A303B</color>
-    <color name="deck_surface">#191E28</color>
-    <color name="contrast_canvas">#000000</color>
-    <color name="contrast_primary">#FFFFFF</color>
-    <color name="contrast_secondary">#E8E8E8</color>
-    <color name="contrast_accent">#FAEF55</color>
-    <color name="contrast_warning">#FFD18B</color>
-    <color name="contrast_divider">#969696</color>
-    <color name="contrast_surface">#181818</color>
-
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/canvas</item>
-        <item name="android:colorAccent">@color/lime</item>
+        <!-- The mark shows until the first frame. The plate covers it later. -->
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:colorAccent">@color/light</item>
         <!-- Use the platform font. A literal theme font breaks button inflation on the API 24 SHIELD. -->
-        <item name="android:statusBarColor">@color/canvas</item>
+        <item name="android:statusBarColor">@color/shell_low</item>
         <item name="android:navigationBarColor">@color/canvas</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
     </style>
 
-    <style name="LauncherTile">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
-        <item name="android:importantForAccessibility">yes</item>
+    <!-- GlassDialog draws the panel, the rows and the buttons. -->
+    <style name="PanelTheme" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/light</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
+        <item name="android:textColorHint">@color/ink_faint</item>
+        <item name="android:textColorAlertDialogListItem">@color/ink</item>
+        <item name="android:windowAnimationStyle">@style/PanelMotion</item>
+        <item name="android:backgroundDimAmount">0.72</item>
+    </style>
+
+    <style name="PanelTheme.Contrast">
+        <item name="android:colorAccent">@color/contrast_light</item>
+        <item name="android:textColorPrimary">@color/contrast_ink</item>
+        <item name="android:textColorSecondary">@color/contrast_ink_soft</item>
+        <item name="android:textColorHint">@color/contrast_ink_faint</item>
+        <item name="android:textColorAlertDialogListItem">@color/contrast_ink</item>
+    </style>
+
+    <style name="PanelMotion">
+        <item name="android:windowEnterAnimation">@anim/panel_in</item>
+        <item name="android:windowExitAnimation">@anim/panel_out</item>
     </style>
 
     <style name="Pad">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:layout_margin">6dp</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:importantForAccessibility">yes</item>

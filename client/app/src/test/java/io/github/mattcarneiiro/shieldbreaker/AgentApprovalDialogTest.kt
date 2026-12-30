@@ -172,10 +172,11 @@ class AgentApprovalDialogTest {
         tap(allow(dialog))
         assertNull(queue.take())
 
-        scroll.scrollTo(0, text.height - scroll.height - 1)
+        val end = text.height - (scroll.height - scroll.paddingTop - scroll.paddingBottom)
+        scroll.scrollTo(0, end - 1)
         idle()
         assertFalse(allow(dialog).isEnabled)
-        scroll.scrollTo(0, text.height - scroll.height)
+        scroll.scrollTo(0, end)
         idle()
         assertTrue(allow(dialog).isEnabled)
         // It was seen, so it stays possible.

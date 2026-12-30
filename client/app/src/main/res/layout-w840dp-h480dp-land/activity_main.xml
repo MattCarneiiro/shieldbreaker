@@ -1,0 +1,12 @@
+<io.github.mattcarneiiro.shieldbreaker.PlateLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/plate"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="horizontal" android:baselineAligned="false">
+        <io.github.mattcarneiiro.shieldbreaker.DockView android:id="@+id/dock"
+            android:layout_width="104dp" android:layout_height="match_parent" />
+        <include layout="@layout/stage" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" />
+    </LinearLayout>
+</io.github.mattcarneiiro.shieldbreaker.PlateLayout>

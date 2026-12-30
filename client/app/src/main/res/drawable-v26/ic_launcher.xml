@@ -1,0 +1,6 @@
+<!-- Written by design/build.py. Change design/ instead. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/shell" />
+    <foreground android:drawable="@drawable/ic_launcher_front" />
+    <monochrome android:drawable="@drawable/ic_launcher_front" />
+</adaptive-icon>

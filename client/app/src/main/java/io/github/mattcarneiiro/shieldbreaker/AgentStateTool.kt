@@ -1,6 +1,5 @@
 package io.github.mattcarneiiro.shieldbreaker
 
-import android.app.AlertDialog
 import android.content.Context
 import java.util.UUID
 
@@ -105,7 +104,7 @@ internal object CurrentSessionOption : AgentOption {
     }
 
     private fun dialog(menu: DevMenu, project: String, agent: AgentInfo, message: Int) =
-        AlertDialog.Builder(menu.context)
+        GlassDialog(menu.context)
             .setTitle(menu.context.getString(R.string.agent_title, agent.name, project))
             .setMessage(message)
 }

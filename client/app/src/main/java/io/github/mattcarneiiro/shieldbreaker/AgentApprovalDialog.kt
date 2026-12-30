@@ -87,14 +87,14 @@ internal class AgentApprovalDialog(
     private val session: Long,
     private val back: () -> Unit
 ) {
-    private val builder = AlertDialog.Builder(menu.context)
+    private val builder = GlassDialog(menu.context, Tone.HEAT)
     private val context = builder.context
     private val status = TextView(context).apply {
         setPadding(0, 0, 0, dp(8))
         setText(R.string.agent_session_loading)
     }
     private val heading = TextView(context).apply {
-        setTextAppearance(android.R.style.TextAppearance_Material_Subhead)
+        Look.heading(this)
         setPadding(0, 0, 0, dp(8))
         textDirection = View.TEXT_DIRECTION_LTR
     }
@@ -105,6 +105,7 @@ internal class AgentApprovalDialog(
     }
     private val scroll = ScrollView(context).apply {
         isScrollbarFadingEnabled = false
+        Look.page(this)
         addView(detail)
     }
     private val handler = Handler(Looper.getMainLooper())
@@ -228,7 +229,7 @@ internal class AgentApprovalDialog(
     }
 
     private fun tell(message: Int) {
-        menu.show(AlertDialog.Builder(menu.context)
+        menu.show(GlassDialog(menu.context, Tone.HEAT)
             .setTitle(context.getString(R.string.agent_approval_title, agent, project))
             .setMessage(message)
             .setPositiveButton(android.R.string.ok) { _, _ -> back() })

@@ -1,7 +1,5 @@
 package io.github.mattcarneiiro.shieldbreaker
 
-import android.app.AlertDialog
-import android.widget.Toast
 import java.util.UUID
 
 internal enum class VsCodeStatus(val wire: String) {
@@ -33,15 +31,14 @@ internal object VsCodeTool : DevTool {
     fun show(menu: DevMenu, reply: VsCodeReply) {
         val message = when (reply.status) {
             VsCodeStatus.OPENED -> {
-                Toast.makeText(menu.context, menu.context.getString(R.string.vscode_opened, reply.project),
-                    Toast.LENGTH_SHORT).show()
+                Look.toast(menu.context, menu.context.getString(R.string.vscode_opened, reply.project))
                 return
             }
             VsCodeStatus.NO_PROJECT -> R.string.vscode_no_project
             VsCodeStatus.UNAVAILABLE -> R.string.vscode_unavailable
             VsCodeStatus.FAILED -> R.string.vscode_failed
         }
-        menu.show(AlertDialog.Builder(menu.context).setTitle(R.string.vscode_open).setMessage(message)
+        menu.show(GlassDialog(menu.context).setTitle(R.string.vscode_open).setMessage(message)
             .setPositiveButton(android.R.string.ok, null))
     }
 }

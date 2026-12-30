@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Looper
 import android.view.View
-import android.widget.LinearLayout
 import android.widget.TextView
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -173,11 +172,9 @@ class LayoutTransferTest {
                 idle()
                 assertEquals(if (accept) "Work" else "Current", title(activity))
             }
-            val row = activity.findViewById<LinearLayout>(R.id.custom_controls).getChildAt(0) as LinearLayout
-            assertEquals("Count", (row.getChildAt(0) as TextView).text)
-            assertFalse(row.getChildAt(0).isEnabled)
-            assertEquals(activity.getColor(R.color.contrast_accent),
-                activity.findViewById<TextView>(R.id.layout_file).currentTextColor)
+            assertEquals("Count", (activity.tiles.getChildAt(0) as TextView).text)
+            assertFalse(activity.tiles.getChildAt(0).isEnabled)
+            assertEquals(DeckTheme.HIGH_CONTRAST, DeckTheme.current)
         }
         launch { assertEquals("Work", title(it)) }
     }
@@ -224,13 +221,13 @@ class LayoutTransferTest {
         }
     }
 
-    @Test fun layoutControlIsFocusableOnTheDeckAndHiddenInTools() = launch { activity ->
+    @Test fun layoutControlIsFocusableInTheSettings() = launch { activity ->
         val control = activity.findViewById<View>(R.id.layout_file)
-        assertTrue(control.isShown && control.isFocusable)
-        activity.findViewById<View>(R.id.open_tools).performClick()
         assertFalse(control.isShown)
+        activity.findViewById<View>(R.id.open_tools).performClick()
+        assertTrue(control.isShown && control.isFocusable)
         activity.findViewById<View>(R.id.back_to_deck).performClick()
-        assertTrue(control.isShown)
+        assertFalse(control.isShown)
     }
 
     private fun decode(text: String) = DeckLayoutFile.decode(text.toByteArray(), "Home")

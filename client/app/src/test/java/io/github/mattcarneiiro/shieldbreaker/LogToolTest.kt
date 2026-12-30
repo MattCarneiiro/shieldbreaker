@@ -104,9 +104,10 @@ class LogToolTest {
         val dialog = open(part("one\\n", "4:4"))
         assertEquals("Lint · Scratch", shadowOf(dialog).title.toString())
         assertEquals("Running for 2 s." to "one", views(dialog))
-        idle(900)
+        // Robolectric counts the frames of the button that opened the dialog as time, so there is some room here.
+        idle(500)
         assertNull(queue.take())
-        idle(100)
+        idle(500)
         assertEquals("4:4", answer(part("two", "4:7")))
         assertEquals("one\ntwo", views(dialog).second)
         idle(1_000)
@@ -155,7 +156,7 @@ class LogToolTest {
                 MeasureSpec.makeMeasureSpec(300, MeasureSpec.EXACTLY))
             scroll.layout(0, 0, 600, 300)
         }
-        fun atEnd() = scroll.scrollY + scroll.height == output.height
+        fun atEnd() = scroll.scrollY + scroll.height - scroll.paddingTop - scroll.paddingBottom == output.height
         layout()
         assertTrue(output.height > 300)
         assertTrue(atEnd())

@@ -1,0 +1,6 @@
+<!-- Written by design/build.py. Change design/ instead. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,2 L16.5,4.5 L16.5,9.5 L12,12 L7.5,9.5 L7.5,4.5 Z" />
+    <path android:fillColor="#73FFFFFF" android:pathData="M8,13.4 L16,13.4 L21,17 L21,21.5 L3,21.5 L3,17 Z" />
+</vector>

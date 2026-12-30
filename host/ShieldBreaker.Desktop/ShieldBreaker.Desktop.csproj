@@ -4,10 +4,17 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>ShieldBreaker.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ShieldBreaker.Host/ShieldBreaker.Host.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The same files that the app is drawn from. -->
+    <EmbeddedResource Include="../../design/tokens.json" LogicalName="tokens.json" />
+    <EmbeddedResource Include="../../design/shapes.json" LogicalName="shapes.json" />
+    <EmbeddedResource Include="../../design/font/ShieldBreakerFacet.ttf" LogicalName="ShieldBreakerFacet.ttf" />
   </ItemGroup>
 </Project>

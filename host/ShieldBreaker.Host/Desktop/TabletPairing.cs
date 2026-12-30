@@ -27,8 +27,8 @@ internal sealed class TabletPairing(IAdb adb, Func<bool> isPaired, Func<string, 
         if (Lost(client) is { } clientLost) return clientLost;
         if (client.ExitCode != 0 || !Pairing.ValidPin(Line(client)))
         {
-            return "The tablet is not ready. Open ShieldBreaker on it, tap USB tools, Pair USB and Prepare, and wait " +
-                "for Ready to pair.";
+            return "The tablet is not ready. Open ShieldBreaker on it, tap Settings, Pair with the PC and Prepare, and " +
+                "wait for Ready to pair.";
         }
         var saved = await Shell($"sh -c 'if test -e {HostPin}; then cat {HostPin}; else echo {Empty}; fi'");
         if (Lost(saved) is { } savedLost) return savedLost;
@@ -36,8 +36,8 @@ internal sealed class TabletPairing(IAdb adb, Func<bool> isPaired, Func<string, 
             return "The saved pairing of the tablet could not be read. Connect the cable again and retry.";
         if (Line(saved) != Empty && !isPaired())
         {
-            return "The tablet is already paired with a PC. On the tablet, tap USB tools, Pair USB and Forget, then " +
-                "Prepare, and try again.";
+            return "The tablet is already paired with a PC. On the tablet, tap Settings, Pair with the PC and " +
+                "Forget, then Prepare, and try again.";
         }
         string pin;
         try
@@ -63,8 +63,8 @@ internal sealed class TabletPairing(IAdb adb, Func<bool> isPaired, Func<string, 
         var actual = await Shell($"cat {HostPin}");
         if (actual.ExitCode != 0) return "The pairing could not be checked. Connect the cable again and retry.";
         return Line(actual) == pin ? ""
-            : "The tablet is paired with another PC or an older key of this one. On the tablet, tap USB tools, Pair " +
-                "USB and Forget, then Prepare. Here, choose Forget and pair again.";
+            : "The tablet is paired with another PC or an older key of this one. On the tablet, tap Settings, Pair " +
+                "with the PC and Forget, then Prepare. Here, choose Forget and pair again.";
     }
 
     private static string Line(AdbResult result) => result.Output.TrimEnd('\r', '\n');

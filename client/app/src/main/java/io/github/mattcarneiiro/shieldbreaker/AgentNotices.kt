@@ -1,6 +1,7 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.Activity
+import android.content.res.ColorStateList
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -112,12 +113,22 @@ internal class AgentNotices(
     private var live = false
     private val again = Runnable { ask() }
 
+    /** Called when the notices change. */
+    var onChange: () -> Unit = {}
+
     init {
         activity.addContentView(banner, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP))
         // Stay below the system bar when the app is not in full screen.
-        activity.findViewById<View>(R.id.panel_scroll).addOnLayoutChangeListener { panel, _, _, _, _, _, _, _, _ ->
+        activity.findViewById<View>(R.id.plate).addOnLayoutChangeListener { panel, _, _, _, _, _, _, _, _ ->
             banner.translationY = panel.paddingTop.toFloat()
+            // The places at the side of a wide screen stay free.
+            val side = panel.findViewById<View>(R.id.header).let { header -> IntArray(2).also(header::getLocationInWindow)[0] }
+            val room = banner.layoutParams as FrameLayout.LayoutParams
+            if (room.leftMargin != side) {
+                room.leftMargin = side
+                banner.post { banner.requestLayout() }
+            }
         }
         banner.setOnClickListener { open() }
         banner.findViewById<Button>(R.id.agent_notice_close).setOnClickListener {
@@ -155,11 +166,15 @@ internal class AgentNotices(
         render()
     }
 
-    fun applyTheme(theme: DeckTheme) {
-        banner.setBackgroundColor(theme.color(context, R.color.deck_surface))
-        text.setTextColor(theme.color(context, R.color.primary))
-        banner.findViewById<Button>(R.id.agent_notice_close).setTextColor(theme.color(context, R.color.lime))
-        banner.findViewById<View>(R.id.agent_notice_stripe).setBackgroundColor(theme.color(context, R.color.lime))
+    fun applyTheme() {
+        val waiting = memory.pending.values.lastOrNull()?.kind == NoticeKind.WAITING
+        val tone = if (waiting) Tone.HEAT else Tone.LIVE
+        banner.background = GlassTouch(context, Material.SHELL, tone) { w, h, dp ->
+            Shard.of(floatArrayOf(0f, 0f, w, 0f, w, h - 14 * dp, w * .3f, h, 0f, h - 4 * dp), 5 * dp)
+        }
+        text.setTextColor(context.role(R.color.ink))
+        text.compoundDrawableTintList = ColorStateList.valueOf(context.role(tone.role))
+        banner.findViewById<ShardButton>(R.id.agent_notice_close).applyTheme()
     }
 
     private fun ask() {
@@ -184,18 +199,24 @@ internal class AgentNotices(
         handler.postDelayed(again, if (reply is NoticesReply.Listed) ASK_MILLIS else OFF_MILLIS)
     }
 
+    /** The notices on the screen, the latest one last. */
+    val pending get() = if (live) memory.pending.values.toList() else emptyList()
+
+    private fun open() = memory.pending.values.lastOrNull()?.let(::open)
+
     /** The notice goes once the screen of its session opens, so a refused project switch keeps it. */
-    private fun open() {
-        val notice = memory.pending.values.lastOrNull() ?: return
+    fun open(notice: AgentNotice) {
         if (menu.connected) return openAgentSession(menu, notice.project, notice.agent, notice.session)
         // Each new connection attempt closes the dialogs of the menu, so a dialog would go before it is read.
-        Toast.makeText(context, R.string.agent_notice_offline, Toast.LENGTH_LONG).show()
+        Look.toast(context, context.getString(R.string.agent_notice_offline), Toast.LENGTH_LONG)
     }
 
     private fun render() {
         val latest = memory.pending.values.lastOrNull().takeIf { live }
         banner.visibility = if (latest == null) View.GONE else View.VISIBLE
+        onChange()
         if (latest == null) return
+        applyTheme()
         val line = context.getString(latest.kind.message, latest.agent, latest.project)
         val count = memory.pending.size
         val message = if (count == 1) line else context.getString(R.string.agent_notice_count, line, count)

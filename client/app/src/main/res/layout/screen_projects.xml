@@ -1,0 +1,21 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <!-- ProjectPanel puts the name and the state of the project above the button. -->
+    <io.github.mattcarneiiro.shieldbreaker.ShardPanel android:id="@+id/project_panel"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/projects"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_project" android:text="@string/projects_choose" />
+    </io.github.mattcarneiiro.shieldbreaker.ShardPanel>
+    <LinearLayout android:id="@+id/project_tools"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <!-- ProjectScreen puts it at the end of the tools. -->
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/dev_menu"
+            app:form="tile"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_log" android:text="@string/dev_menu" />
+    </LinearLayout>
+</LinearLayout>

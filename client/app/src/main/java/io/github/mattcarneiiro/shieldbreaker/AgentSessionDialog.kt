@@ -10,7 +10,6 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -103,20 +102,31 @@ internal class AgentSessionDialog(
     private val agent: String,
     private val session: Long
 ) {
-    private val builder = AlertDialog.Builder(menu.context)
+    private val builder = GlassDialog(menu.context)
     private val context = builder.context
     private val status = TextView(context).apply {
-        setTextAppearance(android.R.style.TextAppearance_Material_Subhead)
+        Look.heading(this)
         setPadding(0, 0, 0, dp(8))
         setText(R.string.agent_session_loading)
     }
-    private val output = TextView(context).apply { textSize = 14f }
-    private val scroll = ScrollView(context).apply { addView(output) }
-    private val changes = Button(context, null, android.R.attr.buttonStyleSmall).apply {
+    private val output = TextView(context).apply {
+        textSize = 15f
+        setLineSpacing(0f, 1.15f)
+    }
+    private val scroll = ScrollView(context).apply {
+        Look.page(this)
+        addView(output)
+    }
+    private val changes = ShardButton(context).apply {
+        form = ShardButton.Form.CHIP
+        icon = R.drawable.glyph_git
         setText(R.string.agent_changes)
         setOnClickListener { AgentChangesScreen(menu, project, agent, session, ::reopen).show() }
     }
-    private val review = Button(context, null, android.R.attr.buttonStyleSmall).apply {
+    private val review = ShardButton(context).apply {
+        form = ShardButton.Form.CHIP
+        icon = R.drawable.glyph_warn
+        tone = Tone.HEAT
         setText(R.string.agent_review_request)
         visibility = View.GONE
         setOnClickListener { review() }
@@ -124,6 +134,7 @@ internal class AgentSessionDialog(
     // Buttons for the session, above the text, so that the dialog's own buttons keep their places. The one that comes
     // and goes is last.
     private val actions = LinearLayout(context).apply {
+        setPadding(0, 0, 0, dp(8))
         addView(changes)
         addView(review)
     }
@@ -299,7 +310,7 @@ internal class AgentSessionDialog(
         separate(event.kind)
         when (event.kind) {
             AgentEventKind.PROMPT -> {
-                styled(context.getString(R.string.agent_event_you), StyleSpan(Typeface.BOLD), color(R.color.lime))
+                styled(context.getString(R.string.agent_event_you), StyleSpan(Typeface.BOLD), color(R.color.light))
                 shown.append(event.text)
             }
             AgentEventKind.MESSAGE -> {
@@ -307,17 +318,17 @@ internal class AgentSessionDialog(
                 shown.append(event.text)
             }
             AgentEventKind.ACTIVITY -> styled(context.getString(R.string.agent_event_activity) + event.text,
-                TypefaceSpan("monospace"), color(R.color.secondary))
+                TypefaceSpan("monospace"), color(R.color.ink_soft))
             AgentEventKind.NOTICE -> styled(context.getString(R.string.agent_event_notice) + event.text,
-                StyleSpan(Typeface.ITALIC), color(R.color.secondary))
+                StyleSpan(Typeface.ITALIC), color(R.color.ink_soft))
             AgentEventKind.ERROR -> {
-                styled(context.getString(R.string.agent_event_error), StyleSpan(Typeface.BOLD), color(R.color.amber))
-                styled(event.text, color(R.color.amber))
+                styled(context.getString(R.string.agent_event_error), StyleSpan(Typeface.BOLD), color(R.color.heat))
+                styled(event.text, color(R.color.heat))
             }
         }
     }
 
-    private fun color(id: Int) = ForegroundColorSpan(context.getColor(id))
+    private fun color(id: Int) = ForegroundColorSpan(context.role(id))
 
     private fun styled(text: String, vararg spans: Any) {
         val start = shown.length

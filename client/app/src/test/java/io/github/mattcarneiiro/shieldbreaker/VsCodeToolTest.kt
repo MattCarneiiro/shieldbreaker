@@ -70,7 +70,7 @@ class VsCodeToolTest {
             assertEquals("VS Code is opening Notes on the PC.", ShadowToast.getTextOfLatestToast())
 
             for ((status, message) in listOf(
-                VsCodeStatus.NO_PROJECT to "Choose a project under Projects first.",
+                VsCodeStatus.NO_PROJECT to "Choose a project first.",
                 VsCodeStatus.UNAVAILABLE to "VS Code was not found on the PC.",
                 VsCodeStatus.FAILED to "Windows could not start VS Code."
             )) {

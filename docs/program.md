@@ -17,17 +17,18 @@ On the tablet, tap **Connect** once. From then on the app connects by itself eac
 
 | Part | What it does |
 | --- | --- |
-| The first lines | Say whether the tablet is connected, and what is missing for USB or Wi-Fi. |
-| **Wi-Fi** | Lets the paired tablet connect over Wi-Fi. The line above shows the PC address to type on the tablet. |
-| **Start with Windows** | Starts the program without its window when you sign in. |
-| **Block everything** | Blocks every permission at once. |
+| The five pieces | The one in the middle tells how the tablet is connected. The four around it are buttons. |
+| The lines below them | Say whether the tablet is connected, and what is missing for USB or Wi-Fi. |
+| **Wi-Fi** | Lets the paired tablet connect over Wi-Fi. The line below shows the PC address to type on the tablet. |
+| **Startup** | Starts the program without its window when you sign in. |
+| **Block all** | Blocks every permission at once. |
 | **Settings** | Pairs the tablet and sets up [projects, tasks and slots](#settings). |
-| **Permissions** | Check a box to allow something, clear it to block it. Some lines name a risk. |
+| **What the tablet may do** | Every permission in its group. Turn a switch on to allow something and off to block it. Only the switch reacts, so a click on the text changes nothing. An amber line names a risk. With the keyboard, Tab goes to the next group, the arrows move inside it and Space turns the switch. |
 | **Recent log** | What the Host did. It stays in memory and ends with the program. |
 
 **Close** and **Esc** hide the window, and the Host keeps running. Click the icon to open it again. To stop the Host, right-click the icon and choose **Exit**. If a task or an agent is running, the program asks first, because Exit ends it.
 
-The icon shows a full dot while the tablet is connected, a ring while the Host waits and a bar when the Host can't run.
+The right side of the icon shines while the tablet is connected and is empty while the Host waits. It is amber with a square when the Host can't run.
 
 ## Settings
 
@@ -48,7 +49,7 @@ The settings are the [configuration files](configuration.md). A file that you wr
 
 ## Permissions stay
 
-What you allow stays allowed after a restart, until you clear the box or choose **Block everything**. The program keeps it in `grants.json` for the paired tablet only.
+What you allow stays allowed after a restart, until you turn the switch off or choose **Block all**. The program keeps it in `grants.json` for the paired tablet only.
 
 - A numbered slot is blocked again when its file, script or macro changes.
 - Another tablet starts with everything blocked.
@@ -62,7 +63,7 @@ The program uses Wi-Fi only on a network that Windows marks as private. Mark onl
 
 Windows may ask about the firewall the first time. The program changes no rule. See [Wi-Fi does not connect](troubleshooting.md#wi-fi-does-not-connect).
 
-On the tablet, tap **Disconnect**, then **USB tools → PC address**, and type the address that the window shows. Then tap **Connect**. The app tries the cable first, then Wi-Fi.
+On the tablet, tap **Disconnect**, then **Settings → PC address**, and type the address that the window shows. Then tap **Connect**. The app tries the cable first, then Wi-Fi.
 
 ## Limits
 

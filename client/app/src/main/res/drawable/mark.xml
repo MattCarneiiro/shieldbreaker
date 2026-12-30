@@ -1,0 +1,23 @@
+<!-- Written by design/build.py. Change design/ instead. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <group android:translateX="0" android:translateY="0" android:scaleX="1" android:scaleY="1">
+        <path android:pathData="M31,3 L7,11 L7,33 L14,47 L25,57 L31,39 L20,35 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="7" android:startY="3" android:endX="30" android:endY="57">
+                <item android:offset="0" android:color="#E9EFEB" />
+                <item android:offset="1" android:color="#8C9892" />
+            </gradient>
+        </aapt:attr></path>
+        <path android:fillColor="#24000000" android:pathData="M7,11 L31,3 L20,35 L7,33 Z" />
+        <path android:pathData="M37,5 L58,12 L58,33 L51,47 L34,61 L43,33 L31,29 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="37" android:startY="5" android:endX="45" android:endY="61">
+                <item android:offset="0" android:color="#D2FF6B" />
+                <item android:offset="0.45" android:color="#3DF07A" />
+                <item android:offset="1" android:color="#14C8AA" />
+            </gradient>
+        </aapt:attr></path>
+        <path android:fillColor="#59FFFFFF" android:pathData="M37,5 L58,12 L46,22 Z" />
+    </group>
+</vector>

@@ -1,3 +1,4 @@
+using ShieldBreaker.Desktop.Look;
 using ShieldBreaker.Host.Desktop;
 
 namespace ShieldBreaker.Desktop;
@@ -6,22 +7,20 @@ namespace ShieldBreaker.Desktop;
 /// Asks for the fields of one entry. OK runs the check: a wrong field gets the focus and its reason shows, and the
 /// dialog stays open.
 /// </summary>
-internal sealed class EntryDialog : Form
+internal sealed class EntryDialog : ShellForm
 {
     private readonly TableLayoutPanel fields = new()
     {
-        Dock = DockStyle.Fill, ColumnCount = 3, AutoSize = true, Padding = new(8)
+        Dock = DockStyle.Fill, ColumnCount = 3, AutoSize = true, Padding = new(16, 14, 16, 12),
+        BackColor = Color.Transparent
     };
     private readonly Dictionary<string, Control> inputs = new(StringComparer.Ordinal);
     private readonly Label problem = Ui.Wrapping();
 
     internal EntryDialog(string title)
     {
-        SuspendLayout();
         Text = title;
-        AutoScaleDimensions = new SizeF(96, 96);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(560, 200);
+        ClientSize = new Size(600, 200);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = MinimizeBox = ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
@@ -29,21 +28,20 @@ internal sealed class EntryDialog : Form
         fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         fields.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         // Text with the word Error, not only a color, says that something is wrong.
-        problem.ForeColor = Color.Firebrick;
-        if (SystemInformation.HighContrast) problem.ForeColor = SystemColors.WindowText;
+        problem.ForeColor = Palette.Danger;
         Controls.Add(fields);
     }
 
     internal TextBox AddText(string field, string value, string hint = "")
     {
-        var input = new TextBox { Text = value, PlaceholderText = hint, Dock = DockStyle.Fill };
+        var input = new TextBox { Text = value, PlaceholderText = hint };
         Add(field, input);
         return input;
     }
 
     internal TextBox AddPath(string field, string value, Func<IWin32Window, string, string?> browse)
     {
-        var input = new TextBox { Text = value, Dock = DockStyle.Fill };
+        var input = new TextBox { Text = value };
         var button = Ui.Command("&Browse...", $"Choose the {field.ToLowerInvariant()}", () =>
         {
             if (browse(this, input.Text) is { } path) input.Text = path;
@@ -56,7 +54,7 @@ internal sealed class EntryDialog : Form
     {
         var input = new TextBox
         {
-            Text = value, Dock = DockStyle.Fill, Multiline = true, AcceptsReturn = true, WordWrap = false,
+            Text = value, Multiline = true, AcceptsReturn = true, WordWrap = false,
             ScrollBars = ScrollBars.Both, Height = 96
         };
         Add(field, input);
@@ -65,7 +63,7 @@ internal sealed class EntryDialog : Form
 
     internal ComboBox AddChoice(string field, IEnumerable<string> choices, int selected)
     {
-        var input = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+        var input = new ShardChoice { Dock = DockStyle.Fill };
         input.Items.AddRange([.. choices]);
         if (selected >= 0 && selected < input.Items.Count) input.SelectedIndex = selected;
         Add(field, input);
@@ -75,6 +73,7 @@ internal sealed class EntryDialog : Form
     internal void AddNote(string text)
     {
         var note = Ui.Wrapping(text);
+        note.ForeColor = Palette.InkSoft;
         fields.Controls.Add(note, 1, fields.RowCount);
         fields.SetColumnSpan(note, 2);
         fields.RowCount++;
@@ -84,9 +83,10 @@ internal sealed class EntryDialog : Form
     {
         input.AccessibleName = field;
         inputs[field] = input;
+        var place = input is TextBox ? new FieldFrame(input) : input;
         fields.Controls.Add(Ui.Caption(field), 0, fields.RowCount);
-        fields.Controls.Add(input, 1, fields.RowCount);
-        if (button is null) fields.SetColumnSpan(input, 2);
+        fields.Controls.Add(place, 1, fields.RowCount);
+        if (button is null) fields.SetColumnSpan(place, 2);
         else fields.Controls.Add(button, 2, fields.RowCount);
         fields.RowCount++;
     }

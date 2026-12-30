@@ -1,3 +1,4 @@
 <resources>
     <dimen name="board_height">352dp</dimen>
+    <dimen name="tabs_top">0dp</dimen>
 </resources>

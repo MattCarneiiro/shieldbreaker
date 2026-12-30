@@ -61,7 +61,7 @@ internal class AgentPromptForm(
     private val onClosed: () -> Unit = {},
     private val onSent: (Long) -> Unit
 ) {
-    private val builder = AlertDialog.Builder(menu.context)
+    private val builder = GlassDialog(menu.context)
     private val context = builder.context
     private val key = project to agent
     private val input = EditText(context).apply {
@@ -75,9 +75,12 @@ internal class AgentPromptForm(
         setText(drafts[key])
         setSelection(text.length)
     }
-    private val counter = TextView(context).apply { gravity = Gravity.END }
+    private val counter = TextView(context).apply {
+        gravity = Gravity.END
+        setPadding(0, dp(6), 0, 0)
+    }
     private val problem = TextView(context).apply {
-        setTextColor(context.getColor(R.color.amber))
+        setTextColor(context.role(R.color.heat))
         visibility = View.GONE
     }
     private lateinit var dialog: AlertDialog
@@ -146,7 +149,7 @@ internal class AgentPromptForm(
     private fun count() {
         val length = input.text.length
         counter.text = context.getString(R.string.agent_prompt_count, length, MAX_PROMPT_CHARS)
-        counter.setTextColor(context.getColor(if (length > MAX_PROMPT_CHARS) R.color.amber else R.color.secondary))
+        counter.setTextColor(context.role(if (length > MAX_PROMPT_CHARS) R.color.heat else R.color.ink_soft))
     }
 
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()

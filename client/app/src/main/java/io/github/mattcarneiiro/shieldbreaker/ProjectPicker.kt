@@ -2,7 +2,6 @@ package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.AlertDialog
 import android.widget.Button
-import android.widget.Toast
 
 /** The project that this socket has selected, and the way to select another one. */
 internal interface ProjectSelector {
@@ -26,6 +25,21 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
     /** The selection that the user made or cleared, to select it again in a later session. */
     var onRemember: (String?) -> Unit = {}
 
+    /** What Git said last about the selected project. */
+    var git: GitSummary? = null
+        private set
+
+    /** Asks for the Git status of each new selection and shows no dialog for it. */
+    var glances = false
+
+    /** Called when the project, its Git status or the connection changes. */
+    var onChange: () -> Unit = {}
+
+    val connected get() = requests != null
+    private var quiet = false
+    // The user's tap during a quiet question. It goes out right after it.
+    private var next: ProjectCommand? = null
+
     /** Opens the changed files of a project from its Git status. */
     var onViewChanges: (String) -> Unit = {}
     private var requests: ProjectRequests? = null
@@ -48,6 +62,9 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
         requests = null
         pending = null
         current = null
+        git = null
+        quiet = false
+        next = null
         onSelected = null
         button.contentDescription = null
         updateButton()
@@ -63,9 +80,21 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
         send(ProjectCommand.GitStatus)
     }
 
+    /** Refreshes the Git line without a dialog. */
+    fun glance() {
+        if (current == null || pending != null || requests?.submit(ProjectCommand.GitStatus) != true) return
+        pending = ProjectCommand.GitStatus
+        quiet = true
+    }
+
+    fun choose() {
+        send(ProjectCommand.ListAvailable)
+    }
+
     fun receive(reply: ProjectReply) {
         if (pending == null || pending == ProjectCommand.GitStatus || requests == null) return
         pending = null
+        if (current != reply.selected) git = null
         current = reply.selected
         button.contentDescription = reply.selected?.let { context.getString(R.string.project_current, it) }
         updateButton()
@@ -80,6 +109,7 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
             ProjectStatus.CLEARED -> notify(context.getString(R.string.project_cleared))
             ProjectStatus.UNAVAILABLE -> notify(context.getString(R.string.project_unavailable))
         }
+        if (glances && reply.status != ProjectStatus.LISTED) glance()
     }
 
     fun receiveGit(reply: GitStatusReply) {
@@ -91,6 +121,16 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
             button.contentDescription = null
         }
         val summary = reply.summary
+        git = summary
+        onChange()
+        if (quiet) {
+            quiet = false
+            next?.let {
+                next = null
+                send(it)
+            }
+            return
+        }
         val message = if (summary == null) {
             context.getString(when (reply.status) {
                 GitStatusCode.NO_PROJECT -> R.string.git_no_project
@@ -111,7 +151,7 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
             }
             "$branch\n\n$detail"
         }
-        val builder = AlertDialog.Builder(context)
+        val builder = GlassDialog(context)
             .setTitle(summary?.let { context.getString(R.string.git_project, it.project) } ?: context.getString(R.string.git_status))
             .setMessage(message)
             .setNeutralButton(R.string.git_refresh) { _, _ -> send(ProjectCommand.GitStatus) }
@@ -122,7 +162,7 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
     }
 
     private fun show(reply: ProjectReply) {
-        val menu = AlertDialog.Builder(context).setTitle(R.string.projects)
+        val menu = GlassDialog(context).setTitle(R.string.projects)
         if (reply.names.isEmpty()) menu.setMessage(R.string.projects_empty)
         else menu.setSingleChoiceItems(reply.names.toTypedArray(), reply.names.indexOf(reply.selected)) { picker, index ->
             picker.dismiss()
@@ -136,6 +176,10 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
     }
 
     private fun send(command: ProjectCommand): Boolean {
+        if (quiet && requests != null) {
+            next = command
+            return true
+        }
         if (pending != null || requests?.submit(command) != true) return false
         pending = command
         updateButton()
@@ -144,11 +188,11 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
 
     private fun updateButton() {
         button.isEnabled = requests != null && pending == null
-        button.alpha = if (button.isEnabled) 1f else 0.55f
-        button.setText(if (pending == null) R.string.projects else R.string.projects_wait)
+        button.setText(if (pending == null) R.string.projects_choose else R.string.projects_wait)
+        onChange()
     }
 
     private fun notify(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        Look.toast(context, message)
     }
 }

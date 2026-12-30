@@ -198,7 +198,7 @@ class AgentChangesToolTest {
         assertNull(queue.take())
 
         val context = controller.get()
-        assertEquals(listOf(R.color.secondary, R.color.primary, R.color.amber, R.color.lime, R.color.lime)
+        assertEquals(listOf(R.color.ink_soft, R.color.ink, R.color.heat, R.color.light, R.color.light)
             .map(context::getColor), rows().map { it.currentTextColor })
 
         back()
@@ -296,7 +296,7 @@ class AgentChangesToolTest {
         view.layout(0, 0, 100, 200)
         val list = view.getChildAt(0) as ListView
         assertTrue("${list.width}", list.width > 100)
-        assertEquals(200, list.height)
+        assertEquals(200 - view.paddingTop - view.paddingBottom, list.height)
         assertTrue("${list.childCount}", list.childCount in 1..100)
     }
 }

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using ShieldBreaker.Desktop.Look;
 using ShieldBreaker.Host;
 using ShieldBreaker.Host.Desktop;
 
@@ -8,7 +9,7 @@ namespace ShieldBreaker.Desktop;
 /// <summary>
 /// Pairs the tablet and edits the configuration files. Changes wait in memory until Save, and pairing acts at once.
 /// </summary>
-internal sealed class SettingsWindow : Form
+internal sealed class SettingsWindow : ShellForm
 {
     private const string Programs = "Programs (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat";
     private static readonly string[] Kinds = ["Task", "Test", "Build"];
@@ -28,6 +29,7 @@ internal sealed class SettingsWindow : Form
     private readonly Button pair;
     private readonly Button forget;
     private readonly Button save;
+    private readonly List<ShardTab> tabs = [];
     private bool busy;
     private bool saved;
 
@@ -36,13 +38,10 @@ internal sealed class SettingsWindow : Form
         this.host = host;
         session = new SettingsSession(host.Folder);
         settings = session.Saved;
-        SuspendLayout();
         Text = "ShieldBreaker settings";
         AccessibleName = Text;
-        AutoScaleDimensions = new SizeF(96, 96);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(760, 520);
-        MinimumSize = new Size(600, 440);
+        ClientSize = new Size(940, 600);
+        MinimumSize = new Size(760, 480);
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
         MinimizeBox = false;
@@ -51,19 +50,49 @@ internal sealed class SettingsWindow : Form
         forget = Ui.Command("&Forget", "Remove the pairing from this PC", Forget);
         save = Ui.Command("&Save", "Save the settings and apply them", Save);
         var cancel = Ui.Command("Cancel", "Close without saving", Close);
-        var tabs = new TabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.Add(Page("Tablet", TabletPage()));
-        tabs.TabPages.Add(Page("Projects", ProjectsPage()));
-        tabs.TabPages.Add(Page("Tasks", TasksPage()));
-        tabs.TabPages.Add(Page("Files and scripts", Ui.Column((TargetsPage(), true), (ScriptsPage(), true))));
-        tabs.TabPages.Add(Page("Servers and agents", Ui.Column((ServersPage(), true), (AgentsPage(), true))));
-        tabs.TabPages.Add(Page("Macros and pages", FilesPage()));
-        if (host.IsPaired) tabs.SelectedIndex = 1;
+        var pages = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent, Margin = new(0) };
+        var rail = new Panel
+        {
+            Dock = DockStyle.Fill, BackColor = Color.Transparent, Margin = new(0, 4, 10, 0),
+            AccessibleRole = AccessibleRole.PageTabList, AccessibleName = "Settings"
+        };
+        AddPage("Tablet", "tablet", TabletPage());
+        AddPage("Projects", "project", ProjectsPage());
+        AddPage("Tasks", "run", TasksPage());
+        AddPage("Files and scripts", "script", Ui.Column((TargetsPage(), true), (ScriptsPage(), true)));
+        AddPage("Servers and agents", "agent", Ui.Column((ServersPage(), true), (AgentsPage(), true)));
+        AddPage("Macros and pages", "macro", FilesPage());
+        // The last docked control is the first from the top.
+        rail.Controls.AddRange([.. Enumerable.Reverse(tabs)]);
+        tabs[host.IsPaired ? 1 : 0].Checked = true;
         var buttons = Ui.Row(cancel, save);
         buttons.FlowDirection = FlowDirection.RightToLeft;
         (save.TabIndex, cancel.TabIndex) = (0, 1);
-        Controls.Add(Ui.Column((tabs, true), (buttons, false)));
+        var window = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Padding = new(14, 10, 14, 10), BackColor = Color.Transparent
+        };
+        window.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 202));
+        window.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        window.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        window.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        window.Controls.Add(rail, 0, 0);
+        window.Controls.Add(pages, 1, 0);
+        window.Controls.Add(buttons, 0, 1);
+        window.SetColumnSpan(buttons, 2);
+        Controls.Add(window);
         CancelButton = cancel;
+
+        void AddPage(string title, string glyph, Control content)
+        {
+            content.Dock = DockStyle.Fill;
+            content.Visible = false;
+            content.AccessibleName ??= title;
+            pages.Controls.Add(content);
+            var tab = new ShardTab(title, glyph) { TabIndex = tabs.Count };
+            tab.CheckedChanged += (_, _) => content.Visible = tab.Checked;
+            tabs.Add(tab);
+        }
         ResumeLayout(performLayout: true);
         Render();
     }
@@ -71,11 +100,15 @@ internal sealed class SettingsWindow : Form
     /// <summary>True while closing would lose something that the owner changed.</summary>
     internal bool HasChanges => !saved && session.Changed(settings);
 
-    private static TabPage Page(string title, Control content)
+    // Like the tabs of Windows, Ctrl+Tab goes to the next page from anywhere in the window.
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        var page = new TabPage(title) { UseVisualStyleBackColor = true };
-        page.Controls.Add(content);
-        return page;
+        if ((keyData & ~Keys.Shift) != (Keys.Control | Keys.Tab)) return base.ProcessCmdKey(ref msg, keyData);
+        int step = (keyData & Keys.Shift) != 0 ? tabs.Count - 1 : 1;
+        var next = tabs[(tabs.FindIndex(tab => tab.Checked) + step) % tabs.Count];
+        next.Checked = true;
+        next.Focus();
+        return true;
     }
 
     private void Render()
@@ -108,24 +141,30 @@ internal sealed class SettingsWindow : Form
     private Control TabletPage()
     {
         var steps = Ui.Wrapping("1. Connect the tablet with the cable, with USB debugging on. Connect no other " +
-            "Android device.\n2. On the tablet, open ShieldBreaker and tap USB tools, Pair USB and Prepare. Wait for " +
-            "Ready to pair.\n3. Choose Pair here.\n4. On the tablet, go back to the Control deck and tap Connect.");
+            "Android device.\n\n2. On the tablet, open ShieldBreaker, then Settings, and tap Pair with the PC and " +
+            "Prepare. Wait for Ready to pair.\n\n3. Choose Pair here.\n\n4. On the tablet, tap Connect.");
         var note = Ui.Wrapping("Forget removes the pairing and every permission from this PC. A lost tablet can't " +
             "connect any more. Both buttons act at once, without Save.");
+        pairState.Font = Typeface.Facet(13);
+        pairState.Margin = new(3, 6, 3, 10);
+        pairResult.Font = Typeface.Facet(10.25f);
+        steps.Font = Typeface.Body(10.25f);
+        steps.Margin = new(3, 6, 3, 14);
+        note.ForeColor = Palette.InkSoft;
         return Ui.Column((pairState, false), (steps, false), (Ui.Row(pair, forget), false), (pairResult, false),
             (note, false), (new Panel(), true));
     }
 
     private void Pair() => Act("Pairing. This can take some seconds.", () => host.Pair(),
-        "The tablet is paired. Go back to the Control deck on it and tap Connect.");
+        "The tablet is paired. Tap Connect on it.");
 
     private void Forget()
     {
         string running = host.HasRunningWork ? "A task or an agent is running. Forget ends it.\n\n" : "";
         if (!Ui.Ask(this, running + "The tablet will not connect to this PC any more, and its permissions are " +
-            "removed.\n\nDo you want to forget the tablet?")) return;
-        Act("Removing the pairing.", host.Forget, "The pairing is removed. On the tablet, also tap USB tools, " +
-            "Pair USB and Forget.");
+            "removed.\n\nDo you want to forget the tablet?", "Forget")) return;
+        Act("Removing the pairing.", host.Forget, "The pairing is removed. On the tablet, also open Settings and " +
+            "tap Pair with the PC and Forget.");
     }
 
     /// <summary>Runs away from the window's thread, because adb and the end of a session take seconds.</summary>
@@ -162,7 +201,7 @@ internal sealed class SettingsWindow : Form
         {
             int tasks = settings.Tasks.Count(task => task.Workspace == project.Name);
             if (tasks == 0 || Ui.Ask(this, $"This also removes the tasks of {project.Name}: {tasks}. The folder " +
-                "stays.\n\nDo you want to remove the project?")) Change(settings.WithoutProject(project));
+                "stays.\n\nDo you want to remove the project?", "Remove")) Change(settings.WithoutProject(project));
         });
 
     private void EditProject(Workspace? old)
@@ -262,7 +301,7 @@ internal sealed class SettingsWindow : Form
         .WithSelected("&Use changed script", "Accept the script as it is now", slot =>
         {
             if (Ui.Ask(this, "Accept a change only if you made it. The slot needs your permission again after Save." +
-                "\n\nDo you want to use the script as it is now?")) SetScript(slot.Number, slot.Entry!.Path);
+                "\n\nDo you want to use the script as it is now?", "Use it")) SetScript(slot.Number, slot.Entry!.Path);
         }, slot => slot.Entry is { } script && File.Exists(script.Path) && SettingsCheck.State(script).Length > 0)
         .WithSelected("Clea&r", "Clear the slot", slot => Change(settings with
         {
@@ -344,6 +383,7 @@ internal sealed class SettingsWindow : Form
     // ---- Macros and pages
 
     private Control FilesPage() => Ui.Column(
+        (Ui.Title("Files without an editor"), false),
         (Ui.Wrapping("Macros and the pages by program have no editor yet. Open the file, change and save it, then " +
             "choose Apply files."), false),
         (Ui.Row(
@@ -392,7 +432,7 @@ internal sealed class SettingsWindow : Form
     // ---- Save
 
     private bool MayInterrupt() => !host.HasRunningWork ||
-        Ui.Ask(this, "A task or an agent is running. New settings end it.\n\nDo you want to go on?");
+        Ui.Ask(this, "A task or an agent is running. New settings end it.\n\nDo you want to go on?", "Go on");
 
     private void Save()
     {
@@ -428,7 +468,7 @@ internal sealed class SettingsWindow : Form
         base.OnFormClosing(e);
         if (e.CloseReason is not (CloseReason.UserClosing or CloseReason.None)) return;
         if (busy) e.Cancel = true;
-        else if (HasChanges && !Ui.Ask(this, "Your changes are not saved.\n\nDo you want to close without saving?"))
+        else if (HasChanges && !Ui.Ask(this, "Your changes are not saved.\n\nDo you want to close without saving?", "Close"))
             e.Cancel = true;
     }
 }

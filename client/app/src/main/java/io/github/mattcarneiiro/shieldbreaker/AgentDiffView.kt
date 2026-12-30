@@ -18,7 +18,8 @@ internal class DiffPage(context: Context, path: String, private val summary: Str
     val lines = AgentDiffView(context)
     private val density = context.resources.displayMetrics.density
     private val status = TextView(context).apply {
-        setTextAppearance(android.R.style.TextAppearance_Material_Body1)
+        textSize = 14f
+        setTextColor(context.role(R.color.ink))
         setPadding(0, 0, 0, (8 * density).toInt())
         maxLines = 6
     }
@@ -40,7 +41,7 @@ internal class DiffPage(context: Context, path: String, private val summary: Str
 /**
  * Shows a diff that arrives in parts, one row per line. Only the visible rows are views, so a long diff scrolls well
  * on an old tablet. Lines don't wrap: the view scrolls sideways. Each line keeps its sign, so that color is not the
- * only clue. The colors are its own, so they read the same in every dialog theme.
+ * only clue.
  */
 internal class AgentDiffView(context: Context) : HorizontalScrollView(context) {
     private val lines = mutableListOf<Row>()
@@ -58,11 +59,11 @@ internal class AgentDiffView(context: Context) : HorizontalScrollView(context) {
             val view = convertView as? TextView ?: row()
             val line = lines[position]
             view.text = line.text
-            view.setTextColor(context.getColor(when (line.sign) {
-                '+' -> R.color.lime
-                '-' -> R.color.amber
-                '@' -> R.color.secondary
-                else -> R.color.primary
+            view.setTextColor(context.role(when (line.sign) {
+                '+' -> R.color.light
+                '-' -> R.color.heat
+                '@' -> R.color.ink_soft
+                else -> R.color.ink
             }))
             return view
         }
@@ -71,7 +72,7 @@ internal class AgentDiffView(context: Context) : HorizontalScrollView(context) {
     val isEmpty get() = lines.isEmpty()
 
     init {
-        setBackgroundColor(context.getColor(R.color.canvas))
+        Look.page(this)
         isFillViewport = true
         list.divider = null
         list.adapter = adapter

@@ -1,0 +1,75 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <TextView android:id="@+id/tools_hint"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="6dp" android:paddingEnd="6dp"
+        android:text="@string/tools_hint" android:textSize="15sp" android:textColor="@color/ink_soft" />
+    <TextView android:id="@+id/check_result"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="6dp"
+        android:visibility="invisible" android:accessibilityLiveRegion="polite"
+        android:textSize="16sp" android:textColor="@color/ink_soft" />
+    <io.github.mattcarneiiro.shieldbreaker.FacetText android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="18dp" android:paddingBottom="8dp"
+        android:text="@string/settings_connection" android:textSize="17sp" android:textColor="@color/ink" />
+    <io.github.mattcarneiiro.shieldbreaker.ShardGrid android:columnCount="3"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/pc_address"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_wifi" android:text="@string/pc_address" />
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/pair"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_link" android:text="@string/pair" />
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/verify"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_check" android:text="@string/verify" />
+    </io.github.mattcarneiiro.shieldbreaker.ShardGrid>
+    <io.github.mattcarneiiro.shieldbreaker.FacetText android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="18dp" android:paddingBottom="8dp"
+        android:text="@string/settings_look" android:textSize="17sp" android:textColor="@color/ink" />
+    <io.github.mattcarneiiro.shieldbreaker.ShardGrid android:columnCount="2"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/choose_theme"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_theme" android:text="@string/theme" />
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/layout_file"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_export" android:text="@string/layout_title" />
+    </io.github.mattcarneiiro.shieldbreaker.ShardGrid>
+    <io.github.mattcarneiiro.shieldbreaker.FacetText android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="18dp" android:paddingBottom="8dp"
+        android:text="@string/settings_checks" android:textSize="17sp" android:textColor="@color/ink" />
+    <io.github.mattcarneiiro.shieldbreaker.ShardGrid android:columnCount="3"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/test_usb"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_tablet" android:text="@string/test_usb" />
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/identify"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_person" android:text="@string/identify" />
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/open_touch"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_touch" android:text="@string/title" />
+    </io.github.mattcarneiiro.shieldbreaker.ShardGrid>
+    <io.github.mattcarneiiro.shieldbreaker.ShardGrid android:columnCount="2"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/increment_pc"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_counter" android:text="@string/increment_pc" />
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/reset_pc_counter"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_refresh" android:text="@string/reset_pc_counter" />
+    </io.github.mattcarneiiro.shieldbreaker.ShardGrid>
+</LinearLayout>

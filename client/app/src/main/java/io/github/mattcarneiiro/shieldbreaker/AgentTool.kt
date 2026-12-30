@@ -1,6 +1,5 @@
 package io.github.mattcarneiiro.shieldbreaker
 
-import android.app.AlertDialog
 import java.util.UUID
 
 internal enum class AgentKind(val wire: String, val label: Int) {
@@ -56,7 +55,7 @@ internal class AgentTool(private val options: List<AgentOption>) : DevTool {
 
     private fun showAgents(menu: DevMenu, reply: AgentListReply) {
         val project = reply.project ?: return tell(menu, text(menu, R.string.agent_menu), R.string.task_no_project)
-        val list = AlertDialog.Builder(menu.context)
+        val list = GlassDialog(menu.context)
             .setTitle(menu.context.getString(R.string.agent_list_title, project))
             .setNegativeButton(android.R.string.cancel, null)
         if (reply.agents.isEmpty()) list.setMessage(R.string.agent_empty)
@@ -70,7 +69,7 @@ internal class AgentTool(private val options: List<AgentOption>) : DevTool {
         val title = menu.context.getString(R.string.agent_title, agent.name, project)
         if (!agent.available) return tell(menu, title, R.string.agent_unavailable)
         if (options.isEmpty()) return tell(menu, title, R.string.agent_no_options)
-        menu.show(AlertDialog.Builder(menu.context).setTitle(title)
+        menu.show(GlassDialog(menu.context).setTitle(title)
             .setItems(options.map { text(menu, it.label) }.toTypedArray()) { _, index ->
                 options[index].open(menu, project, agent)
             }
@@ -84,7 +83,7 @@ internal class AgentTool(private val options: List<AgentOption>) : DevTool {
     private fun text(menu: DevMenu, id: Int) = menu.context.getString(id)
 
     private fun tell(menu: DevMenu, title: String, message: Int) {
-        menu.show(AlertDialog.Builder(menu.context).setTitle(title).setMessage(message)
+        menu.show(GlassDialog(menu.context).setTitle(title).setMessage(message)
             .setPositiveButton(android.R.string.ok, null))
     }
 

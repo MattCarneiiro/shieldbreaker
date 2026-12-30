@@ -33,8 +33,8 @@ These messages come from **Settings → Tablet** in the Windows program.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| **The tablet is not ready.** | **Prepare** was not done, or the app is not installed. | Tap **USB tools → Pair USB → Prepare**, wait for **Ready to pair** and choose **Pair** again. |
-| **The tablet is already paired with a PC.** | The tablet still trusts another PC, or this PC removed its pairing. | On the tablet, confirm **Pair USB → Forget**, tap **Prepare** and choose **Pair** again. |
+| **The tablet is not ready.** | **Prepare** was not done, or the app is not installed. | Tap **Settings → Pair with the PC → Prepare**, wait for **Ready to pair** and choose **Pair** again. |
+| **The tablet is already paired with a PC.** | The tablet still trusts another PC, or this PC removed its pairing. | On the tablet, confirm **Settings → Pair with the PC → Forget**, tap **Prepare** and choose **Pair** again. |
 | **This PC is paired with another tablet or with an older key of this one.** | One Windows user trusts one tablet. | [Start the pairing again](#start-the-pairing-again). |
 | **Another ShieldBreaker Host runs on this PC.** | A console Host uses the pairing. | Type `host.exit` there and try again. |
 
@@ -42,7 +42,7 @@ These messages come from `Pair-USB.ps1`.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| **Connect one trusted tablet and select Pair USB > Prepare in the app.** | The script can't read the tablet: no tablet, more than one, not authorized, or **Prepare** not done. | Connect only the tablet, tap **USB tools → Pair USB → Prepare**, wait for **Ready to pair** and run the script again. For **ShieldBreaker Dev**, add `-Dev`. |
+| **Connect one trusted tablet and select Pair USB > Prepare in the app.** | The script can't read the tablet: no tablet, more than one, not authorized, or **Prepare** not done. | Connect only the tablet, tap **Settings → Pair with the PC → Prepare**, wait for **Ready to pair** and run the script again. For **ShieldBreaker Dev**, add `-Dev`. |
 | **Cannot inspect the saved Host pin.** | `adb` failed while it read the tablet. | Reconnect the same tablet and run the script again. |
 | **The tablet already has a Host. Verify or forget the old pairing first.** | The tablet is paired with another PC, or this PC removed its pairing. | [Start the pairing again](#start-the-pairing-again). |
 | **Enrollment refused. Close the active Host and check the existing pairing.** | A Host is running, or this PC trusts another tablet or an older key of this one. One Windows user trusts one tablet. | Exit every Host. If it still fails, [start the pairing again](#start-the-pairing-again). |
@@ -87,7 +87,7 @@ The header of the app shows the state of the connection.
 | **Disconnected** when you open the app | You tapped **Disconnect** before, so the app does not connect by itself. | Tap **Connect**. |
 | Grants are gone after a restart | In the console, every grant ends when the Host exits. | Allow them again, or use the [Windows program](program.md), which remembers them. |
 | The selected project is gone | The project is no longer in `workspaces.json`, or its folder is gone. | Choose another under **Projects**. |
-| **Disconnect before running a USB check or changing pairing.** | **USB tools** need the connection to be free. | Tap **Disconnect** first. |
+| **Disconnect before running a USB check or changing pairing.** | These checks need the connection to be free. | Tap **Disconnect** first. |
 
 ## Wi-Fi does not connect
 
@@ -117,9 +117,9 @@ Everything that acts on the PC starts blocked. The PC owner allows it in the [Wi
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| A tile or button shows **Blocked on the PC** or a lock | The action has no grant. | Tap it to see its ID. Check that ID under **Permissions** in the program, or type `action.allow` with it in the console. |
+| A tile or button shows **Blocked on the PC** or a lock | The action has no grant. | Tap it to see its ID. Turn on the switch of that ID in the program, or type `action.allow` with it in the console. |
 | **Blocked ·** with an action name | The same, seen after a tap. | Allow the ID that the message shows. For a slot, also check its [configuration](configuration.md). |
-| **Blocked on the PC. Allow the permission of this tool in ShieldBreaker there.** | A developer tool has no grant. | Check it under **Permissions**. In the console, run `dev.list`, then `dev.allow` with the grant. |
+| **Blocked on the PC. Allow the permission of this tool in ShieldBreaker there.** | A developer tool has no grant. | Turn on its switch in the program. In the console, run `dev.list`, then `dev.allow` with the grant. |
 | The log shows `Tablet` and `Needs dev.allow` | The tablet asked for something without its grant. | Allow it only if you want the tablet to do that. |
 | A permission that you allowed is blocked again | Its file, script or macro changed, another tablet was paired, or `grants.json` was damaged. | Read the log, check the slot and allow it again. |
 | An agent's request is declined at once | `agent.approve` is not granted. | See [Approvals](agents.md#approvals). |
@@ -150,7 +150,7 @@ All IDs are in [Console commands and permissions](console.md#action-grants).
 | **WSL is unavailable on the Windows Host.** | Check that `wsl --list` works on the PC. |
 | **Another run is in progress on the PC. Only one runs at a time.** | Wait, or type `task.stop` in the console. Exiting the Host also ends it. |
 | **The PC could not start it. Check the log there.** | Check the program and arguments of the task. |
-| **The Host can't start this agent. Check agents.json and the log on the PC.** | Check the program path in [agents.json](configuration.md#agentsjson). |
+| **The Host can't start this agent. Check its settings and the log on the PC.** | Check the program path in [agents.json](configuration.md#agentsjson). |
 
 ## A configuration entry is ignored
 
@@ -192,7 +192,7 @@ From source:
 dotnet run --project host/ShieldBreaker.Host -- --forget
 ```
 
-2. On the tablet, tap **USB tools → Pair USB → Forget** and confirm.
+2. On the tablet, tap **Settings → Pair with the PC → Forget** and confirm.
 3. [Pair the tablet](getting-started.md#pair-the-tablet) again.
 
 If you lose the tablet, step 1 is enough to lock it out.

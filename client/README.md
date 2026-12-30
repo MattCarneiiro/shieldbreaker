@@ -1,19 +1,28 @@
 # Android client
 
-## Control deck
+## Places
 
-ShieldBreaker 0.1.0 opens on the last selected deck page. The Home page has four fixed shortcuts. Your Android home screen stays unchanged.
+ShieldBreaker 0.1.0 opens on the last selected page in **Home**. Your Android home screen stays unchanged. The bar at the bottom, or at the left in landscape, holds the places.
 
-| Shortcut | What it does |
+| Place | What it holds |
 | --- | --- |
-| PC counter +1 | Ask the paired Host to add one. |
-| Reset PC counter | Ask the paired Host to clear its counter. |
-| Touch test | Try the four local pads and check your progress. |
-| USB tools | Pair or verify the tablet, test USB or identify this installation. |
+| Home | The selected page. The fixed Home page has the media controls, the project and the agents. |
+| Control | Every action of the catalogue, in groups. |
+| + | The catalogue that adds and changes the pieces of a page. |
+| Projects | The workspaces of the PC and the developer tools. |
+| Agents | The agent sessions and how to start one. |
 
-The two PC shortcuts stay locked until a paired session is ready. The Host still checks each permission. While connected, disconnect before running a USB diagnostic or changing pairing.
+**Settings** in the header pairs and verifies the tablet, holds the PC address, the theme and the layout file, and has the local checks: Test USB, Identify, Touch test and the PC counter. While connected, disconnect before running a USB diagnostic or changing pairing.
 
-Tap **Control deck** or use Android Back from either tool to return. Switching tools keeps the session and latest result. Rotation restores the selected screen and local counts, and starts a new session if you [stay connected](#stay-connected). A fresh launch starts on the deck. The four Home shortcuts are fixed. Custom pages hold the buttons and widgets you configure.
+The pieces that need the PC stay dark until a paired session is ready. The Host still checks each permission. Android Back returns to Home. Changing the place keeps the session and latest result. Rotation restores the selected place and local counts, and starts a new session if you [stay connected](#stay-connected). A fresh launch starts on Home.
+
+## Look
+
+The drawings and colors come from [design](../design/shapes.json). Change them there and run `python design/build.py`, which writes the drawables, the colors and the Windows icon. [DesignTest](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/DesignTest.kt) finds a change on only one side.
+
+- [Shard](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Shard.kt) makes the shape of a piece, and [Glass](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Glass.kt) draws its material and its light. It works on Android 7 with plain gradients.
+- A touch lights the piece in the same frame. A piece that waits for the PC keeps a moving edge until the answer arrives. Nothing is drawn while nothing changes.
+- Without animations in the Android settings, every state appears at once.
 
 ## Pages
 
@@ -29,57 +38,57 @@ An unmatched profile or a lost connection returns to your last manual page. The 
 
 ## Projects
 
-In a paired session with the matching Host, tap **Projects** to see the available workspace names. Tap a name to select it. Open **Projects** again to view the checked selection or choose **Clear selection**. The app remembers the selection and selects the same project after the next connection. If the PC no longer offers it, no project is selected. **Clear selection** also forgets it.
+In a paired session with the matching Host, tap **Projects**, then **Choose a project**, to see the available workspace names. Tap a name to select it. Tap **Choose a project** again to view the checked selection or choose **Clear selection**. The app remembers the selection and selects the same project after the next connection. If the PC no longer offers it, no project is selected. **Clear selection** also forgets it.
 
 Projects come from the workspace list registered on the PC. Their paths stay there. Selecting a project opens no files and runs no actions.
 
-After selecting a project, reopen **Projects** and tap **Git status**. The Host reports the current branch, detached HEAD or a branch with no commits, and the counts of staged, unstaged, untracked and conflicted entries. **Refresh** reads the current status again. It uses the local working tree and Git installation on the PC. File names and paths stay on the Host.
+After selecting a project, tap **Git** next to its name. The Host reports the current branch, detached HEAD or a branch with no commits, and the counts of staged, unstaged, untracked and conflicted entries. **Refresh** reads the current status again. It uses the local working tree and Git installation on the PC. File names and paths stay on the Host.
 
 **View changes** appears when tracked files have staged or unstaged changes. With the `git.diff` grant, it lists them and shows the diff of the file you tap. **Back** returns to the list and then to the status. [GitChangesTool](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/GitChangesTool.kt) keeps nothing after the screens close.
 
 ## Developer tools
 
-In a paired session, the **Dev** button opens the developer tools. It stays disabled while disconnected and while a request is waiting for the PC.
+In a paired session, **Projects** offers the developer tools. **All tools** shows them as a list. They stay disabled while disconnected and while a request is waiting for the PC.
 
 ## Open in VS Code
 
-Select a project, then tap **Dev** and **Open in VS Code** to open its folder in Visual Studio Code on the PC. The PC owner must first run `dev.allow vscode.open` in the Host console. A short notice names the project that VS Code is opening. A dialog explains when no project is selected, VS Code isn't installed or Windows couldn't start it. [Host requirements](../host/README.md#open-the-selected-project-in-vs-code)
+Select a project, then tap **Projects → Open in VS Code** to open its folder in Visual Studio Code on the PC. The PC owner must first run `dev.allow vscode.open` in the Host console. A short notice names the project that VS Code is opening. A dialog explains when no project is selected, VS Code isn't installed or Windows couldn't start it. [Host requirements](../host/README.md#open-the-selected-project-in-vs-code)
 
 ## Docker containers
 
-In a paired session, tap **Dev → Docker containers** to see the containers on the PC, with their image and state. Running containers come first. **Refresh** reads the list again. A long list is cut and says so. **Blocked on the PC** means that the Host needs `dev.allow docker.read`. [Host Docker settings](../host/README.md#list-docker-containers)
+In a paired session, tap **Projects → Docker containers** to see the containers on the PC, with their image and state. Running containers come first. **Refresh** reads the list again. A long list is cut and says so. **Blocked on the PC** means that the Host needs `dev.allow docker.read`. [Host Docker settings](../host/README.md#list-docker-containers)
 
 Tap a container to see its details and actions. A created or stopped container offers **Start**, and a running one offers **Stop** and **Restart**. Each action asks for confirmation with the container name. After it is requested, the PC runs it in the background, so tap **Refresh** to see the new state. The tablet never sends it again by itself. Actions need `dev.allow docker.control` on the Host. [Host container control](../host/README.md#start-stop-and-restart-docker-containers)
 
 ## Run a task
 
-The PC owner lists commands for each project on the matching Host and allows them with `dev.allow task.run`. Select a project, then tap **Dev → Run a task**. Choose a name and confirm with **Run**. The tablet sends only that name. A status dialog shows whether the run is still going or how it ended, and **Refresh** asks again. **Last result** in the list reopens the latest run of this project. **Output** opens the [run output](#run-output). A lost reply is never retried, so check **Last result** before running again. [Host task setup](../host/README.md#run-configured-tasks)
+The PC owner lists commands for each project on the matching Host and allows them with `dev.allow task.run`. Select a project, then tap **Projects → Run a task**. Choose a name and confirm with **Run**. The tablet sends only that name. A status dialog shows whether the run is still going or how it ended, and **Refresh** asks again. **Last result** in the list reopens the latest run of this project. **Output** opens the [run output](#run-output). A lost reply is never retried, so check **Last result** before running again. [Host task setup](../host/README.md#run-configured-tasks)
 
 ## Run tests
 
-With `dev.allow test.run` on the Host, tap **Dev → Run tests** to start one of the tests listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
+With `dev.allow test.run` on the Host, tap **Projects → Run tests** to start one of the tests listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
 
 ## Run builds
 
-With `dev.allow build.run` on the Host, tap **Dev → Run a build** to start one of the builds listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
+With `dev.allow build.run` on the Host, tap **Projects → Run a build** to start one of the builds listed for the selected project. It works like [Run a task](#run-a-task), and the result reads **Passed** or **Failed** with the exit code and duration.
 
 ## Run output
 
-Tap **Dev → Run output**, or **Output** in a result dialog, to follow what the latest run in the selected project prints. New text arrives about once a second until the run ends. The view follows the end of the text. Scroll up to read earlier lines, and back down to follow again. The tablet shows only the last part of a long output, marks missing text and keeps nothing after you close the dialog. The Host needs `dev.allow log.read`. [Host output details](../host/README.md#read-the-output-on-the-tablet)
+Tap **Projects → Run output**, or **Output** in a result dialog, to follow what the latest run in the selected project prints. New text arrives about once a second until the run ends. The view follows the end of the text. Scroll up to read earlier lines, and back down to follow again. The tablet shows only the last part of a long output, marks missing text and keeps nothing after you close the dialog. The Host needs `dev.allow log.read`. [Host output details](../host/README.md#read-the-output-on-the-tablet)
 
 ## WSL
 
-In a paired session, tap **Dev → WSL** to see the distributions installed on the PC. Each entry shows **Running** or **Stopped**, WSL 1 or 2, and **Default**. **Refresh** reads the list again. Tap a distribution and confirm with **Open** to open a terminal for it on the PC. This starts the distribution. The terminal opens in the selected project's folder, or in the Linux home folder. The Host needs `dev.allow wsl.read` for the list and `dev.allow wsl.open` for the terminal. [Host WSL details](../host/README.md#wsl-distributions)
+In a paired session, tap **Projects → WSL** to see the distributions installed on the PC. Each entry shows **Running** or **Stopped**, WSL 1 or 2, and **Default**. **Refresh** reads the list again. Tap a distribution and confirm with **Open** to open a terminal for it on the PC. This starts the distribution. The terminal opens in the selected project's folder, or in the Linux home folder. The Host needs `dev.allow wsl.read` for the list and `dev.allow wsl.open` for the terminal. [Host WSL details](../host/README.md#wsl-distributions)
 
 ## Local servers
 
-Use the matching Host with a [local server list](../host/README.md#monitor-local-servers). **Dev → Local servers** shows each server with **Up**, **Unhealthy** or **Down** in words, and the latency for the first two. The dialog checks again every five seconds while it is open and updates in place. **Refresh** checks immediately. **Close**, Android Back, a lost connection or leaving the app stops the checks.
+Use the matching Host with a [local server list](../host/README.md#monitor-local-servers). **Projects → Local servers** shows each server with **Up**, **Unhealthy** or **Down** in words, and the latency for the first two. The dialog checks again every five seconds while it is open and updates in place. **Refresh** checks immediately. **Close**, Android Back, a lost connection or leaving the app stops the checks.
 
 Servers are registered on the PC, and an empty dialog says so. The tablet receives names, states and latencies, not ports or paths. It can't start or stop a server. An older Host closes the connection on this request, so update the Host first.
 
 ## AI agents
 
-Select a project and tap **Dev → AI agents** to see the agents that the PC owner configured. An agent is marked as not available when the Host can't start its program. The Host needs `dev.allow agent.read`. [Host agent setup](../host/README.md#ai-agents)
+Select a project and tap **Agents → Work with an agent** to see the agents that the PC owner configured. An agent is marked as not available when the Host can't start its program. The Host needs `dev.allow agent.read`. [Host agent setup](../host/README.md#ai-agents)
 
 Tap an agent and **Continue a saved session** to see up to 10 of its conversations in the project, with their last change. Choose one and confirm. The Host also needs `dev.allow agent.prompt`. A conversation that is already open keeps its session. The session screen then opens. An older Host closes the connection on this request.
 
@@ -93,7 +102,7 @@ A line above the text says what the agent does, and **Prompt** works only while 
 
 **Stop** asks the agent to end its turn, without a confirmation. It works while the agent works or waits for an approval and shows **Stopping…** until the turn ends. Changes that the agent already made stay. The Host needs `dev.allow agent.cancel`. Without it, the blocked message replaces the screen.
 
-**Dev → Agent sessions** lists the sessions of every project, the one used latest first, with the agent, the project, the start of the first prompt, the state and how many of the four run. **Open** shows the session screen. For a session of another project, the tablet asks before it switches the project. **End session** asks for confirmation, then removes the session and closes its program on the PC. The saved conversation is not deleted. A session that is starting, working or waiting can't be ended: stop it first. The list needs `dev.allow agent.read`, and ending needs `dev.allow agent.cancel`. Two sessions that may write in the same project can change the same file.
+**Agents** lists the sessions of every project, the one used latest first, with the agent, the project, the start of the first prompt, the state and how many of the four run. **Open** shows the session screen. For a session of another project, the tablet asks before it switches the project. **End session** asks for confirmation, then removes the session and closes its program on the PC. The saved conversation is not deleted. A session that is starting, working or waiting can't be ended: stop it first. The list needs `dev.allow agent.read`, and ending needs `dev.allow agent.cancel`. Two sessions that may write in the same project can change the same file.
 
 While the tablet is connected, a banner over the header says that an agent finished, failed, ended on its own or needs an approval, for example **Codex in Demo finished.**, and counts the sessions with news. Tap it to open the session, with a question first when the session is in another project. **Dismiss** removes all notices. The banner lies over the header, so no deck button moves while you use it, and it does not appear for the session on the screen. When you disconnect, it hides so that **Connect** is free, and it returns with the next connection. It is not an Android notification: there is no sound and no new permission. What happens while the app is closed appears when you connect again, as long as the Host keeps running. The Host needs `dev.allow agent.read`. A Host without notices closes the connection on the question, so the app stops asking after two attempts until you disconnect.
 
@@ -103,9 +112,9 @@ After an answer, the session screen returns and offers the next request. An answ
 
 ## Buttons
 
-On a custom page, tap **Add button**, enter a name and choose a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator**, a PC media key, **Open PC target 1** to **4**, **Run PC script 1** to **4** or **Run PC macro 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Edit** next to a button changes its name or action. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.
+Tap **+** and a piece of the catalogue. It is on the page at once. Tap it again to change its name or action. The choices are a counter action, **Ctrl+A**, **Ctrl+F**, **Open Notepad**, **Open Calculator**, a PC media key, **Open PC target 1** to **4**, **Run PC script 1** to **4** or **Run PC macro 1** to **4**. Names are trimmed, nonblank, at most 24 characters and unique on their page, ignoring case. **Remove** asks for confirmation. Editing never sends an action, and focus returns to the control you used.
 
-Configured buttons follow the same rules as the Home PC shortcuts. They stay locked until a paired session is ready, pause while an action is pending and show the result below the page. The Host still checks each permission. Buttons reopen with their page. Deleting a page removes its buttons.
+Configured buttons follow the same rules as the pieces in **Control**. They stay locked until a paired session is ready, pause while an action is pending and show the result below the page. The Host still checks each permission. Buttons reopen with their page. Deleting a page removes its buttons.
 
 For keyboard shortcuts, use the matching Windows Host and grant each action in the Host console. Bring the intended app to the foreground before tapping the tablet button. **Sent** means Windows accepted the key events for delivery. The effect depends on the foreground app. [Host shortcut commands](../host/README.md#keyboard-shortcuts)
 
@@ -123,7 +132,7 @@ While connected, a lock marks each button whose action is blocked on the PC. The
 
 ## Widgets
 
-On a custom page, tap **Add widget** and choose one of the read-only cards. Each type appears at most once per page. **Remove** on a card asks for confirmation.
+Tap **+** and choose one of the read-only cards in **Live**. Each type appears at most once per page. Tapping it again offers to remove it.
 
 | Widget | Shows |
 | --- | --- |
@@ -135,13 +144,13 @@ Widgets never send requests or start a connection. They reuse the five-second Ho
 
 ## Themes
 
-Tap **Theme** on Home or a custom page and choose **Original** or **High contrast**. The palette changes immediately across the deck and its tools. The selected page, controls, widgets and active Host session stay in place. The palette is saved with the deck and restored when the app reopens.
+Tap **Settings → Theme** and choose **Original** or **High contrast**. The palette changes immediately across the deck and its tools. The selected page, controls, widgets and active Host session stay in place. The palette is saved with the deck and restored when the app reopens.
 
 ShieldBreaker and ShieldBreaker Dev keep independent layouts in their private app data.
 
 ## Export and import the layout
 
-Tap **Layout** on Home or a custom page to move your layout through a file. The file holds your custom pages, buttons, widgets, selected page and theme.
+Tap **Settings → Export or import pages** to move your layout through a file. The file holds your custom pages, buttons, widgets, selected page and theme.
 
 - **Export to a file** opens the Android file picker with the name `shieldbreaker-layout.json`. **Layout exported** confirms the file was written.
 - **Import from a file** checks the file you pick and shows how many pages, buttons and widgets it has. **Replace** swaps your whole layout for the one in the file. **Cancel** keeps your layout. There is no undo, so export first if you want to keep the current one.
@@ -154,13 +163,13 @@ The app needs no storage permission because Android grants access only to the fi
 
 ## Touch test
 
-Choose **Touch test**. Each pad has its own counter. Tap Triangle three times and it shows **3 taps**. The progress bar still reads **Pads tested · 1/4** because you have tried one of the four shapes. A check mark appears on the first tap.
+Choose **Settings → Touch test**. Each pad has its own counter. Tap Triangle three times and it shows **3 taps**. The progress bar still reads **Pads tested · 1/4** because you have tried one of the four shapes. A check mark appears on the first tap.
 
 Hold and release a pad to count once. Drag well outside its bounds before releasing to cancel. You can also focus a pad and press Enter or use an accessibility click. Rotation preserves the counts. **Reset** clears all four counters and the progress bar.
 
 ## Control the PC counter
 
-Use the [Host](../host/README.md#try-action-permissions) with execution feedback support. After pairing, start the authenticated Host and [stay connected](#stay-connected). Return to the Control deck to use the counter.
+Use the [Host](../host/README.md#try-action-permissions) with execution feedback support. After pairing, start the authenticated Host and [stay connected](#stay-connected). Open **Settings** to use the counter.
 
 1. Tap **PC counter +1**. The PC blocks the request until you type `action.allow counter.increment` in its console.
 2. Tap again. On a fresh Host, look for **PC counter · 1** on the tablet and `Counter: 1` on the PC.
@@ -207,23 +216,23 @@ After USB enrollment, start the matching [authenticated listener](../scripts/REA
 
 From then on the app connects by itself each time it is on the screen: after you turn the screen on, rotate the tablet, return to the app, open it again or restart the tablet. Nothing runs while the app is in the background. **Disconnect** turns this off until you tap **Connect** again, which then needs no questions. The [saved choice](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ConnectionChoice.kt) holds whether to connect, the address and the last project, in private app storage outside backups.
 
-To change or remove the address, disconnect and tap **USB tools → PC address**.
+To change or remove the address, disconnect and tap **Settings → PC address**.
 
 **Host uptime** shows the latest sample sent by the Windows Host. It refreshes about every five seconds. [HostStateSync](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/HostStateSync.kt) checks each reply against the active transport and the previous sample on that connection. The app clears the value when it detects a lost session. **Invalid reply** stops retries. Check that the Host and client builds match.
 
 The [session](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ReconnectSession.kt) checks the link every five seconds. Each round of attempts tries USB and then, on a Wi-Fi network, the saved address. **Reconnecting…** means the next round starts after 1, 2, 4, 8, 16 and then 30 seconds. A valid acknowledgement resets the delay. A working session stays on its transport until it ends. If you unplug the cable, the app continues over Wi-Fi.
 
-**Check pairing** and **Invalid reply** stop the attempts on both transports, because both use the same pairing. Check the pairing and the Host version. The app keeps your choice, so it tries again the next time it opens, or when you tap **Connect**. **Disconnect** frees the connection for the USB tools.
+**Check pairing** and **Invalid reply** stop the attempts on both transports, because both use the same pairing. Check the pairing and the Host version. The app keeps your choice, so it tries again the next time it opens, or when you tap **Connect**. **Disconnect** frees the connection for the USB checks.
 
 ## Verify once
 
-While disconnected, tap **USB tools → PC address**, then **Verify once** to make a single check. With an address it checks Wi-Fi, and with an empty field it checks USB. For Wi-Fi, the app uses ACCESS_NETWORK_STATE to select the active Wi-Fi network and binds only this socket to it. VPN and non-Wi-Fi routes are refused. A verified address is saved for the next connection.
+While disconnected, tap **Settings → PC address**, then **Verify once** to make a single check. With an address it checks Wi-Fi, and with an empty field it checks USB. For Wi-Fi, the app uses ACCESS_NETWORK_STATE to select the active Wi-Fi network and binds only this socket to it. VPN and non-Wi-Fi routes are refused. A verified address is saved for the next connection.
 
 **Wi-Fi verified** confirms one authenticated exchange. **Wi-Fi unavailable** indicates that the app could not select a suitable network. **Wi-Fi not verified** includes missing keys, unreachable peers, certificate failures and invalid replies. The app never falls back to USB or plaintext.
 
 ## Pairing
 
-**Pair USB → Prepare** creates a local signing key in Android Keystore. Complete [USB enrollment](../scripts/README.md) on Windows, then tap **Verify** with the authenticated listener running. [UsbPairing](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/UsbPairing.kt) checks the Host certificate against the enrolled fingerprint and supplies the client certificate. A successful response shows **Verified** for that attempt. **Not verified** covers missing credentials, a rejected peer, connection failure or a bad reply.
+**Settings → Pair with the PC → Prepare** creates a local signing key in Android Keystore. Complete [USB enrollment](../scripts/README.md) on Windows, then tap **Verify** with the authenticated listener running. [UsbPairing](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/UsbPairing.kt) checks the Host certificate against the enrolled fingerprint and supplies the client certificate. A successful response shows **Verified** for that attempt. **Not verified** covers missing credentials, a rejected peer, connection failure or a bad reply.
 
 The app never switches a failed Verify attempt to plaintext. **Test USB** and **Identify** remain separate diagnostics. The random installation ID grants no access. Confirming **Forget** removes the local pairing key and stored pins. The installation ID is independent.
 
@@ -243,7 +252,7 @@ On macOS or Linux use `./gradlew`. The debug APK is written to `app/build/output
 ## Code map
 
 - [DeckLayoutFile](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/DeckLayoutFile.kt) writes and strictly checks layout files. [LayoutTransfer](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/LayoutTransfer.kt) runs the pickers, file access and confirmation. [Transfer tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/LayoutTransferTest.kt) cover the round trip, rejected files and simulated picker results.
-- [LauncherTile](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/LauncherTile.kt) draws each [deck shortcut](app/src/main/res/layout/deck.xml) as one focus target. [Launcher tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/LauncherTest.kt) cover navigation, offline controls, restoration and action isolation.
+- [Screens](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Screens.kt) fills the places. [ShardLayouts](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ShardLayouts.kt) places the pieces around the point where the shell breaks, and [ShardButton](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ShardButton.kt) is every piece that takes a touch. [GlassDialog](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/GlassDialog.kt) gives the dialogs the same look. [Launcher tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/LauncherTest.kt) cover navigation, offline controls, restoration and action isolation.
 - [Fullscreen](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Fullscreen.kt) controls the current window. [Fullscreen tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/FullscreenTest.kt) cover the SHIELD's API 24 path and the modern controller on API 35.
 - [MainActivity](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/MainActivity.kt) tracks positive counts by pad and restores them by local action ID after recreation. A fresh launch without saved state starts at zero.
 - [PadButton](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/PadButton.kt) draws the shape, label, count, pressed state, focus outline and check mark. It sends one typed pad event through Android's click handler. [Input tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/PadButtonTest.kt) cover cancellation, holding, keyboard input, accessibility and local action IDs.

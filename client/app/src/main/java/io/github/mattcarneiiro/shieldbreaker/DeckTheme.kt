@@ -1,43 +1,37 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.content.Context
-import android.content.res.ColorStateList
-import android.widget.Button
 
+/** The ids are stored and exported, so they never change. */
 internal enum class DeckTheme(val id: String, val label: Int) {
     ORIGINAL("original", R.string.theme_original),
     HIGH_CONTRAST("high_contrast", R.string.theme_high_contrast);
 
-    fun color(context: Context, role: Int): Int {
-        val resource = if (this == HIGH_CONTRAST) when (role) {
-            R.color.canvas -> R.color.contrast_canvas
-            R.color.primary -> R.color.contrast_primary
-            R.color.secondary -> R.color.contrast_secondary
-            R.color.lime -> R.color.contrast_accent
-            R.color.amber -> R.color.contrast_warning
-            R.color.divider -> R.color.contrast_divider
-            R.color.deck_surface -> R.color.contrast_surface
-            else -> role
-        } else role
-        return context.getColor(resource)
-    }
-
-    fun button(button: Button) {
-        val context = button.context
-        val states = arrayOf(intArrayOf(-android.R.attr.state_enabled),
-            intArrayOf(android.R.attr.state_focused), intArrayOf())
-        val fill = if (this == ORIGINAL) R.color.divider else R.color.lime
-        val text = if (this == ORIGINAL) R.color.primary else R.color.canvas
-        // Give the platform drawable an explicit tint on API 24. Clearing its tint can leave a white fill.
-        button.backgroundTintList = ColorStateList(states, intArrayOf(
-            color(context, R.color.deck_surface), color(context, R.color.primary), color(context, fill)
-        ))
-        button.setTextColor(ColorStateList(states, intArrayOf(
-            color(context, R.color.secondary), color(context, R.color.canvas), color(context, text)
-        )))
-    }
+    /** The color of a role. Every role of design/tokens.json has one value for each theme. */
+    fun color(context: Context, role: Int): Int = context.getColor(if (this == ORIGINAL) role else when (role) {
+        R.color.canvas -> R.color.contrast_canvas
+        R.color.shell_low -> R.color.contrast_shell_low
+        R.color.shell -> R.color.contrast_shell
+        R.color.shell_high -> R.color.contrast_shell_high
+        R.color.edge -> R.color.contrast_edge
+        R.color.ink -> R.color.contrast_ink
+        R.color.ink_soft -> R.color.contrast_ink_soft
+        R.color.ink_faint -> R.color.contrast_ink_faint
+        R.color.light -> R.color.contrast_light
+        R.color.core -> R.color.contrast_core
+        R.color.depth -> R.color.contrast_depth
+        R.color.heat -> R.color.contrast_heat
+        R.color.danger -> R.color.contrast_danger
+        else -> role
+    })
 
     companion object {
+        /** The theme on the screen. Screens and dialogs read it on the main thread. */
+        var current = ORIGINAL
+
         fun restore(id: String?) = entries.find { it.id == id } ?: ORIGINAL
     }
 }
+
+/** The color of a role in the theme on the screen. */
+internal fun Context.role(role: Int) = DeckTheme.current.color(this, role)

@@ -1,7 +1,6 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.Activity
-import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.text.SpannableString
 import android.text.Spanned
@@ -11,110 +10,142 @@ import android.text.style.StyleSpan
 import android.view.View
 import android.widget.TextView
 
-/** Main-thread controls for the current socket only. Local pads remain independent. */
+/**
+ * Main-thread controls for the current socket only. Local pads remain independent.
+ *
+ * A control answers the finger by itself. Here it also shows the answer of the PC: light around its edge while the PC
+ * works, a bright sweep when it is done and an amber flash when it isn't. The bar above the dock says it in words.
+ */
 internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null) {
     private val result = activity.findViewById<TextView>(R.id.action_result)
-    private val buttons = mapOf(
-        RemoteAction.INCREMENT to activity.findViewById<LauncherTile>(R.id.increment_pc),
-        RemoteAction.RESET to activity.findViewById<LauncherTile>(R.id.reset_pc_counter)
+    private val counters = listOf<Pair<View, RemoteAction>>(
+        activity.findViewById<ShardButton>(R.id.increment_pc) to RemoteAction.INCREMENT,
+        activity.findViewById<ShardButton>(R.id.reset_pc_counter) to RemoteAction.RESET
     )
+    private val controllers = listOf<ControllerView>(
+        activity.findViewById(R.id.controller), activity.findViewById(R.id.control_pad))
+    private val plate = GlassDrawable(activity, Material.SHELL) { w, h, dp -> Shard.cut(w, h, 12 * dp, 4 * dp) }
     private var current: RemoteActions? = null
-    private var theme = DeckTheme.ORIGINAL
-    private var feedbackColor = R.color.primary
+    private var feedbackColor = R.color.ink
+    private var fixedControls: List<Pair<View, RemoteAction>> = emptyList()
     private var customControls: List<Pair<View, RemoteAction>> = emptyList()
     private var allowed: Set<RemoteAction>? = null
     private var pending: RemoteAction? = null
+    private var source: View? = null
+    // Quick taps on the media keys, such as three times louder. Other actions are never kept for later.
+    private val queued = ArrayDeque<Pair<View, RemoteAction>>()
     private var uncertain = unresolved
+    private val reveal = Runnable { slide(true) }
+    private val hide = Runnable { slide(false) }
     val unresolvedAction: RemoteAction? get() = pending ?: uncertain
 
     init {
-        buttons.forEach { (action, button) ->
-            button.setOnClickListener { execute(action) }
-        }
+        result.background = plate
+        result.setOnClickListener { slide(false) }
+        (counters + controllers.flatMap { it.keys }).forEach(::listen)
         detach()
     }
 
-    fun applyTheme(theme: DeckTheme) {
-        this.theme = theme
-        buttons.values.forEach { it.applyTheme(theme) }
-        val context = result.context
-        result.backgroundTintList = ColorStateList.valueOf(theme.color(context, R.color.deck_surface))
-        result.setTextColor(theme.color(context, R.color.secondary))
+    fun applyTheme() {
+        plate.glass.redraw()
+        result.setTextColor(result.context.role(R.color.ink_soft))
         val content = SpannableString(result.text)
         for (span in content.getSpans(0, content.length, ForegroundColorSpan::class.java)) {
             val start = content.getSpanStart(span)
             val end = content.getSpanEnd(span)
             val flags = content.getSpanFlags(span)
             content.removeSpan(span)
-            content.setSpan(ForegroundColorSpan(theme.color(context, feedbackColor)), start, end, flags)
+            content.setSpan(ForegroundColorSpan(result.context.role(feedbackColor)), start, end, flags)
         }
         result.text = content
         tintFeedbackIcon()
-        customControls.forEach { (button, action) -> mark(button, action) }
+        controllers.forEach { it.applyTheme() }
     }
 
+    /** The buttons of the page on the screen. */
     fun bindCustom(controls: List<Pair<View, RemoteAction>>) {
         customControls = controls
-        for ((button, action) in controls) {
-            button.isEnabled = current != null && pending == null
-            button.setOnClickListener { execute(action) }
-            mark(button, action)
-        }
+        controls.forEach(::listen)
+        controls.forEach { (button, action) -> refresh(button, action) }
     }
 
-    private fun execute(action: RemoteAction) {
-        if (pending != null || current?.submit(action) != true) return
-        pending = action
-        uncertain = null
-        enable(false)
-        show(text(R.string.pc_pending), label(action), R.drawable.action_wait)
+    /** The buttons of the Control screen, which stay while the app runs. */
+    fun bindFixed(controls: List<Pair<View, RemoteAction>>) {
+        fixedControls = controls
+        controls.forEach(::listen)
+        controls.forEach { (button, action) -> refresh(button, action) }
     }
+
+    private fun listen(control: Pair<View, RemoteAction>) {
+        val (button, action) = control
+        button.setOnClickListener { execute(button, action) }
+        (button as? ShardButton)?.onRefused = { if (current == null) offline() }
+    }
+
+    private fun offline() = warn(text(R.string.not_connected), text(R.string.not_connected_hint), passing = true)
+
+    private fun execute(button: View, action: RemoteAction) {
+        (button.parent as? ControllerView)?.ripple()
+        if (pending != null) {
+            if (repeats(action) && queued.size < MAX_QUEUED) queued.add(button to action)
+            return
+        }
+        if (current?.submit(action) != true) return
+        pending = action
+        source = button
+        uncertain = null
+        (button as? ShardButton)?.waiting(true)
+        enable()
+        show(text(R.string.pc_pending), label(action), R.drawable.glyph_clock)
+        // A quick answer needs no words about waiting.
+        result.removeCallbacks(reveal)
+        result.postDelayed(reveal, REVEAL_MILLIS)
+    }
+
+    private fun repeats(action: RemoteAction) =
+        action.feedbackKind == ActionFeedbackKind.MEDIA && pending?.feedbackKind == ActionFeedbackKind.MEDIA
 
     fun attach(actions: RemoteActions) {
         current = actions
-        result.visibility = View.VISIBLE
-        if (uncertain == null) show(text(R.string.pc_ready), text(R.string.pc_hint))
-        enable(true)
+        if (uncertain == null) slide(false)
+        enable()
+        power(1f)
     }
 
     /** Grants shown on the buttons. The Host still checks every tap, so a stale mark never runs anything. */
     fun update(allowed: Set<RemoteAction>?) {
         if (current == null || allowed == this.allowed) return
         this.allowed = allowed
-        enable(pending == null)
+        enable()
     }
 
     private fun blocked(action: RemoteAction) = current != null && allowed?.contains(action) == false
 
     // A blocked button stays tappable because the tap explains how to allow it.
-    private fun mark(view: View, action: RemoteAction) {
-        val button = view as? TextView ?: return
+    private fun refresh(view: View, action: RemoteAction) {
         val blocked = blocked(action)
-        button.setCompoundDrawablesRelativeWithIntrinsicBounds(if (blocked) R.drawable.deck_lock else 0, 0, 0, 0)
-        // The label color stays readable on every theme's button background.
-        button.compoundDrawableTintList = button.textColors
-        button.contentDescription = if (blocked) text(R.string.button_blocked, button.text) else null
+        view.isEnabled = current != null && (pending == null || repeats(action))
+        (view as? ShardButton)?.let {
+            it.blocked = blocked
+            if (blocked) it.mark = ShardButton.Mark.LOCK
+            else if (it.mark == ShardButton.Mark.LOCK) it.mark = ShardButton.Mark.NONE
+        }
+        view.contentDescription = if (blocked) text(R.string.button_blocked, (view as TextView).text) else null
     }
 
     fun complete(feedback: ActionFeedback) {
         val action = pending ?: return
+        val done = feedback.status == ActionStatus.EXECUTED
+        (source as? ShardButton)?.let { if (done) it.succeeded() else it.failed() }
         when (feedback.status) {
             ActionStatus.EXECUTED -> when (action.feedbackKind) {
-                ActionFeedbackKind.COUNTER -> {
-                    val detail = if (action == RemoteAction.RESET) R.string.pc_cleared else R.string.pc_incremented
-                    show(text(R.string.pc_value, requireNotNull(feedback.counterValue)), text(detail),
-                        R.drawable.action_done, R.color.lime)
-                }
-                ActionFeedbackKind.SHORTCUT -> show(text(R.string.shortcut_sent, label(action)),
-                    text(R.string.shortcut_foreground), R.drawable.action_done, R.color.lime)
-                ActionFeedbackKind.LAUNCH -> show(text(R.string.app_launch_requested, label(action)),
-                    text(R.string.app_launch_accepted), R.drawable.action_done, R.color.lime)
-                ActionFeedbackKind.SCRIPT -> show(text(R.string.script_started, label(action)),
-                    text(R.string.script_on_pc), R.drawable.action_done, R.color.lime)
-                ActionFeedbackKind.MACRO -> show(text(R.string.macro_started, label(action)),
-                    text(R.string.macro_on_pc), R.drawable.action_done, R.color.lime)
-                ActionFeedbackKind.MEDIA -> show(text(R.string.shortcut_sent, label(action)),
-                    text(R.string.media_on_pc), R.drawable.action_done, R.color.lime)
+                ActionFeedbackKind.COUNTER -> done(text(R.string.pc_value, requireNotNull(feedback.counterValue)),
+                    if (action == RemoteAction.RESET) R.string.pc_cleared else R.string.pc_incremented)
+                ActionFeedbackKind.SHORTCUT -> done(text(R.string.shortcut_sent, label(action)), R.string.shortcut_foreground)
+                ActionFeedbackKind.LAUNCH -> done(text(R.string.app_launch_requested, label(action)), R.string.app_launch_accepted)
+                ActionFeedbackKind.SCRIPT -> done(text(R.string.script_started, label(action)), R.string.script_on_pc)
+                ActionFeedbackKind.MACRO -> done(text(R.string.macro_started, label(action)), R.string.macro_on_pc)
+                ActionFeedbackKind.MEDIA -> done(text(R.string.shortcut_sent, label(action)), R.string.media_on_pc)
             }
             ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)),
                 text(when {
@@ -142,7 +173,10 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
             }
         }
         pending = null
-        enable(true)
+        source = null
+        if (!done) queued.clear()
+        enable()
+        queued.removeFirstOrNull()?.let { (button, next) -> execute(button, next) }
     }
 
     fun detach() {
@@ -150,50 +184,113 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         allowed = null
         uncertain = unresolvedAction
         pending = null
-        enable(false)
-        result.visibility = if (uncertain != null) View.VISIBLE else View.GONE
-        uncertain?.let { warn(text(R.string.pc_unknown, label(it)), text(R.string.pc_check)) }
+        queued.clear()
+        (source as? ShardButton)?.waiting(false)
+        source = null
+        enable()
+        power(0f)
+        val open = uncertain
+        if (open == null) slide(false) else warn(text(R.string.pc_unknown, label(open)), text(R.string.pc_check))
+    }
+
+    private fun power(value: Float) = controllers.forEach { controller ->
+        val from = controller.power
+        val column = generateSequence(controller.parent) { it.parent }.filterIsInstance<CrackedColumn>().firstOrNull()
+        if (from == value && column?.power == value) return@forEach
+        if (!controller.isShown) {
+            controller.power = value
+            column?.power = value
+        } else Motion.run(POWER_MILLIS) {
+            controller.power = from + (value - from) * it
+            column?.power = controller.power
+        }
     }
 
     private fun text(id: Int, vararg args: Any) = result.context.getString(id, *args)
 
     private fun label(action: RemoteAction) = text(action.feedbackLabel)
 
-    private fun warn(title: String, detail: String) =
-        show(title, detail, R.drawable.action_attention, R.color.amber)
+    /** Another screen opened. What was said about the last tap no longer belongs to what is visible. */
+    fun leave() {
+        if (uncertain == null) slide(false)
+    }
 
-    private fun show(title: String, detail: String, icon: Int = 0, color: Int = R.color.primary) {
+    /** Something that the tablet did by itself. */
+    fun note(title: String, detail: Int) = done(title, detail)
+
+    private fun done(title: String, detail: Int) {
+        show(title, text(detail), R.drawable.glyph_check, R.color.core, Tone.LIVE)
+        slide(true)
+        result.postDelayed(hide, DONE_MILLIS)
+    }
+
+    /** A warning stays until it is tapped or something else happens, because it says what to do. */
+    private fun warn(title: String, detail: String, passing: Boolean = false) {
+        show(title, detail, R.drawable.glyph_warn, R.color.heat, Tone.HEAT)
+        slide(true)
+        if (passing) result.postDelayed(hide, DONE_MILLIS)
+    }
+
+    private fun show(title: String, detail: String, icon: Int, color: Int = R.color.ink, tone: Tone = Tone.LIVE) {
         feedbackColor = color
+        plate.glass.look(Material.SHELL, tone, animate = false)
         result.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
         tintFeedbackIcon()
         result.text = SpannableString("$title\n$detail").apply {
             val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             setSpan(StyleSpan(Typeface.BOLD), 0, title.length, flags)
-            setSpan(RelativeSizeSpan(1.25f), 0, title.length, flags)
-            setSpan(ForegroundColorSpan(theme.color(result.context, color)), 0, title.length, flags)
+            setSpan(RelativeSizeSpan(1.15f), 0, title.length, flags)
+            setSpan(ForegroundColorSpan(result.context.role(color)), 0, title.length, flags)
         }
+    }
+
+    /** The bar lies over the content, so no button moves under a finger. */
+    private fun slide(visible: Boolean) {
+        result.removeCallbacks(reveal)
+        result.removeCallbacks(hide)
+        if (visible == (result.visibility == View.VISIBLE)) return
+        result.animate().cancel()
+        val away = result.dp(24).toFloat()
+        // What scrolls below the bar must not be read together with it.
+        (result.parent as View).setBackgroundResource(if (visible) R.drawable.bar_scrim else 0)
+        // The end of a long screen can still be read above the bar.
+        (result.parent as View).post { makeRoom() }
+        if (visible) {
+            result.visibility = View.VISIBLE
+            result.alpha = 0f
+            result.translationY = away
+            result.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(Motion.out).start()
+        } else {
+            result.visibility = View.GONE
+        }
+    }
+
+    private fun makeRoom() {
+        val scroll = result.rootView.findViewById<View>(R.id.panel_scroll) ?: return
+        val room = if (result.visibility == View.VISIBLE) result.height + result.dp(14) else 0
+        if (scroll.paddingBottom != room) scroll.setPadding(0, 0, 0, room)
     }
 
     private fun tintFeedbackIcon() {
-        result.compoundDrawableTintList = if (theme == DeckTheme.ORIGINAL) null
-            else ColorStateList.valueOf(theme.color(result.context, feedbackColor))
+        result.compoundDrawableTintList =
+            android.content.res.ColorStateList.valueOf(result.context.role(feedbackColor))
     }
 
-    private fun enable(enabled: Boolean) {
-        customControls.forEach { (button, action) ->
-            button.isEnabled = enabled
-            mark(button, action)
-        }
-        buttons.forEach { (action, tile) ->
-            tile.isEnabled = enabled
-            val caption = when {
-                current == null -> R.string.deck_locked
-                !enabled -> R.string.deck_wait
-                blocked(action) -> R.string.deck_blocked
-                action == RemoteAction.INCREMENT -> R.string.deck_increment
-                else -> R.string.deck_reset
-            }
-            tile.describe(text(caption), locked = current == null || blocked(action))
-        }
+    private fun enable() {
+        (customControls + fixedControls + counters + controllers.flatMap { it.keys })
+            .forEach { (button, action) -> refresh(button, action) }
+        for ((view, action) in counters) (view as ShardButton).detail = text(when {
+            current == null -> R.string.deck_locked
+            blocked(action) -> R.string.deck_blocked
+            action == RemoteAction.INCREMENT -> R.string.deck_increment
+            else -> R.string.deck_reset
+        })
+    }
+
+    private companion object {
+        const val MAX_QUEUED = 10
+        const val REVEAL_MILLIS = 350L
+        const val DONE_MILLIS = 2_600L
+        const val POWER_MILLIS = 620L
     }
 }

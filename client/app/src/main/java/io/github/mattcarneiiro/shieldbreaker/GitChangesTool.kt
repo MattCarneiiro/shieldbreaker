@@ -172,7 +172,7 @@ internal class GitChangesScreen(private val menu: DevMenu, private val project: 
         read(0)
     }
 
-    private fun builder() = AlertDialog.Builder(menu.context)
+    private fun builder() = GlassDialog(menu.context)
         .setTitle(menu.context.getString(R.string.git_changes_title, project))
 
     private fun present(builder: AlertDialog.Builder, back: () -> Unit) = menu.show(builder
