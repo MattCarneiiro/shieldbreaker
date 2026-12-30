@@ -4,6 +4,8 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -61,6 +63,23 @@ class DeckButtonTest {
         assertEquals(listOf(limit, "count"), DeckPages(pages.save().apply {
             putString("selected", pages.pages[1].id)
         }, "Home").buttons.map { it.name })
+    }
+
+    @Test fun keyboardConfirmsTheNameAndNeverCoversTheButtons() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val editor = activity.newButton()
+            val name = editor.findViewById<EditText>(R.id.button_input)
+            assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
+                editor.window!!.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
+            name.setText(" ")
+            name.onEditorAction(EditorInfo.IME_ACTION_DONE)
+            assertTrue("A wrong name keeps the dialog", editor.isShowing)
+            name.setText("Sums")
+            name.onEditorAction(EditorInfo.IME_ACTION_DONE)
+            assertFalse(editor.isShowing)
+            assertEquals("Sums", (activity.tiles.getChildAt(0) as Button).text)
+        }
     }
 
     @Test fun editorKeepsFocusSendsNothingAndRestoresAfterRotation() {

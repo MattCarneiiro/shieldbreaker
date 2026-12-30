@@ -21,6 +21,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckedTextView
@@ -104,6 +105,20 @@ internal class GlassDialog(context: Context, private val tone: Tone = Tone.LIVE)
             bar.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         Look.dress(window.decorView)
+        // The keyboard would cover the buttons, so the panel stays above it and the key of the keyboard confirms too.
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        confirmFromKeyboard(window.decorView, dialog)
+    }
+
+    private fun confirmFromKeyboard(view: View, dialog: AlertDialog) {
+        if (view is EditText && view.maxLines == 1) {
+            view.imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            view.setOnEditorActionListener { _, action, _ ->
+                (action == EditorInfo.IME_ACTION_DONE).also {
+                    if (it) dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.performClick()
+                }
+            }
+        } else if (view is ViewGroup) for (i in 0 until view.childCount) confirmFromKeyboard(view.getChildAt(i), dialog)
     }
 }
 
