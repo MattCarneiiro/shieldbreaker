@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -76,7 +75,8 @@ class MainActivity : Activity() {
         pages = DeckPages(layout?.pages ?: legacyPages, getString(R.string.page_home))
         if (layout == null && legacyPages != null) layoutStore.save(pages, palette)
         DeckTheme.current = palette
-        window.setBackgroundDrawable(ColorDrawable(role(R.color.canvas)))
+        // The plate covers the whole window. A second background below it would be painted in every frame.
+        window.setBackgroundDrawable(null)
         wide = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         findViewById<View>(R.id.choose_theme).setOnClickListener { chooseTheme() }
         findViewById<View>(R.id.pages).setOnClickListener { choosePage() }
@@ -184,6 +184,8 @@ class MainActivity : Activity() {
     private fun enter(view: View, direction: Int = 0) {
         if (!view.isLaidOut || view.visibility != View.VISIBLE) return
         view.animate().cancel()
+        // Each piece fades by itself. Otherwise the tablet paints the screen into a buffer first, in every frame.
+        view.forceHasOverlappingRendering(false)
         view.alpha = .25f
         view.translationX = view.dp(26).toFloat() * direction
         view.translationY = if (direction == 0) view.dp(12).toFloat() else 0f

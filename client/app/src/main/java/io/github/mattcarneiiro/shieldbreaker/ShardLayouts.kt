@@ -11,6 +11,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
@@ -21,68 +22,70 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.random.Random
 
-/** The whole screen is one matte plate made of a few large planes that meet where the shell was hit. */
+/**
+ * The whole screen is one matte plate made of a few large planes that meet where the shell was hit. The plate is drawn
+ * once, at half the size, because every frame of a scroll paints all of it again. Its soft planes don't show that.
+ */
 class PlateLayout(context: Context, attrs: AttributeSet) : FrameLayout(context, attrs) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val planes = mutableListOf<Pair<Path, Int>>()
-    private val grain = Paint().apply {
-        shader = BitmapShader(noise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-    }
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val whole = RectF()
+    private var plate: Bitmap? = null
 
     init {
         setWillNotDraw(false)
     }
 
     internal fun applyTheme() {
-        shade()
+        plate = null
         invalidate()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        shade()
-        val x = w * .48f
-        val y = h * .28f
-        val width = w.toFloat()
-        val height = h.toFloat()
-        planes.clear()
-        plane(0x08FFFFFF, x, y, w * .62f, 0f, width, 0f, width, h * .2f)
-        plane(0x29000000, x, y, width, h * .62f, width, height, w * .7f, height)
-        plane(0x05FFFFFF, x, y, 0f, h * .55f, 0f, height, w * .25f, height)
-        plane(0x06FFFFFF, x, y, 0f, 0f, w * .2f, 0f)
-    }
-
-    private fun shade() {
-        if (width == 0) return
-        paint.shader = LinearGradient(0f, 0f, width * .5f, height.toFloat(), intArrayOf(
-            blend(context.role(R.color.shell), context.role(R.color.shell_high), .25f), context.role(R.color.shell_low),
-            context.role(R.color.canvas)), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP)
-    }
-
-    private fun plane(color: Int, vararg points: Float) {
-        planes += Path().apply {
-            moveTo(points[0], points[1])
-            for (i in 2 until points.size step 2) lineTo(points[i], points[i + 1])
-            close()
-        } to color
+        whole.set(0f, 0f, w.toFloat(), h.toFloat())
+        plate = null
     }
 
     override fun onDraw(canvas: Canvas) {
         if (DeckTheme.current == DeckTheme.HIGH_CONTRAST) return canvas.drawColor(context.role(R.color.canvas))
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-        for ((path, color) in planes) {
-            fill.color = color
-            canvas.drawPath(path, fill)
+        canvas.drawBitmap(plate ?: render().also { plate = it }, null, whole, smooth)
+    }
+
+    private fun render(): Bitmap {
+        val w = (width / 2f).coerceAtLeast(1f)
+        val h = (height / 2f).coerceAtLeast(1f)
+        val bitmap = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
+        bitmap.setHasAlpha(false)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+        paint.shader = LinearGradient(0f, 0f, w * .5f, h, intArrayOf(
+            blend(context.role(R.color.shell), context.role(R.color.shell_high), .25f), context.role(R.color.shell_low),
+            context.role(R.color.canvas)), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, w, h, paint)
+        paint.shader = null
+        fun plane(color: Int, vararg points: Float) {
+            paint.color = color
+            canvas.drawPath(Path().apply {
+                moveTo(w * .48f, h * .28f)
+                for (i in points.indices step 2) lineTo(points[i], points[i + 1])
+                close()
+            }, paint)
         }
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), grain)
+        plane(0x08FFFFFF, w * .62f, 0f, w, 0f, w, h * .2f)
+        plane(0x29000000, w, h * .62f, w, h, w * .7f, h)
+        plane(0x05FFFFFF, 0f, h * .55f, 0f, h, w * .25f, h)
+        plane(0x06FFFFFF, 0f, 0f, w * .2f, 0f)
+        paint.color = Color.BLACK
+        paint.shader = BitmapShader(noise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        canvas.drawRect(0f, 0f, w, h, paint)
+        return bitmap
     }
 
     private fun noise(): Bitmap {
         val random = Random(5)
         val pixels = IntArray(SIZE * SIZE) {
             val white = random.nextBoolean()
-            fade(if (white) Color.WHITE else Color.BLACK, random.nextFloat() * .055f)
+            fade(if (white) Color.WHITE else Color.BLACK, random.nextFloat() * .032f)
         }
         return Bitmap.createBitmap(pixels, SIZE, SIZE, Bitmap.Config.ARGB_8888)
     }
@@ -237,6 +240,8 @@ class ControllerView(context: Context, attrs: AttributeSet) : ViewGroup(context,
     private var light: Shader? = null
     private var wave = 0f
     private var ripple: ValueAnimator? = null
+    private var seen: Bitmap? = null
+    private var seenPower = 0f
 
     /** 1 while the PC listens, and between the two while the light arrives or goes. */
     var power = 0f
@@ -303,6 +308,7 @@ class ControllerView(context: Context, attrs: AttributeSet) : ViewGroup(context,
     }
 
     private fun paint() {
+        seen = null
         light = RadialGradient(0f, 0f, 1f, intArrayOf(context.role(R.color.core), context.role(R.color.light),
             fade(context.role(R.color.depth), .55f), fade(context.role(R.color.depth), .12f)),
             floatArrayOf(0f, .28f, .66f, 1f), Shader.TileMode.CLAMP)
@@ -323,7 +329,19 @@ class ControllerView(context: Context, attrs: AttributeSet) : ViewGroup(context,
         }
     }
 
+    /** The seams at rest are a picture. They are only drawn while their light moves. */
     override fun onDraw(canvas: Canvas) {
+        if (wave > 0f || power > 0f && power < 1f) return draw(canvas, power)
+        val still = seen?.takeIf { it.width == width && it.height == height && seenPower == power } ?: Bitmap.createBitmap(
+            width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888).also {
+            seen = it
+            seenPower = power
+            draw(Canvas(it), power)
+        }
+        canvas.drawBitmap(still, 0f, 0f, null)
+    }
+
+    private fun draw(canvas: Canvas, power: Float) {
         seams.shader = null
         seams.color = 0xFF030605.toInt()
         paths.forEach { canvas.drawPath(it, seams) }
