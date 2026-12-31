@@ -169,7 +169,7 @@ Three [developer requests](#version-1--developer-requests) act on the PC as its 
 | Status | Meaning |
 | --- | --- |
 | `done` | Windows accepted the input. It doesn't tell when a program that runs as administrator ignored it. |
-| `protected` | The input was for a window of ShieldBreaker, which the tablet can't use. The keys `switch` and `start` still work there, to leave it. |
+| `protected` | The input was for a window of ShieldBreaker, which the tablet can't use. The keys `switch` and `start` still work there, to leave it. Also every input while a [question for a permission](#version-1--ask-for-a-permission) is open. |
 | `failed` | The PC is locked, Windows refused it, or the person at the PC holds a key that would change it. |
 | `blocked` | The grant is missing. |
 
@@ -190,6 +190,21 @@ The client sends the next input after the reply to the last one and adds up the 
 ## Version 1 · State of the PC
 
 [pc_status](v1/pc_status.json) is a [developer request](#version-1--developer-requests) without arguments that needs the `pc.status` grant. [pc_status_ack](v1/pc_status_ack.json) has the status `ok`, `failed` or `blocked`. Only `ok` has `data`, with whole numbers: `cpu` from 0 to 100, `memoryUsed` and `memoryTotal` in MB, `diskFree` and `diskTotal` of the disk of Windows in GB, and the `uptime` of Windows in seconds. A PC with a battery adds `battery` from 0 to 100 and the boolean `charging`. The processor is the difference to an earlier reading, so `cpu` is missing when the Host has none that is between 500 ms and 30 seconds old. The reply names no program, PC or user, and the Host logs no reading. The client asks every 3 seconds while it shows the values, and every 15 seconds while it is blocked. See the [schema](v1/pc_status.schema.json).
+
+## Version 1 · Ask for a permission
+
+[grant_ask](v1/grant_ask.json) is a [developer request](#version-1--developer-requests) that asks the person at the PC for a permission. It needs no grant and it grants nothing. Its argument `for` is a permission ID, such as `input.mouse`, or a request type that needs one, such as `docker_list`. [grant_ask_ack](v1/grant_ask_ack.json) has no `data`. See the [schema](v1/grant_ask.schema.json).
+
+| Status | Meaning |
+| --- | --- |
+| `waiting` | The question is open on the PC. |
+| `allowed` | The permission is granted, now or from before. |
+| `declined` | The person said no, or the question ran out of time. |
+| `busy` | Another question is open. |
+| `unknown` | The Host has no permission by this name. |
+| `unavailable` | The PC can't be asked: it is locked, or it said no three times in a row since the Host started. |
+
+The tablet reads the state by sending the same request again, about once a second. One question is open at a time. It ends after 60 seconds, after 5 seconds without a request for it, or with the connection. After a no, the same permission is `declined` for 60 seconds. The person at the PC answers in a window of ShieldBreaker or, in the console Host, with `dev.allow` or `action.allow`. No request of the tablet answers. While a question is open, every [mouse and keyboard](#version-1--mouse-and-keyboard) request is `protected`, except `up` and a `move` of zero. A Host that doesn't know `grant_ask` closes the connection.
 
 ## Version 1 · Authorized tasks
 
@@ -390,6 +405,8 @@ Test-Json -Path v1/programs_open.json -SchemaFile v1/programs_open.schema.json
 Test-Json -Path v1/programs_open_ack.json -SchemaFile v1/programs_open.schema.json
 Test-Json -Path v1/pc_status.json -SchemaFile v1/pc_status.schema.json
 Test-Json -Path v1/pc_status_ack.json -SchemaFile v1/pc_status.schema.json
+Test-Json -Path v1/grant_ask.json -SchemaFile v1/grant_ask.schema.json
+Test-Json -Path v1/grant_ask_ack.json -SchemaFile v1/grant_ask.schema.json
 Test-Json -Path v1/tasks_list.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_list_ack.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_run.json -SchemaFile v1/tasks_run.schema.json

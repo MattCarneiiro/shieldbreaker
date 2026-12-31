@@ -2,6 +2,7 @@ package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.Activity
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -18,6 +19,7 @@ import android.widget.TextView
  */
 internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null) {
     private val result = activity.findViewById<TextView>(R.id.action_result)
+    private val offer = activity.findViewById<ShardButton>(R.id.action_offer)
     private val counters = listOf<Pair<View, RemoteAction>>(
         activity.findViewById<ShardButton>(R.id.increment_pc) to RemoteAction.INCREMENT,
         activity.findViewById<ShardButton>(R.id.reset_pc_counter) to RemoteAction.RESET
@@ -36,7 +38,12 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     private val queued = ArrayDeque<Pair<View, RemoteAction>>()
     private var uncertain = unresolved
     private val reveal = Runnable { slide(true) }
-    private val hide = Runnable { slide(false) }
+    private val hide = Runnable { dismiss() }
+    // The button on the bar, and a question that waits on the PC and returns after other messages.
+    private var offered: Offer? = null
+    private var standing: Standing? = null
+    /** Asks the PC for a permission. Without it the bar has no button. */
+    var onAsk: ((String, CharSequence) -> Unit)? = null
     val unresolvedAction: RemoteAction? get() = pending ?: uncertain
     private var asking: android.app.AlertDialog? = null
 
@@ -49,7 +56,8 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
 
     init {
         result.background = plate
-        result.setOnClickListener { slide(false) }
+        result.setOnClickListener { dismiss() }
+        offer.setOnClickListener { offered?.tap?.invoke() }
         (counters + controllers.flatMap { it.keys }).forEach(::listen)
         detach()
     }
@@ -136,7 +144,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
 
     fun attach(actions: RemoteActions) {
         current = actions
-        if (uncertain == null) slide(false)
+        if (uncertain == null) dismiss()
         enable()
         power(1f)
     }
@@ -187,13 +195,13 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                 ActionFeedbackKind.MEDIA -> done(text(R.string.shortcut_sent, label(action)), R.string.media_on_pc)
                 ActionFeedbackKind.PC -> pcDone(action)
             }
-            ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)),
+            ActionStatus.DENIED -> refused(text(R.string.pc_denied, label(action)),
                 text(when {
                     action.opensTarget -> R.string.target_grant
                     action.feedbackKind == ActionFeedbackKind.SCRIPT -> R.string.script_grant
                     action.feedbackKind == ActionFeedbackKind.MACRO -> R.string.macro_grant
                     else -> R.string.pc_grant
-                }, action.id))
+                }, action.id), action.id, label(action))
             ActionStatus.DUPLICATE -> warn(text(R.string.pc_duplicate, label(action)), text(R.string.pc_check))
             ActionStatus.LIMIT -> warn(text(R.string.pc_limit), text(R.string.pc_restart))
             ActionStatus.FAILED -> {
@@ -238,6 +246,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         // The question belongs to the connection that is gone.
         asking?.dismiss()
         asking = null
+        standing = null
         current = null
         allowed = null
         uncertain = unresolvedAction
@@ -270,7 +279,58 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
 
     /** Another screen opened. What was said about the last tap no longer belongs to what is visible. */
     fun leave() {
-        if (uncertain == null) slide(false)
+        if (uncertain == null) dismiss()
+    }
+
+    /** The PC blocked [what], so the bar says it and offers to ask. */
+    fun refused(title: String, detail: String, what: String, name: CharSequence) {
+        // The question for it is open already.
+        if (standing?.what == what) return dismiss()
+        val ask = onAsk
+        warn(title, detail, offer = ask?.let {
+            Offer(R.string.ask_pc, text(R.string.ask_pc_for, name)) { it(what, name) }
+        })
+    }
+
+    /** A question waits on the PC. It stays on the bar until [endWaiting]. */
+    fun waiting(what: String, name: CharSequence, cancel: () -> Unit) {
+        val since = SystemClock.uptimeMillis()
+        standing = Standing(what) {
+            show(text(R.string.ask_waiting), text(R.string.ask_waiting_detail, name), R.drawable.glyph_clock,
+                offer = Offer(android.R.string.cancel, text(R.string.ask_cancel)) {
+                    // Cancel takes the place of "Ask the PC", so a double tap must not cancel what it asked.
+                    if (SystemClock.uptimeMillis() - since >= CANCEL_GUARD_MILLIS) cancel()
+                })
+            slide(true)
+        }
+        standing?.show?.invoke()
+    }
+
+    val waitingForPc: Boolean get() = standing != null
+
+    fun endWaiting() {
+        if (standing == null) return
+        standing = null
+        slide(false)
+    }
+
+    /** The PC allowed it. The lock goes now, without waiting for the next state. */
+    fun granted(what: String) {
+        val action = RemoteAction.entries.firstOrNull { it.id == what } ?: return
+        allowed = allowed?.plus(action)
+        enable()
+    }
+
+    fun allowed(name: CharSequence) {
+        show(text(R.string.ask_allowed), text(R.string.ask_allowed_detail, name), R.drawable.glyph_check, R.color.core)
+        slide(true)
+        result.postDelayed(hide, ALLOWED_MILLIS)
+    }
+
+    fun caution(title: Int, detail: Int) = warn(text(title), text(detail))
+
+    private fun dismiss() {
+        standing?.show?.invoke() ?: slide(false)
     }
 
     /** A refusal of something that is not one of the actions here. */
@@ -286,13 +346,16 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     }
 
     /** A warning stays until it is tapped or something else happens, because it says what to do. */
-    private fun warn(title: String, detail: String, passing: Boolean = false) {
-        show(title, detail, R.drawable.glyph_warn, R.color.heat, Tone.HEAT)
+    private fun warn(title: String, detail: String, passing: Boolean = false, offer: Offer? = null) {
+        show(title, detail, R.drawable.glyph_warn, R.color.heat, Tone.HEAT, offer)
         slide(true)
         if (passing) result.postDelayed(hide, DONE_MILLIS)
     }
 
-    private fun show(title: String, detail: String, icon: Int, color: Int = R.color.ink, tone: Tone = Tone.LIVE) {
+    private fun show(title: String, detail: String, icon: Int, color: Int = R.color.ink, tone: Tone = Tone.LIVE,
+                     offer: Offer? = null) {
+        // A message that follows another one does not keep its time.
+        result.removeCallbacks(hide)
         feedbackColor = color
         plate.glass.look(Material.SHELL, tone, animate = false)
         result.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
@@ -303,6 +366,25 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
             setSpan(RelativeSizeSpan(1.15f), 0, title.length, flags)
             setSpan(ForegroundColorSpan(result.context.role(color)), 0, title.length, flags)
         }
+        offered = offer
+        placeOffer()
+    }
+
+    /** The button lies on the end of the bar, and the words stop before it. */
+    private fun placeOffer() {
+        val shown = offered
+        var room = result.dp(20)
+        if (shown != null) {
+            offer.setText(shown.label)
+            offer.contentDescription = shown.description
+            offer.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+            room = offer.measuredWidth + result.dp(22)
+        }
+        if (result.paddingEnd != room) {
+            result.setPaddingRelative(result.paddingStart, result.paddingTop, room, result.paddingBottom)
+        }
+        offer.visibility = if (shown != null && result.visibility == View.VISIBLE) View.VISIBLE else View.GONE
+        if (result.visibility == View.VISIBLE) (result.parent as View).post { makeRoom() }
     }
 
     /** The bar lies over the content, so no button moves under a finger. */
@@ -311,18 +393,18 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         result.removeCallbacks(hide)
         if (visible == (result.visibility == View.VISIBLE)) return
         result.animate().cancel()
+        offer.animate().cancel()
         val away = result.dp(24).toFloat()
         // What scrolls below the bar must not be read together with it.
         (result.parent as View).setBackgroundResource(if (visible) R.drawable.bar_scrim else 0)
         // The end of a long screen can still be read above the bar.
         (result.parent as View).post { makeRoom() }
-        if (visible) {
-            result.visibility = View.VISIBLE
-            result.alpha = 0f
-            result.translationY = away
-            result.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(Motion.out).start()
-        } else {
-            result.visibility = View.GONE
+        result.visibility = if (visible) View.VISIBLE else View.GONE
+        offer.visibility = if (visible && offered != null) View.VISIBLE else View.GONE
+        if (visible) for (piece in listOf(result, offer)) {
+            piece.alpha = 0f
+            piece.translationY = away
+            piece.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(Motion.out).start()
         }
     }
 
@@ -348,8 +430,14 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         })
     }
 
+    private class Offer(val label: Int, val description: CharSequence, val tap: () -> Unit)
+
+    private class Standing(val what: String, val show: () -> Unit)
+
     private companion object {
         val SHORTCUTS = setOf(RemoteAction.PC_DESKTOP, RemoteAction.PC_TASK_VIEW, RemoteAction.PC_SCREENSHOT)
+        const val ALLOWED_MILLIS = 4_000L
+        const val CANCEL_GUARD_MILLIS = 600L
         const val MAX_QUEUED = 10
         const val REVEAL_MILLIS = 350L
         const val DONE_MILLIS = 2_600L

@@ -24,6 +24,9 @@ internal sealed class HostGrants
     /// <summary>Raised on the thread of the caller after a change through this class.</summary>
     internal event Action? Changed;
 
+    /// <summary>Raised on the thread of the caller when the owner blocks everything.</summary>
+    internal event Action? BlockedAll;
+
     internal IReadOnlyList<HostGrant> List() =>
     [
         .. actions.List().Select(action => new HostGrant(action.Id, action.Description, action.Allowed)),
@@ -38,7 +41,15 @@ internal sealed class HostGrants
         return true;
     }
 
-    internal void BlockAll() => Restore(new HashSet<string>());
+    internal void BlockAll()
+    {
+        Restore(new HashSet<string>());
+        BlockedAll?.Invoke();
+    }
+
+    /// <summary>The console command that allows this grant.</summary>
+    internal string AllowCommand(string id) =>
+        (dev.Permissions.Any(permission => permission.Id == id) ? "dev.allow " : "action.allow ") + id;
 
     /// <summary>Allows exactly these grants and raises Changed once, not once for each grant.</summary>
     internal void Restore(IReadOnlySet<string> allowed)

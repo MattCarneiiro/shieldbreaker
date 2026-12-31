@@ -80,6 +80,11 @@
                 android:drawablePadding="14dp" android:paddingStart="20dp" android:paddingEnd="20dp"
                 android:paddingTop="10dp" android:paddingBottom="10dp" android:lineSpacingExtra="2dp"
                 android:accessibilityLiveRegion="polite" android:textSize="15sp" android:textColor="@color/ink_soft" />
+            <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/action_offer"
+                app:form="chip"
+                android:layout_width="wrap_content" android:layout_height="48dp"
+                android:layout_gravity="end|center_vertical" android:layout_marginEnd="8dp"
+                android:visibility="gone" />
         </FrameLayout>
     </FrameLayout>
 </LinearLayout>
