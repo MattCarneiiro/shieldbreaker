@@ -74,13 +74,15 @@ internal sealed record MacroStep(string? Action, int DelayMs = 0, MacroCondition
     public override int GetHashCode() => HashCode.Combine(Action, DelayMs, If);
 }
 
-internal sealed record Macro(int Slot, IReadOnlyList<MacroStep> Steps)
+/// <summary>The name is only what the tablet shows. It is no part of the fingerprint, so naming keeps the grant.</summary>
+internal sealed record Macro(int Slot, IReadOnlyList<MacroStep> Steps, string? Name = null)
 {
     /// <summary>Every action in every branch, because grants are checked before the macro knows which branch runs.</summary>
     public IEnumerable<string> Actions => Steps.SelectMany(step => step.If is null ? [step] : step.Children)
         .Where(step => step.Action is not null).Select(step => step.Action!);
 
-    public bool Equals(Macro? other) => other is not null && Slot == other.Slot && Steps.SequenceEqual(other.Steps);
+    public bool Equals(Macro? other) => other is not null && Slot == other.Slot && Name == other.Name &&
+        Steps.SequenceEqual(other.Steps);
     public override int GetHashCode() => Slot;
 }
 
@@ -92,6 +94,7 @@ internal sealed record MacroConfiguration(IReadOnlyList<Macro> Macros, IReadOnly
 internal static class MacroLaunch
 {
     internal const int Slots = 4;
+    internal const int MaxNameLength = 32;
     internal const int MaxSteps = 16;
     internal const int MinDelayMs = 50;
     internal const int MaxDelayMs = 10_000;
@@ -141,13 +144,15 @@ internal static class MacroLaunch
             }
             foreach (var entry in list.EnumerateArray())
             {
-                if (entry.ValueKind != JsonValueKind.Object || entry.EnumerateObject().Count() != 2 ||
+                if (entry.ValueKind != JsonValueKind.Object || !ReadName(entry, out string? name) ||
+                    entry.EnumerateObject().Count() != (name is null ? 2 : 3) ||
                     !entry.TryGetProperty("slot", out var slotField) || slotField.ValueKind != JsonValueKind.Number ||
                     !slotField.TryGetInt32(out int slot) ||
                     slot is < 1 or > Slots || !entry.TryGetProperty("steps", out var stepsField) ||
                     stepsField.ValueKind != JsonValueKind.Array)
                 {
-                    warnings.Add("Skipped a macro: each entry needs only a slot from 1 to 4 and a steps list.");
+                    warnings.Add("Skipped a macro: each entry needs only a slot from 1 to 4, a steps list and, if you " +
+                        $"like, a name of 1 to {MaxNameLength} characters.");
                     continue;
                 }
                 if (macros.Any(macro => macro.Slot == slot))
@@ -164,7 +169,7 @@ internal static class MacroLaunch
                         $"branches, at most {MaxTotalDelayMs} ms in total.");
                     continue;
                 }
-                macros.Add(new Macro(slot, steps));
+                macros.Add(new Macro(slot, steps, name));
             }
         }
         catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException
@@ -174,6 +179,16 @@ internal static class MacroLaunch
             warnings.Add("Macros ignored: the file could not be read as JSON.");
         }
         return new(macros, warnings);
+    }
+
+    /// <summary>False for a name that can't be shown. Null when the entry has none.</summary>
+    private static bool ReadName(JsonElement entry, out string? name)
+    {
+        name = null;
+        if (!entry.TryGetProperty("name", out var field)) return true;
+        if (field.ValueKind != JsonValueKind.String) return false;
+        name = field.GetString()!;
+        return name.Length <= MaxNameLength && !string.IsNullOrWhiteSpace(name) && !name.Any(char.IsControl);
     }
 
     /// <summary>Counts every step and pause in every branch, so the worst case stays inside the limits.</summary>

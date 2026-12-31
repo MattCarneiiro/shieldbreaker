@@ -53,6 +53,9 @@ internal enum class RemoteAction(
 
     val reportsCounter: Boolean get() = feedbackKind == ActionFeedbackKind.COUNTER
     val opensTarget: Boolean get() = id.startsWith("open.slot")
+    /** A place that the PC owner fills with a file, a folder, a script or a macro. */
+    val isSlot: Boolean get() = opensTarget || feedbackKind == ActionFeedbackKind.SCRIPT ||
+        feedbackKind == ActionFeedbackKind.MACRO
 }
 
 internal enum class ActionStatus(val wireName: String) {

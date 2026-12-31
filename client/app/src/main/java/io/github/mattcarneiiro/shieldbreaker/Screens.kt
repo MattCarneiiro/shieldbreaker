@@ -24,17 +24,36 @@ private fun shard(context: Context, form: ShardButton.Form, icon: Int, label: Ch
         glass.energy = energy
     }
 
+/** A group of slots shows the filled ones. With none, its line says where to fill one. */
+private class SlotGroup(private val group: ActionGroup, private val heading: ViewGroup, private val grid: ShardGrid) {
+    fun show(slots: PcSlots) {
+        val where = whereToFill(group) ?: return
+        var none = true
+        for (i in 0 until grid.childCount) {
+            val tile = grid.getChildAt(i)
+            val missing = slots.missing(tile.tag as RemoteAction)
+            tile.visibility = if (missing) View.GONE else View.VISIBLE
+            none = none && missing
+        }
+        grid.visibility = if (none) View.GONE else View.VISIBLE
+        (heading.getChildAt(1) as android.widget.TextView).setText(if (none) where else group.hint)
+    }
+}
+
 /** Everything the PC accepts from the tablet, without a page to set up first. */
 internal class ControlScreen(private val container: ViewGroup, private val remote: RemotePanel, wide: Boolean) {
     private val tiles = mutableListOf<Pair<ShardButton, RemoteAction>>()
+    private val groups = mutableListOf<SlotGroup>()
 
     init {
         val context = container.context
         for ((group, actions) in ActionLook.catalogue) {
             if (group == ActionGroup.MEDIA) continue
-            container.addView(section(context, group.title, group.hint))
+            val heading = section(context, group.title, group.hint)
+            container.addView(heading)
             // Six pieces make two full rows of three.
             val grid = ShardGrid(context).apply { columns = if (actions.size == 6) 3 else 4 }
+            groups += SlotGroup(group, heading, grid)
             for (action in actions) {
                 val look = ActionLook.of(action)
                 val tile = shard(context, if (wide) ShardButton.Form.PIECE else ShardButton.Form.TILE, look.icon,
@@ -49,19 +68,20 @@ internal class ControlScreen(private val container: ViewGroup, private val remot
     }
 
     /**
-     * The PC doesn't tell what is behind a slot. The user's own button for it does, so its name is used here too.
+     * The name that the user gave a button for a slot comes first, then the name of the PC.
      */
-    fun name(pages: DeckPages) {
-        val names = pages.pages.flatMap(pages::buttonsOn).groupBy { it.action }
+    fun name(pages: DeckPages, slots: PcSlots) {
+        val buttons = pages.pages.flatMap(pages::buttonsOn)
         for ((tile, action) in tiles) {
-            val label = tile.context.getString(ActionLook.of(action).label)
-            val name = names[action]?.first()?.name?.takeIf {
-                ActionLook.of(action).group != ActionGroup.APPS && ActionLook.of(action).group != ActionGroup.PC &&
-                    !it.equals(label, ignoreCase = true)
-            }
+            val look = ActionLook.of(action)
+            val label = tile.context.getString(look.label)
+            val own = if (look.group == ActionGroup.APPS || look.group == ActionGroup.PC) null
+                else buttons.firstOrNull { it.action == action && !isDefaultName(it.name, label) }?.name
+            val name = (own ?: slots.name(action))?.takeIf { !it.equals(label, ignoreCase = true) }
             tile.text = name ?: label
             tile.detail = if (name == null) null else label
         }
+        groups.forEach { it.show(slots) }
         remote.bindFixed(tiles)
     }
 }
@@ -75,12 +95,15 @@ internal class AddScreen(
 ) {
     private val actions = mutableMapOf<RemoteAction, ShardButton>()
     private val widgets = mutableMapOf<DeckWidget, ShardButton>()
+    private val groups = mutableListOf<SlotGroup>()
 
     init {
         val context = container.context
         for ((group, entries) in ActionLook.catalogue) {
-            container.addView(section(context, group.title, group.hint))
+            val heading = section(context, group.title, group.hint)
+            container.addView(heading)
             val grid = ShardGrid(context).apply { columns = if (!wide) 2 else if (entries.size == 6) 3 else 4 }
+            groups += SlotGroup(group, heading, grid)
             for (action in entries) {
                 val look = ActionLook.of(action)
                 val tile = shard(context, ShardButton.Form.KEY, look.icon, context.getString(look.label), .4f)
@@ -104,7 +127,14 @@ internal class AddScreen(
         container.addView(grid)
     }
 
-    fun mark(pages: DeckPages) {
+    fun mark(pages: DeckPages, slots: PcSlots) {
+        for ((action, tile) in actions.filterKeys { it.isSlot }) {
+            val label = tile.context.getString(ActionLook.of(action).label)
+            val name = slots.name(action)?.takeIf { !it.equals(label, ignoreCase = true) }
+            tile.text = name ?: label
+            tile.detail = if (name == null) null else label
+        }
+        groups.forEach { it.show(slots) }
         val used = pages.buttons.map { it.action }.toSet()
         for ((action, tile) in actions) show(tile, action in used, R.string.add_edit)
         for ((widget, tile) in widgets) show(tile, widget in pages.widgets, R.string.add_there)

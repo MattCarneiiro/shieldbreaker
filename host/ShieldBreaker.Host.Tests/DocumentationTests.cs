@@ -178,6 +178,7 @@ public sealed partial class DocumentationTests : IDisposable
             new WslOpenRequest(wsl),
             new PcStatusRequest(() => null, TimeProvider.System),
             new ServersStatusRequest(LocalServers.Empty),
+            new SlotsListRequest(new ActionRegistry(), [], [], []),
             new AgentListHandler(agents),
             new AgentSavedHandler(saved),
             new AgentResumeHandler(saved),

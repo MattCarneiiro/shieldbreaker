@@ -42,6 +42,10 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
 
     /** The PC has done an action. Parts that show its state read it again. */
     var onExecuted: (RemoteAction) -> Unit = {}
+    /** What the PC has in its slots. An empty one is dimmed and says why. */
+    var slots: PcSlots? = null
+    /** Told when the grants of the PC change. */
+    var onGrants: () -> Unit = {}
 
     init {
         result.background = plate
@@ -108,6 +112,9 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
 
     private fun send(button: View, action: RemoteAction) {
         (button.parent as? ControllerView)?.ripple()
+        val where = whereToFill(ActionLook.of(action).group)
+        if (where != null && slots?.missing(action) == true)
+            return warn(text(R.string.slot_empty, (button as TextView).text), text(where))
         if (pending != null) {
             if (repeats(action) && queued.size < MAX_QUEUED) queued.add(button to action)
             return
@@ -139,20 +146,30 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         if (current == null || allowed == this.allowed) return
         this.allowed = allowed
         enable()
+        onGrants()
     }
+
+    /** The PC said what is in its slots, or the tablet can't know it any more. */
+    fun slotsChanged() = enable()
 
     private fun blocked(action: RemoteAction) = current != null && allowed?.contains(action) == false
 
     // A blocked button stays tappable because the tap explains how to allow it.
     private fun refresh(view: View, action: RemoteAction) {
-        val blocked = blocked(action)
+        // Nothing is locked in an empty slot. There is nothing to allow.
+        val empty = slots?.missing(action) == true
+        val blocked = !empty && blocked(action)
         view.isEnabled = current != null && (pending == null || repeats(action))
         (view as? ShardButton)?.let {
-            it.blocked = blocked
+            it.blocked = blocked || empty
             if (blocked) it.mark = ShardButton.Mark.LOCK
             else if (it.mark == ShardButton.Mark.LOCK) it.mark = ShardButton.Mark.NONE
         }
-        view.contentDescription = if (blocked) text(R.string.button_blocked, (view as TextView).text) else null
+        view.contentDescription = when {
+            empty -> text(R.string.slot_empty_spoken, (view as TextView).text)
+            blocked -> text(R.string.button_blocked, (view as TextView).text)
+            else -> null
+        }
     }
 
     fun complete(feedback: ActionFeedback) {
@@ -249,7 +266,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
 
     private fun text(id: Int, vararg args: Any) = result.context.getString(id, *args)
 
-    private fun label(action: RemoteAction) = text(action.feedbackLabel)
+    private fun label(action: RemoteAction) = slots?.name(action) ?: text(action.feedbackLabel)
 
     /** Another screen opened. What was said about the last tap no longer belongs to what is visible. */
     fun leave() {

@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     /** What asks the PC by itself. Add a part when its screen is built. */
     internal val parts = mutableListOf<PcPart>()
     internal lateinit var volume: VolumeControl
+    private lateinit var slots: PcSlots
     // Where the mouse and keyboard were opened, because Back leads there.
     private var inputFrom = Screen.DECK
     private var programsFrom = Screen.DECK
@@ -175,6 +176,10 @@ class MainActivity : Activity() {
             programsFrom = screen
             show(Screen.PROGRAMS)
         }
+        slots = PcSlots(::showSlots)
+        parts.add(slots)
+        remote.slots = slots
+        remote.onGrants = slots::ask
         control = ControlScreen(findViewById(R.id.control_groups), remote, wide)
         volume = VolumeControl(listOf(findViewById(R.id.level), findViewById(R.id.control_level)), remote)
         parts += volume
@@ -204,6 +209,16 @@ class MainActivity : Activity() {
         devMenu.onConnection = {
             agentPanel.update()
             agents.connection()
+        }
+    }
+
+    private fun showSlots() {
+        remote.slotsChanged()
+        control.name(pages, slots)
+        when (screen) {
+            Screen.DECK -> renderCustomButtons()
+            Screen.ADD -> renderCatalogue()
+            else -> Unit
         }
     }
 
@@ -330,7 +345,7 @@ class MainActivity : Activity() {
         }, screen == Screen.ADD, previous != screen)
         when (screen) {
             Screen.DECK -> renderPage()
-            Screen.CONTROL -> control.name(pages)
+            Screen.CONTROL -> control.name(pages, slots)
             Screen.ADD -> renderCatalogue()
             Screen.PROJECTS -> projects.glance()
             Screen.AGENTS -> agents.load()
@@ -412,17 +427,18 @@ class MainActivity : Activity() {
         for ((index, config) in entries.withIndex()) {
             val look = ActionLook.of(config.action)
             val label = getString(look.label)
+            val name = slots.label(config, label)
             val tile = ShardButton(this).apply {
                 tag = buttonTag(index)
                 icon = look.icon
-                text = config.name
+                text = name
                 glass.energy = .55f
-                if (!config.name.equals(label, ignoreCase = true)) detail = label
+                if (!name.equals(label, ignoreCase = true)) detail = label
             }
             grid.addView(tile)
             if (editing) {
                 tile.mark = ShardButton.Mark.EDIT
-                tile.contentDescription = getString(R.string.edit_named_button, config.name)
+                tile.contentDescription = getString(R.string.edit_named_button, name)
                 tile.setOnClickListener { editButton(index) }
             } else {
                 controls.add(tile to config.action)
@@ -460,7 +476,7 @@ class MainActivity : Activity() {
             detail = getString(R.string.add_target_change)
             isEnabled = own || pages.pages.size > 1
         }
-        catalogue.mark(pages)
+        catalogue.mark(pages, slots)
     }
 
     private fun chooseTarget() {
@@ -489,10 +505,18 @@ class MainActivity : Activity() {
         ensurePage()
         val there = pages.buttons.indexOfFirst { it.action == action }
         if (there >= 0) return editButton(there)
+        val name = defaultName(action)
+        // The button keeps the name of the app and shows the one of the PC, which never goes to the disk.
+        if (pages.saveButton(null, name, action))
+            added(slots.name(action) ?: name, findViewById<View>(R.id.catalogue).findViewWithTag(action))
+    }
+
+    /** The label of the action, with a number when another button of the page has it. */
+    private fun defaultName(action: RemoteAction, except: Int? = null): String {
         val label = getString(ActionLook.of(action).label)
-        val name = generateSequence(1) { it + 1 }.map { if (it == 1) label else "$label $it" }
-            .first { name -> pages.buttons.none { it.name.equals(name, ignoreCase = true) } }
-        if (pages.saveButton(null, name, action)) added(name, findViewById<View>(R.id.catalogue).findViewWithTag(action))
+        return generateSequence(1) { it + 1 }.map { if (it == 1) label else "$label $it" }.first { name ->
+            pages.buttons.withIndex().none { (index, button) -> index != except && button.name.equals(name, ignoreCase = true) }
+        }
     }
 
     private fun addWidget(widget: DeckWidget) {
@@ -528,22 +552,43 @@ class MainActivity : Activity() {
 
     private fun editButton(index: Int) {
         val config = pages.buttons[index]
+        val label = getString(ActionLook.of(config.action).label)
+        val shown = slots.label(config, label)
+        // What the PC called its slots when the editor opened. A lost connection must not turn an offer into a name.
+        val offers = RemoteAction.entries.associateWith(slots::suggestion)
+        // The name of the PC is offered while the button has no name of the user.
+        val offered = offers[config.action]?.takeIf { isDefaultName(config.name, label) }
         val name = EditText(this).apply {
             id = R.id.button_input
             setSingleLine()
             filters = arrayOf(InputFilter.LengthFilter(DeckPages.MAX_BUTTON_NAME))
             hint = getString(R.string.button_name)
-            setText(config.name)
+            setText(offered ?: config.name)
         }
         val choices = RadioGroup(this)
         for (action in RemoteAction.entries) {
+            if (action != config.action && slots.missing(action)) continue
             val option = RadioButton(this).apply {
                 id = View.generateViewId()
                 tag = action
-                setText(action.optionLabel)
+                val generic = getString(action.optionLabel)
+                text = slots.name(action)?.let { getString(R.string.slot_option, generic, it) } ?: generic
             }
             choices.addView(option)
             if (action == config.action) choices.check(option.id)
+        }
+        // A name that only follows the action changes with it.
+        var chosen = config.action
+        choices.setOnCheckedChangeListener { _, id ->
+            val next = choices.findViewById<RadioButton>(id).tag as RemoteAction
+            val before = offers[chosen]
+            val after = offers[next]
+            val text = name.text.toString()
+            val follows = if (before != null) text == before
+                else isDefaultName(text, getString(ActionLook.of(chosen).label))
+            if (follows && (before != null || after != null))
+                name.setText(after ?: getString(ActionLook.of(next).label))
+            chosen = next
         }
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -553,11 +598,11 @@ class MainActivity : Activity() {
         }
         val scroll = ScrollView(this).apply { addView(form) }
         val builder = GlassDialog(this)
-            .setTitle(getString(R.string.edit_named_button, config.name))
+            .setTitle(getString(R.string.edit_named_button, shown))
             .setView(scroll).setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, null)
         builder.setNeutralButton(R.string.remove_button) { _, _ ->
-            GlassDialog(this).setMessage(getString(R.string.remove_named_button, config.name))
+            GlassDialog(this).setMessage(getString(R.string.remove_named_button, shown))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.remove_button) { _, _ ->
                     pages.removeButton(index)
@@ -569,7 +614,10 @@ class MainActivity : Activity() {
         scroll.post { scroll.scrollTo(0, (choices.findViewById<View>(choices.checkedRadioButtonId).top - scroll.height / 3).coerceAtLeast(0)) }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val action = choices.findViewById<RadioButton>(choices.checkedRadioButtonId).tag as RemoteAction
-            if (pages.saveButton(index, name.text.toString(), action)) {
+            val typed = name.text.toString()
+            // Keeping the offered name means to follow the PC.
+            val kept = if (typed.trim() == offers[action]) defaultName(action, index) else typed
+            if (pages.saveButton(index, kept, action)) {
                 dialog.dismiss()
                 showChange(index)
             } else name.error = getString(R.string.button_invalid, DeckPages.MAX_BUTTON_NAME)

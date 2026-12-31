@@ -51,7 +51,7 @@ public sealed class ContractTests
             "execute", "execute_feedback", "execute_shortcut", "execute_launch", "execute_open", "execute_script",
             "execute_macro", "execute_media", "execute_pc",
             "audio_state", "audio_set", "state", "state_actions", "state_profile", "projects", "git_status", "git_changes",
-            "git_change", "vscode_open", "docker_list", "docker_control", "input_pointer", "input_text", "input_key", "servers_status", "wsl_list", "wsl_open", "agents_list"
+            "git_change", "vscode_open", "docker_list", "docker_control", "input_pointer", "input_text", "input_key", "servers_status", "slots_list", "wsl_list", "wsl_open", "agents_list"
         })
             await Match(tablet, name);
 
