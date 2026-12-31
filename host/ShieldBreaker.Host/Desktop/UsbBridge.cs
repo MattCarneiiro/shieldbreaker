@@ -52,7 +52,9 @@ internal sealed class UsbBridge(Func<IAdb?> adb, Func<bool>? onCable = null, Act
     {
         if (adb() is not { } tool) return UsbState.AdbMissing;
         var (serial, problem) = await Find(tool, stop);
-        if (problem == UsbState.NoTablet) await Recover(tool, stop);
+        // Right after such a restart, a tablet that already trusts this PC can show as not allowed.
+        if (problem == UsbState.NoTablet || problem == UsbState.NotAllowed && restarts > 0)
+            await Recover(tool, problem, stop);
         else missed = restarts = 0;
         if (serial is null) return problem;
 
@@ -69,7 +71,7 @@ internal sealed class UsbBridge(Func<IAdb?> adb, Func<bool>? onCable = null, Act
         return UsbState.Ready;
     }
 
-    private async Task Recover(IAdb tool, CancellationToken stop)
+    private async Task Recover(IAdb tool, UsbState problem, CancellationToken stop)
     {
         if (onCable?.Invoke() != true)
         {
@@ -78,18 +80,18 @@ internal sealed class UsbBridge(Func<IAdb?> adb, Func<bool>? onCable = null, Act
         }
         if (restarts == MaxRestarts || ++missed < ChecksBeforeRestart) return;
         missed = 0;
-        // The server serves other programs too. With any device in its list, it stays.
+        // The server serves other programs too. With any other device in its list, it stays.
         var list = await tool.Run(stop, "devices");
-        if (list.ExitCode != 0 || HasDevices(list.Output)) return;
+        if (list.ExitCode != 0 || Devices(list.Output) != (problem == UsbState.NotAllowed ? 1 : 0)) return;
         restarts++;
         log?.Invoke("USB: adb lost the tablet on the cable. Restarting adb.");
         // The next check starts it again.
         await tool.Run(stop, "kill-server");
     }
 
-    /// <summary>Whether "adb devices" lists anything after its title. Notes of adb start with an asterisk.</summary>
-    internal static bool HasDevices(string list) => list.Split('\n').Select(line => line.Trim())
-        .Any(line => line.Length > 0 && line[0] != '*' && !line.StartsWith("List of devices", StringComparison.Ordinal));
+    /// <summary>How many devices "adb devices" lists after its title. Notes of adb start with an asterisk.</summary>
+    internal static int Devices(string list) => list.Split('\n').Select(line => line.Trim())
+        .Count(line => line.Length > 0 && line[0] != '*' && !line.StartsWith("List of devices", StringComparison.Ordinal));
 
     /// <summary>The serial of the only USB device, or null with the reason.</summary>
     internal static async Task<(string? Serial, UsbState Problem)> Find(IAdb tool, CancellationToken stop)

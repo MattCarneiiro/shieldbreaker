@@ -58,6 +58,30 @@ public class UsbBridgeTests
     }
 
     [Fact]
+    public async Task RestartsAdbAgainWhenItsRestartLeftTheTabletNotAllowed()
+    {
+        var bridge = new UsbBridge(() => adb, () => true);
+        adb.Unplug();
+        adb.Killed = () =>
+        {
+            adb.Refusal = "error: device unauthorized.";
+            adb.OtherDevices = "TABLET01\tunauthorized";
+            adb.Killed = () =>
+            {
+                adb.Refusal = null;
+                adb.Serial = "TABLET01";
+            };
+        };
+
+        for (int i = 0; i < 2; i++) await bridge.Check(CancellationToken.None);
+        Assert.Equal(UsbState.NotAllowed, await bridge.Check(CancellationToken.None));
+        await bridge.Check(CancellationToken.None);
+
+        Assert.Equal(UsbState.Ready, await bridge.Check(CancellationToken.None));
+        Assert.Equal(2, adb.Calls.Count(call => call == "kill-server"));
+    }
+
+    [Fact]
     public async Task StopsRestartingAdbAfterThreeTimesUntilTheCableWasOut()
     {
         bool cable = true;
@@ -78,13 +102,13 @@ public class UsbBridgeTests
     [Theory]
     [InlineData(false, "", null)]
     [InlineData(true, "emulator-5554\tdevice\r\n", null)]
-    [InlineData(true, "", "error: device unauthorized.")]
+    [InlineData(true, "TABLET01\tunauthorized\r\n", "error: device unauthorized.")]
     public async Task LeavesAdbAloneWithoutACableOrWithAnotherDevice(bool cable, string others, string? error)
     {
         var bridge = new UsbBridge(() => adb, () => cable);
         adb.Unplug();
         adb.OtherDevices = others;
-        adb.Error = error;
+        adb.Refusal = error;
 
         for (int i = 0; i < 6; i++) await bridge.Check(CancellationToken.None);
 
@@ -94,8 +118,8 @@ public class UsbBridgeTests
     [Fact]
     public void ANoteOfAdbIsNoDevice()
     {
-        Assert.False(UsbBridge.HasDevices("* daemon started successfully\r\nList of devices attached\r\n\r\n"));
-        Assert.True(UsbBridge.HasDevices("List of devices attached\r\nTABLET01\tunauthorized\r\n"));
+        Assert.Equal(0, UsbBridge.Devices("* daemon started successfully\r\nList of devices attached\r\n\r\n"));
+        Assert.Equal(1, UsbBridge.Devices("List of devices attached\r\nTABLET01\tunauthorized\r\n"));
     }
 
     [Fact]
