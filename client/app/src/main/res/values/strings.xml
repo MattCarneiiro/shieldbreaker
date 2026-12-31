@@ -25,7 +25,7 @@
     <string name="input_keyboard_grant">the keyboard</string>
     <string name="input_protected">ShieldBreaker is in the way</string>
     <string name="input_protected_hint">The tablet can\'t use the window of ShieldBreaker on the PC. Point at another window.</string>
-    <string name="input_mouse_failed">The PC did not take the click</string>
+    <string name="input_mouse_failed">The PC did not take the mouse</string>
     <string name="input_keyboard_failed">The PC did not take the keys</string>
     <string name="input_failed_hint">Unlock the PC and let go of Ctrl, Shift, Alt and the Windows key there.</string>
     <string name="input_unknown">The connection ended while the PC typed</string>

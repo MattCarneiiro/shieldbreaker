@@ -202,6 +202,7 @@ class InputScreenTest {
         surface.performClick()
         assertEquals(listOf("click 0 0"), answers())
         assertFalse(surface.locked)
+        assertEquals("The old refusal is gone", View.GONE, bar.visibility)
 
         val enter = activity.findViewById<View>(R.id.input_screen).findViewWithTag<ShardButton>(PcKey.ENTER)
         enter.performClick()

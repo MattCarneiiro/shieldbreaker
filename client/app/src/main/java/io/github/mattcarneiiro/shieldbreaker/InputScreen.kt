@@ -235,6 +235,9 @@ internal class InputScreen(private val container: LinearLayout, private val remo
 
     // After a refusal the rest of the same touch stays quiet.
     private var refused = false
+
+    // The bar says why the PC refused. It ends when the PC accepts again.
+    private var warned = false
     private val keepDown = object : Runnable {
         override fun run() {
             // A refused button is not down, and each new question would show the refusal again.
@@ -389,6 +392,8 @@ internal class InputScreen(private val container: LinearLayout, private val remo
         if (kind == InputKind.POINTER) surface.locked = outcome == DevOutcome.Blocked
         else lockKeys(outcome == DevOutcome.Blocked)
         if (status == InputStatus.DONE) {
+            if (warned) remote.leave()
+            warned = false
             if (kind == InputKind.TEXT) rest?.let {
                 val left = it.removePrefix(part)
                 rest = left
@@ -401,6 +406,7 @@ internal class InputScreen(private val container: LinearLayout, private val remo
             return
         }
         if (kind == InputKind.POINTER) refused = true
+        warned = true
         queue?.clear()
         rest?.let {
             finish(it)

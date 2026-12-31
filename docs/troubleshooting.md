@@ -131,7 +131,7 @@ All IDs are in [Console commands and permissions](console.md#action-grants).
 | What you see | Cause | What to do |
 | --- | --- | --- |
 | **Shortcut failed ·** | Ctrl, Shift, Alt, the Windows key or that letter is held on the PC, or the front window runs as administrator. | Release the keys or choose another window. |
-| **The PC did not take the click** or **the keys** | The PC is locked, or someone holds Ctrl, Shift, Alt or the Windows key there. | Unlock the PC and let go of the keys. |
+| **The PC did not take the mouse** or **the keys** | The PC is locked, or someone holds Ctrl, Shift, Alt or the Windows key there. | Unlock the PC and let go of the keys. |
 | **ShieldBreaker is in the way** | The pointer or the keyboard is on the window of ShieldBreaker, which the tablet can't use. | Point at another window, or close that one on the PC. |
 | The mouse and the keyboard do nothing, without a message | The program in front runs as administrator. | Use it at the PC. |
 | **Media key failed ·** | That media key is held down, or Windows refused it. | Release it and tap again. |

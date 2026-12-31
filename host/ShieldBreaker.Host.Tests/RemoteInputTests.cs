@@ -11,12 +11,12 @@ public sealed class RemoteInputTests
     {
         internal readonly List<string> Sent = [];
         internal readonly HashSet<ushort> Held = [];
-        internal bool PointerOnUs, InFront;
+        internal bool PointerOnUs, InFront, Locked;
         internal Queue<uint> Accepts { get; } = new();
         internal Action? Expire;
         internal TimeSpan Due;
 
-        internal RemoteInput Input() => new(new(Send, Held.Contains, () => PointerOnUs, () => InFront), this);
+        internal RemoteInput Input() => new(new(Send, Held.Contains, () => PointerOnUs, () => InFront, () => Locked), this);
 
         private uint Send(Input[] inputs)
         {
@@ -119,6 +119,20 @@ public sealed class RemoteInputTests
         Assert.Equal("protected", input.Type("a"));
         Assert.Equal("protected", input.Press("enter"));
         Assert.Empty(pc.Sent);
+    }
+
+    [Fact]
+    public void ALockedPcRefusesEverythingButLettingGo()
+    {
+        using var input = pc.Input();
+        input.Point("down", 0, 0);
+        pc.Locked = true;
+        // The tablet asks with an empty step when its screen opens.
+        foreach (string action in new[] { "move", "scroll", "click", "rightclick", "down" }) Assert.Equal("failed", input.Point(action, 0, 0));
+        Assert.Equal("failed", input.Type("a"));
+        Assert.Equal("failed", input.Press("enter"));
+        Assert.Equal("done", input.Point("up", 0, 0));
+        Assert.Equal(["left+", "left-"], pc.Sent);
     }
 
     [Fact]

@@ -11,13 +11,32 @@ internal sealed record InputDevice(
     /// <summary>The pointer is over a window of this program.</summary>
     Func<bool> PointerOnOwnWindow,
     /// <summary>A window of this program has the keyboard.</summary>
-    Func<bool> OwnWindowInFront)
+    Func<bool> OwnWindowInFront,
+    /// <summary>The person at the PC locked it.</summary>
+    Func<bool> Locked)
 {
     internal static InputDevice Windows { get; } = new(
         inputs => OperatingSystem.IsWindows() ? SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()) : 0,
         key => OperatingSystem.IsWindows() && (GetAsyncKeyState(key) & 0x8000) != 0,
         () => OperatingSystem.IsWindows() && GetCursorPos(out var point) && IsOwn(WindowFromPoint(point)),
-        () => OperatingSystem.IsWindows() && IsOwn(GetForegroundWindow()));
+        () => OperatingSystem.IsWindows() && IsOwn(GetForegroundWindow()),
+        () => OperatingSystem.IsWindows() && IsLocked());
+
+    /// <summary>Windows accepts input for the picture of the lock screen, so its answer alone would look like success.</summary>
+    private static bool IsLocked()
+    {
+        const int currentSession = -1, sessionInfo = 25, flagsOffset = 16, locked = 0;
+        if (!WTSQuerySessionInformation(IntPtr.Zero, currentSession, sessionInfo, out IntPtr buffer, out int size)) return false;
+        try
+        {
+            return size >= flagsOffset + sizeof(int) && Marshal.ReadInt32(buffer) == 1 &&
+                Marshal.ReadInt32(buffer, flagsOffset) == locked;
+        }
+        finally
+        {
+            WTSFreeMemory(buffer);
+        }
+    }
 
     private static bool IsOwn(IntPtr window)
     {
@@ -25,6 +44,13 @@ internal sealed record InputDevice(
         _ = GetWindowThreadProcessId(window, out uint process);
         return process == Environment.ProcessId;
     }
+
+    [DllImport("wtsapi32.dll", EntryPoint = "WTSQuerySessionInformationW", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WTSQuerySessionInformation(IntPtr server, int session, int kind, out IntPtr buffer, out int size);
+
+    [DllImport("wtsapi32.dll", ExactSpelling = true)]
+    private static extern void WTSFreeMemory(IntPtr buffer);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Point
@@ -104,6 +130,7 @@ internal sealed class RemoteInput(InputDevice device, TimeProvider time) : IDisp
         {
             // Every request of a tablet that is still there keeps the button down.
             hold?.Change(LongestHold, Timeout.InfiniteTimeSpan);
+            if (action != "up" && device.Locked()) return "failed";
             if (action == "move") return x == 0 && y == 0 ? "done" : Sent([PointerInput(Move, x, y)]);
             if (action == "up")
             {
@@ -159,7 +186,7 @@ internal sealed class RemoteInput(InputDevice device, TimeProvider time) : IDisp
     }
 
     /// <summary>A key that the person at the PC holds would turn the text into shortcuts.</summary>
-    private string? Refusal() => device.OwnWindowInFront() ? "protected"
+    private string? Refusal() => device.Locked() ? "failed" : device.OwnWindowInFront() ? "protected"
         : new[] { Shift, Control, Alt, Windows, RightWindows }.Any(device.IsDown) ? "failed" : null;
 
     private string Sent(Input[] inputs)

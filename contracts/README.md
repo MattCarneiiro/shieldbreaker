@@ -162,7 +162,7 @@ Three [developer requests](#version-1--developer-requests) act on the PC as its 
 | --- | --- |
 | `done` | Windows accepted the input. It doesn't tell when a program that runs as administrator ignored it. |
 | `protected` | The input was for a window of ShieldBreaker, which the tablet can't use. |
-| `failed` | Windows refused it, or the person at the PC holds a key that would change it. |
+| `failed` | The PC is locked, Windows refused it, or the person at the PC holds a key that would change it. |
 | `blocked` | The grant is missing. |
 
 [input_pointer](v1/input_pointer.json) needs the `input.mouse` grant. Its arguments are an `action` and the decimal integers `x` and `y` from -4096 to 4096. `move` moves the pointer by both. `scroll` turns the wheel by `y`, where 120 is one notch and a positive number goes up, and `x` is `0`. `click`, `rightclick`, `down` and `up` have two zeros. `down` holds the left button until `up`. The Host releases it after two seconds without a pointer request, so the client repeats a `move` of zero while the user holds it. See the [schema](v1/input_pointer.schema.json).

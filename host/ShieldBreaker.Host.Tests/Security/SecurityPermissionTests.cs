@@ -51,7 +51,7 @@ public sealed class SecurityPermissionTests
         var listed = new DockerListed();
         var git = new GitDiff(null);
         var changes = new GitListed();
-        var input = new RemoteInput(new(_ => 0, _ => false, () => false, () => false), TimeProvider.System);
+        var input = new RemoteInput(new(_ => 0, _ => false, () => false, () => false, () => false), TimeProvider.System);
         var wsl = new WslDistributions(null, () => throw new InvalidOperationException(),
             (_, _) => throw new InvalidOperationException(), _ => throw new InvalidOperationException());
         IDevRequest[] requests =
