@@ -16,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -42,23 +43,43 @@ class TabletLandscapeContrastTest : TabletGallery() {
     @Test fun landscapeContrast() = render(1920, 1056, "landscape-contrast", DeckTheme.HIGH_CONTRAST)
 }
 
+// Portuguese is longer, so these also fail on any text that is cut.
+@Config(qualifiers = "pt-rBR-w600dp-h960dp-port-xhdpi")
+class TabletPortraitPortugueseTest : TabletGallery() {
+    @Test fun portraitPortuguese() = render(1200, 1920, "portrait-pt", DeckTheme.ORIGINAL)
+}
+
+@Config(qualifiers = "pt-rBR-w960dp-h600dp-land-xhdpi")
+class TabletLandscapePortugueseTest : TabletGallery() {
+    @Test fun landscapePortuguese() = render(1920, 1200, "landscape-pt", DeckTheme.ORIGINAL)
+}
+
 /** Draws every screen in both positions and both themes to build/reports/tablet and checks what can be touched. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35])
 abstract class TabletGallery {
-    private val names = listOf("Notepad" to RemoteAction.OPEN_NOTEPAD, "Find in page" to RemoteAction.FIND,
-        "Reports" to RemoteAction.OPEN_TARGET_1, "Night backup of the PC" to RemoteAction.RUN_SCRIPT_2,
-        "Start the day" to RemoteAction.RUN_MACRO_1, "PC counter +1" to RemoteAction.INCREMENT)
+    private val portuguese get() = RuntimeEnvironment.getApplication().resources.configuration.locales[0].language == "pt"
+
+    // Texts that a Portuguese gallery drew with a part missing, all of them at once.
+    private val cuts = mutableListOf<String>()
+
+    private val names get() = listOf(
+        (if (portuguese) "Bloco de Notas" else "Notepad") to RemoteAction.OPEN_NOTEPAD,
+        (if (portuguese) "Localizar na página" else "Find in page") to RemoteAction.FIND,
+        (if (portuguese) "Relatórios" else "Reports") to RemoteAction.OPEN_TARGET_1,
+        (if (portuguese) "Backup noturno" else "Night backup of the PC") to RemoteAction.RUN_SCRIPT_2,
+        (if (portuguese) "Começar o dia" else "Start the day") to RemoteAction.RUN_MACRO_1,
+        (if (portuguese) "Contador do PC +1" else "PC counter +1") to RemoteAction.INCREMENT)
 
     internal fun render(width: Int, height: Int, name: String, theme: DeckTheme) {
         val saved = Bundle().apply {
             putString("deck_theme", theme.id)
-            putBundle("pages", DeckPages(null, "Home").apply {
-                create("Work")
+            putBundle("pages", DeckPages(null, if (portuguese) "Início" else "Home").apply {
+                create(if (portuguese) "Trabalho" else "Work")
                 names.forEach { (label, action) -> assertTrue(saveButton(null, label, action)) }
                 DeckWidget.entries.forEach(::addWidget)
-                create("Stream and music")
+                create(if (portuguese) "Live e música" else "Stream and music")
                 select(pages[0])
             }.save())
         }
@@ -97,10 +118,12 @@ abstract class TabletGallery {
                 val file = File("build/reports/tablet").apply { mkdirs() }.resolve("$name-$state.png")
                 file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
                 if (over == null) touchable(root, dp)
+                if (portuguese) whole(state, over?.window?.decorView ?: root)
             }
             fun dialog(state: String, open: () -> Unit) {
                 open()
                 val shown = ShadowAlertDialog.getLatestAlertDialog()
+                assertTrue(state, shown.isShowing)
                 shot(state, shown)
                 shown.dismiss()
                 idle()
@@ -128,6 +151,16 @@ abstract class TabletGallery {
 
             val tools = DevQueue()
             val news = DevQueue()
+            if (portuguese) {
+                click(R.id.open_tools)
+                dialog("dialog-pairing") { root.findViewById<View>(R.id.pair).performClick() }
+                dialog("dialog-layout") { root.findViewById<View>(R.id.layout_file).performClick() }
+                click(R.id.back_to_deck)
+                click(R.id.place_add)
+                shot("add-offline")
+                click(R.id.place_home)
+            }
+
             activity.indicator.session(ReconnectSession.State.CONNECTING, R.string.usb)
             shot("home-connecting")
             val actions = RemoteActions()
@@ -148,6 +181,17 @@ abstract class TabletGallery {
                 false, 2, 3, 1, 0)))
             shot("home")
             assertEquals(1, root.findViewById<TextView>(R.id.connection).lineCount)
+            if (portuguese) dialog("dialog-git") {
+                val git = GitStatusReply(GitStatusCode.OK, GitSummary("ShieldBreaker", "feature/visual-identity",
+                    false, 2, 3, 1, 0))
+                // A quiet question that is still open would be answered first, without a dialog.
+                questions.take()
+                activity.projects.receiveGit(git)
+                activity.projects.showGitStatus()
+                questions.take()
+                activity.projects.receiveGit(git)
+                idle()
+            }
             root.findViewById<ViewGroup>(R.id.tabs).getChildAt(1).performClick()
             shot("page")
             click(R.id.edit_page)
@@ -205,7 +249,31 @@ abstract class TabletGallery {
             val bounds = Rect()
             assertTrue(root.findViewById<View>(R.id.cross).getGlobalVisibleRect(bounds))
             assertEquals(root.findViewById<View>(R.id.cross).height, bounds.height())
+            assertEquals(emptyList<String>(), cuts)
         }
+    }
+
+    /** No text ends in an ellipsis and no button of a dialog needs a third line. */
+    private fun whole(state: String, view: View) {
+        if (view.visibility != View.VISIBLE) return
+        if (view is ShardButton) for (name in listOf("title", "note")) {
+            val field = ShardButton::class.java.getDeclaredField(name).apply { isAccessible = true }
+            val drawn = field.get(view) as android.text.Layout? ?: continue
+            if (cut(drawn)) cuts += "$state: $name of ${view.text} is cut"
+            if (broken(drawn)) cuts += "$state: $name of ${view.text} breaks a word"
+        } else if (view is TextView) view.layout?.let { drawn ->
+            if (cut(drawn)) cuts += "$state: ${view.text} is cut"
+            if (view is android.widget.Button && drawn.lineCount > 2) cuts += "$state: ${view.text} has ${drawn.lineCount} lines"
+            if (view is android.widget.Button && broken(drawn)) cuts += "$state: ${view.text} breaks a word"
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) whole(state, view.getChildAt(i))
+    }
+
+    private fun cut(drawn: android.text.Layout) = (0 until drawn.lineCount).any { drawn.getEllipsisCount(it) > 0 }
+
+    private fun broken(drawn: android.text.Layout) = (0 until drawn.lineCount - 1).any {
+        val last = drawn.text[drawn.getLineEnd(it) - 1]
+        !last.isWhitespace() && last !in "-/"
     }
 
     /** Every control on the screen has room for a finger. */

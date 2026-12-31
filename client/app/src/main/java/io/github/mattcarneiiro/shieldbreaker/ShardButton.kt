@@ -63,6 +63,8 @@ open class ShardButton @JvmOverloads constructor(context: Context, attrs: Attrib
     private var flash: ValueAnimator? = null
     private val dim = Runnable { applyLook(true) }
     private var ready = false
+    /** The name of a key needs the place of the icon. */
+    private var bare = false
 
     /** Where the light comes from, in pixels. Null means above the middle. */
     internal var strike: FloatArray? = null
@@ -200,7 +202,7 @@ open class ShardButton @JvmOverloads constructor(context: Context, attrs: Attrib
     private fun room(width: Int): Int = when (form) {
         Form.TILE -> width - (34 * dp).toInt() - slack
         Form.KEY -> {
-            val used = if (glyph == null) (32 * dp).toInt() + slack else if (tight(width)) (52 * dp).toInt() else (62 * dp).toInt() + slack
+            val used = if (glyph == null || bare) (32 * dp).toInt() + slack else if (tight(width)) (52 * dp).toInt() else (62 * dp).toInt() + slack
             width - used - if (mark == Mark.NONE) 0 else (20 * dp).toInt()
         }
         Form.PIECE -> width - (16 * dp).toInt() - slack
@@ -215,7 +217,18 @@ open class ShardButton @JvmOverloads constructor(context: Context, attrs: Attrib
         val centred = form != Form.TILE && form != Form.KEY
         ink.textSize = textSize()
         small.textSize = sp(13f)
-        val room = room(width)
+        bare = false
+        var room = room(width)
+        // A word never breaks in a key. One that is too long, as some are in Portuguese, takes the icon's place
+        // and then the side margin.
+        if (form == Form.KEY && text.isNotEmpty()) {
+            val word = text.split(' ').maxOf { ink.measureText(it) }
+            if (word > room) {
+                bare = true
+                room = room(width)
+                if (word > room) room = (width - ((if (tight(width)) 24 else 32) * dp).toInt()).coerceAtLeast(1)
+            }
+        }
         if (title?.width == room) return
         title = layout(text, ink, room, if (form == Form.CHIP) 1 else 2, centred)
         note = detail?.takeIf { it.isNotEmpty() }?.let { layout(it, small, room, if (form == Form.KEY) 2 else 1, centred) }
@@ -302,8 +315,8 @@ open class ShardButton @JvmOverloads constructor(context: Context, attrs: Attrib
             Form.KEY -> {
                 // Without a name to draw, the icon is all there is.
                 val start = if (text.isEmpty()) (width - 24 * dp) / 2 else middle + (if (tight(width)) 13 else 18) * dp
-                icon(canvas, start, height / 2f - 12 * dp, 24f, iconColor)
-                val left = if (glyph == null) start else start + (if (tight(width)) 31 else 34) * dp
+                if (!bare) icon(canvas, start, height / 2f - 12 * dp, 24f, iconColor)
+                val left = if (glyph == null || bare) start else start + (if (tight(width)) 31 else 34) * dp
                 val top = (height - title.height - noteHeight) / 2
                 text(canvas, title, left, top)
                 note?.let { text(canvas, it, left, top + title.height + 2 * dp) }

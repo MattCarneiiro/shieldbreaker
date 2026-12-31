@@ -37,12 +37,12 @@ class PadButtonTest {
 
     @Test
     @Config(qualifiers = "pt-rBR-w600dp-h960dp-port-xhdpi")
-    fun defaultEnglishLabelsStayConsistentOnTheTabletsLocale() = withButton { button ->
-        assertEquals("Triangle pad, 0 taps", button.contentDescription)
+    fun labelsFollowTheTabletsLocale() = withButton { button ->
+        assertEquals("Botão Triângulo, 0 toques", button.contentDescription)
         button.performClick()
-        assertEquals("Triangle pad, 1 tap", button.contentDescription)
+        assertEquals("Botão Triângulo, 1 toque", button.contentDescription)
         button.performClick()
-        assertEquals("Triangle pad, 2 taps", button.contentDescription)
+        assertEquals("Botão Triângulo, 2 toques", button.contentDescription)
     }
 
     @Test
