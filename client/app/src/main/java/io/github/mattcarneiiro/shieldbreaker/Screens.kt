@@ -51,8 +51,11 @@ internal class ControlScreen(private val container: ViewGroup, private val remot
             if (group == ActionGroup.MEDIA) continue
             val heading = section(context, group.title, group.hint)
             container.addView(heading)
-            // Six pieces make two full rows of three.
-            val grid = ShardGrid(context).apply { columns = if (actions.size == 6) 3 else 4 }
+            // Five pieces make a row of three and a row of two wider ones.
+            val grid = ShardGrid(context).apply {
+                columns = if (actions.size == 5) 3 else 4
+                fills = actions.size == 5
+            }
             groups += SlotGroup(group, heading, grid)
             for (action in actions) {
                 val look = ActionLook.of(action)

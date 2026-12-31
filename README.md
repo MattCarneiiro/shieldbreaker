@@ -10,7 +10,7 @@ ShieldBreaker turns an NVIDIA SHIELD Tablet K1 into a control panel for a Window
 - Run the Host behind an icon near the clock, start it with Windows and allow or block each permission in a window.
 - Arrange buttons and widgets on your own pages, change the theme, export the layout and let the deck follow the program in front.
 - Use the mouse and the keyboard of the PC from the tablet.
-- Open any program of the Start menu, set the real volume, and lock the PC, turn its screen off or put it to sleep.
+- Open any program of the Start menu, set the real volume, and lock the PC or put it to sleep.
 - See how busy the PC is, and ask the PC for a permission from the tablet.
 - Use the app in English or in Portuguese.
 - Send shortcuts and media keys, open apps, files and folders, and run your own scripts and macros.

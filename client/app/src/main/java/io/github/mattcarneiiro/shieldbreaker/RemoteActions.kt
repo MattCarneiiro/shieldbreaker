@@ -30,7 +30,6 @@ internal enum class RemoteAction(
     MEDIA_VOLUME_DOWN("media.volumedown", ActionFeedbackKind.MEDIA, R.string.media_volume_down),
     // Fixed keys for the PC itself. There is no shut down and no restart.
     PC_LOCK("pc.lock", ActionFeedbackKind.PC, R.string.pc_lock),
-    PC_SCREEN_OFF("pc.screenoff", ActionFeedbackKind.PC, R.string.pc_screenoff),
     PC_DESKTOP("pc.desktop", ActionFeedbackKind.PC, R.string.pc_desktop),
     PC_TASK_VIEW("pc.taskview", ActionFeedbackKind.PC, R.string.pc_taskview),
     PC_SCREENSHOT("pc.screenshot", ActionFeedbackKind.PC, R.string.pc_screenshot),

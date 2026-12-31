@@ -125,6 +125,9 @@ class ShardGrid @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     /** The share of the width of each column. Empty means equal columns. */
     var weights: FloatArray = FloatArray(0)
 
+    /** A last row with fewer pieces shares the whole width among them. */
+    var fills = false
+
     /** The light comes from below, such as from the Add button. */
     var fromBelow = false
 
@@ -132,11 +135,12 @@ class ShardGrid @JvmOverloads constructor(context: Context, attrs: AttributeSet?
 
     private fun shown() = (0 until childCount).map(::getChildAt).filter { it.visibility != View.GONE }
 
-    private fun edges(width: Int): FloatArray {
-        val shares = if (weights.size == columns) weights else FloatArray(columns) { 1f }
+    private fun edges(width: Int, pieces: Int): FloatArray {
+        val count = if (fills) pieces else columns
+        val shares = if (weights.size == count) weights else FloatArray(count) { 1f }
         val total = shares.sum()
-        val result = FloatArray(columns + 1)
-        for (i in 0 until columns) result[i + 1] = result[i] + width * shares[i] / total
+        val result = FloatArray(count + 1)
+        for (i in 0 until count) result[i + 1] = result[i] + width * shares[i] / total
         return result
     }
 
@@ -151,9 +155,9 @@ class ShardGrid @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val width = MeasureSpec.getSize(widthSpec)
         val inside = width - paddingLeft - paddingRight
-        val edges = edges(inside)
         var height = paddingTop + paddingBottom
         for (row in shown().chunked(columns)) {
+            val edges = edges(inside, row.size)
             var tall = 0
             for ((i, child) in row.withIndex()) {
                 child.measure(MeasureSpec.makeMeasureSpec((edges[i + 1] - edges[i]).toInt(), MeasureSpec.EXACTLY),
@@ -179,9 +183,9 @@ class ShardGrid @JvmOverloads constructor(context: Context, attrs: AttributeSet?
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val inside = width - paddingLeft - paddingRight
-        val edges = edges(inside)
         var top = paddingTop
         for (row in shown().chunked(columns)) {
+            val edges = edges(inside, row.size)
             val tall = row.maxOf { it.measuredHeight }
             for ((i, child) in row.withIndex()) {
                 val (left, right) = sides(edges, i, inside, tall)

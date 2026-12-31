@@ -3,8 +3,6 @@
 
     <string name="pc_lock">Lock the PC</string>
     <string name="pc_lock_short">Lock</string>
-    <string name="pc_screenoff">Turn off the PC screen</string>
-    <string name="pc_screenoff_short">Screen off</string>
     <string name="pc_desktop">Show the PC desktop</string>
     <string name="pc_desktop_short">Desktop</string>
     <string name="pc_taskview">PC task view</string>
@@ -19,8 +17,6 @@
 
     <string name="pc_locking">The PC is locked</string>
     <string name="pc_locking_hint">Unlock it at the PC.</string>
-    <string name="pc_screen_going">Turning off the PC screen</string>
-    <string name="pc_screen_going_hint">A key or the mouse at the PC turns it on again.</string>
     <string name="pc_desktop_sent">Desktop shortcut sent</string>
     <string name="pc_desktop_sent_hint">The same key brings the windows back.</string>
     <string name="pc_taskview_sent">Task view shortcut sent</string>

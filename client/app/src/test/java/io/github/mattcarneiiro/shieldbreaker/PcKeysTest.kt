@@ -61,11 +61,12 @@ class PcKeysTest {
         idle()
     }
 
-    @Test fun thisPcIsAGroupOfControlWithSixPieces() = use {
+    @Test fun thisPcIsAGroupOfControlWithTwoFullRows() = use {
         val grid = tile(RemoteAction.PC_LOCK).parent as ShardGrid
         assertEquals(3, grid.columns)
-        assertEquals(listOf("Lock", "Screen off", "Desktop", "Task view", "Screenshot", "Sleep"),
+        assertEquals(listOf("Lock", "Desktop", "Task view", "Screenshot", "Sleep"),
             (0 until grid.childCount).map { (grid.getChildAt(it) as ShardButton).text.toString() })
+        assertTrue(grid.fills)
         val groups = activity.findViewById<ViewGroup>(R.id.control_groups)
         val title = (groups.getChildAt(groups.indexOfChild(grid) - 1) as ViewGroup).getChildAt(0) as TextView
         assertEquals("This PC", title.text.toString())
@@ -73,7 +74,7 @@ class PcKeysTest {
 
     @Test fun theyAreActionsOfTheCatalogueSoAPageCanHaveThem() {
         val pc = ActionLook.catalogue.getValue(ActionGroup.PC)
-        assertEquals(listOf("pc.lock", "pc.screenoff", "pc.desktop", "pc.taskview", "pc.screenshot", "pc.sleep"),
+        assertEquals(listOf("pc.lock", "pc.desktop", "pc.taskview", "pc.screenshot", "pc.sleep"),
             pc.map { it.id })
         assertTrue(pc.all { it.feedbackKind == ActionFeedbackKind.PC })
     }

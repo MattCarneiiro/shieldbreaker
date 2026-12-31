@@ -91,7 +91,7 @@ Client 0.24.0 [sends a media key](v1/execute_media.json) with `"feedback": "medi
 
 ## Version 1 · Keys for the PC
 
-A newer client [runs a key for the PC itself](v1/execute_pc.json) with `"feedback": "pc"` and a fixed action ID: `pc.lock`, `pc.screenoff`, `pc.desktop`, `pc.taskview`, `pc.screenshot` or `pc.sleep`. The [acknowledgement](v1/execute_pc_ack.json) has no counter value. For the screen and for sleep, `executed` means the Host accepted the request: it answers first and acts about one second later. There is no action that shuts down or restarts. The desktop, task view and screenshot shortcuts fail while the PC is locked or someone holds one of their keys on it. The existing authentication, grants and request ID rules apply. Upgrade the Host before using these actions.
+A newer client [runs a key for the PC itself](v1/execute_pc.json) with `"feedback": "pc"` and a fixed action ID: `pc.lock`, `pc.desktop`, `pc.taskview`, `pc.screenshot` or `pc.sleep`. The [acknowledgement](v1/execute_pc_ack.json) has no counter value. For sleep, `executed` means the Host accepted the request: it answers first and acts about one second later. There is no action that shuts down or restarts. The desktop, task view and screenshot shortcuts fail while the PC is locked or someone holds one of their keys on it. The existing authentication, grants and request ID rules apply. Upgrade the Host before using these actions.
 
 ## Version 1 · Volume of the PC
 

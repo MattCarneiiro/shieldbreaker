@@ -49,7 +49,6 @@ The console Host opens no window. It prints the command that allows the permissi
 | **PC volume up** | `media.volumeup` | Turns the volume up one step. |
 | **PC volume down** | `media.volumedown` | Turns the volume down one step. |
 | **Lock** | `pc.lock` | Locks the PC. |
-| **Screen off** | `pc.screenoff` | Turns the screen off. A key or the mouse turns it on. |
 | **Desktop** | `pc.desktop` | Shows the desktop, or brings the windows back. |
 | **Task view** | `pc.taskview` | Shows all windows. |
 | **Screenshot** | `pc.screenshot` | Saves a picture of the screen in the **Screenshots** folder of Windows. |
@@ -61,8 +60,6 @@ The console Host opens no window. It prints the command that allows the permissi
 A success message means that Windows accepted the request. Check the PC for the effect.
 
 **Sleep** asks on the tablet first, because the connection ends and the PC must be woken at the PC. A [macro](#macros) with `pc.sleep` does not ask.
-
-On a PC with Modern Standby, which most recent laptops have, Windows goes to sleep as soon as its screen is turned off. **Screen off** then does the same as **Sleep**, without asking first. To see whether your PC has it, run `powercfg /a` and look for **S0**.
 
 The names of the numbered slots come from the PC: the file or folder, the script without its extension, or the `name` of the [macro](configuration.md#macrosjson). The tablet gets only the names of the slots that you allowed. **Control** and the catalogue leave out empty slots and say where to fill them.
 

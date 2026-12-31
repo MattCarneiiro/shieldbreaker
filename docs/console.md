@@ -47,7 +47,6 @@ Use `action.allow <id>`. A numbered slot exists only when its file has a valid e
 | `media.volumeup` | Turn the volume up one step. |
 | `media.volumedown` | Turn the volume down one step. |
 | `pc.lock` | Lock this PC. |
-| `pc.screenoff` | Turn off the screen. |
 | `pc.desktop` | Show the desktop with Win+D. |
 | `pc.taskview` | Show all windows with Win+Tab. |
 | `pc.screenshot` | Save a picture of the screen with Win+PrintScreen. |

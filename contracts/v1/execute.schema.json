@@ -19,7 +19,7 @@
         "script.slot1", "script.slot2", "script.slot3", "script.slot4",
         "macro.slot1", "macro.slot2", "macro.slot3", "macro.slot4",
         "media.playpause", "media.next", "media.previous", "media.mute", "media.volumeup", "media.volumedown",
-        "pc.lock", "pc.screenoff", "pc.desktop", "pc.taskview", "pc.screenshot", "pc.sleep"]
+        "pc.lock", "pc.desktop", "pc.taskview", "pc.screenshot", "pc.sleep"]
     },
     "status": { "enum": ["executed", "denied", "duplicate", "limit", "failed"] },
     "feedback": { "enum": ["counter", "shortcut", "launch", "script", "macro", "media", "pc"] },

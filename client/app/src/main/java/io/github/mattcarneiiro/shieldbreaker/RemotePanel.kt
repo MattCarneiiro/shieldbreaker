@@ -234,7 +234,6 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     private fun pcDone(action: RemoteAction) {
         val (title, detail) = when (action) {
             RemoteAction.PC_LOCK -> R.string.pc_locking to R.string.pc_locking_hint
-            RemoteAction.PC_SCREEN_OFF -> R.string.pc_screen_going to R.string.pc_screen_going_hint
             RemoteAction.PC_DESKTOP -> R.string.pc_desktop_sent to R.string.pc_desktop_sent_hint
             RemoteAction.PC_TASK_VIEW -> R.string.pc_taskview_sent to R.string.pc_taskview_sent_hint
             RemoteAction.PC_SCREENSHOT -> R.string.pc_screenshot_sent to R.string.pc_screenshot_sent_hint

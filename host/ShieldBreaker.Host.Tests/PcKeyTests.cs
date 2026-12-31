@@ -21,7 +21,7 @@ public sealed class PcKeyTests
 
         internal PcKeys Keys()
         {
-            var power = new PowerDevice(() => Act("lock"), () => Act("screen off"), () => Act("sleep"));
+            var power = new PowerDevice(() => Act("lock"), () => Act("sleep"));
             var input = new RemoteInput(new(Send, Held.Contains, () => false, () => InFront, () => Locked), this);
             return new PcKeys(power, input, this, Log.Add);
         }
@@ -77,7 +77,7 @@ public sealed class PcKeyTests
 
     [Fact]
     public void TheCatalogueIsFixed() =>
-        Assert.Equal(["pc.lock", "pc.screenoff", "pc.desktop", "pc.taskview", "pc.screenshot", "pc.sleep"],
+        Assert.Equal(["pc.lock", "pc.desktop", "pc.taskview", "pc.screenshot", "pc.sleep"],
             PcKeys.Catalog.Select(action => action.Id));
 
     [Theory]
@@ -158,12 +158,10 @@ public sealed class PcKeyTests
         Assert.Equal([expected], done);
     }
 
-    [Theory]
-    [InlineData("pc.screenoff", "screen off")]
-    [InlineData("pc.sleep", "sleep")]
-    public void TheScreenAndSleepWaitForTheAnswerToLeave(string id, string done)
+    [Fact]
+    public void SleepWaitsForTheAnswerToLeave()
     {
-        var command = PcKeys.Catalog.Single(action => action.Id == id).Command;
+        const PcCommand command = PcCommand.Sleep;
         using var keys = pc.Keys();
 
         Assert.True(keys.Run(command).Succeeded);
@@ -174,14 +172,14 @@ public sealed class PcKeyTests
         var timer = Assert.Single(pc.Timers);
         Assert.Equal(PcKeys.Moment, timer.Due);
         timer.Expire();
-        Assert.Equal([done], pc.Done);
+        Assert.Equal(["sleep"], pc.Done);
         Assert.Empty(pc.Log);
 
         // After it has happened the key works again, and a refusal of Windows is written down.
         pc.Accepts = false;
         keys.Run(command);
         pc.Timers[1].Expire();
-        Assert.Equal([done, done], pc.Done);
+        Assert.Equal(["sleep", "sleep"], pc.Done);
         Assert.Single(pc.Log);
     }
 
@@ -190,7 +188,6 @@ public sealed class PcKeyTests
     {
         var keys = pc.Keys();
         keys.Run(PcCommand.Sleep);
-        keys.Run(PcCommand.ScreenOff);
 
         keys.Dispose();
         foreach (var timer in pc.Timers) timer.Expire();

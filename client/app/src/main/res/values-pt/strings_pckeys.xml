@@ -3,8 +3,6 @@
 
     <string name="pc_lock">Bloquear o PC</string>
     <string name="pc_lock_short">Bloquear</string>
-    <string name="pc_screenoff">Apagar a tela do PC</string>
-    <string name="pc_screenoff_short">Apagar tela</string>
     <string name="pc_desktop">Área de trabalho do PC</string>
     <string name="pc_desktop_short">Área de trabalho</string>
     <string name="pc_taskview">Visão de tarefas do PC</string>
@@ -19,8 +17,6 @@
 
     <string name="pc_locking">O PC foi bloqueado</string>
     <string name="pc_locking_hint">Desbloqueie no próprio PC.</string>
-    <string name="pc_screen_going">Apagando a tela do PC</string>
-    <string name="pc_screen_going_hint">Uma tecla ou o mouse do PC acende de novo.</string>
     <string name="pc_desktop_sent">Atalho da área de trabalho enviado</string>
     <string name="pc_desktop_sent_hint">O mesmo botão traz as janelas de volta.</string>
     <string name="pc_taskview_sent">Atalho da visão de tarefas enviado</string>
