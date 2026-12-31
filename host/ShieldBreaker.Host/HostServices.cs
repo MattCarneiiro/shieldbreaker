@@ -22,6 +22,7 @@ internal sealed record HostDevices
     public ProgramDevice Programs { get; init; } = ProgramDevice.Windows;
     public PowerDevice Power { get; init; } = PowerDevice.Windows;
     public Func<int?, bool?, AudioVolume?> Audio { get; init; } = CoreAudio.Apply;
+    public Func<PcReading?> PcStatus { get; init; } = PcReading.FromWindows;
     public Func<IGitChanges> GitChanges { get; init; } = GitDiff.FromPath;
 
     // Add one adapter per line.
@@ -141,6 +142,7 @@ internal sealed class HostServices : IDisposable
             new GitChangeHandler(gitChanges, listedChanges),
             new WslListRequest(wsl),
             new WslOpenRequest(wsl),
+            new PcStatusRequest(pc.PcStatus, TimeProvider.System),
             new ServersStatusRequest(servers),
             new AgentListHandler(agents),
             new AgentSavedHandler(savedAgents),

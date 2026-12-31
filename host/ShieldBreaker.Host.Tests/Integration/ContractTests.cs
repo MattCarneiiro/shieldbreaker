@@ -58,6 +58,8 @@ public sealed class ContractTests
         // The first request starts the reading of the Start menu.
         await Match(tablet, "programs_list", ready: reply => reply["status"]!.GetValue<string>() != "loading");
         await Match(tablet, "programs_open");
+        // The first reading has no processor yet.
+        await Match(tablet, "pc_status", ready: reply => reply["data"]!["cpu"] is not null);
         await Tasks(host, tablet);
         await Agents(host, tablet);
 

@@ -1,0 +1,25 @@
+<resources>
+    <string name="pc_title">Este PC</string>
+    <string name="widget_pcload">Carga do PC</string>
+    <string name="pc_cpu">Processador</string>
+    <string name="pc_cpu_short">CPU</string>
+    <string name="pc_memory">Memória</string>
+    <string name="pc_memory_short">RAM</string>
+    <string name="pc_disk">Disco</string>
+    <string name="pc_battery">Bateria</string>
+    <string name="pc_memory_detail">%1$s de %2$s GB</string>
+    <string name="pc_disk_detail">%1$d GB livres</string>
+    <string name="pc_charging">Carregando</string>
+    <string name="pc_busy">Muito ocupado</string>
+    <string name="pc_memory_full">Quase cheia</string>
+    <string name="pc_disk_full">Quase cheio</string>
+    <string name="pc_high">Alto</string>
+    <string name="pc_offline">Sem conexão</string>
+    <string name="pc_reading">Lendo o PC…</string>
+    <string name="pc_failed">O PC não consegue dizer como está.</string>
+    <string name="pc_blocked">Bloqueado no PC</string>
+    <string name="pc_blocked_allow">Libere “See how busy the PC is” no ShieldBreaker do PC.</string>
+    <string name="pc_up_days">PC ligado há %1$d d %2$d h</string>
+    <string name="pc_up_hours">PC ligado há %1$d h %2$d min</string>
+    <string name="pc_spoken">%1$s %2$d por cento</string>
+</resources>

@@ -65,6 +65,9 @@ class MainActivity : Activity() {
     private var programsFrom = Screen.DECK
     private lateinit var projectPanels: List<ProjectPanel>
     private lateinit var agentPanel: AgentPanel
+    // One reading of the PC for the panel of Control and the widget.
+    private val pcStatus = PcStatusReader()
+    private lateinit var pcPanel: PcStatusPanel
     private var wide = false
 
     // A tap on a button of the page changes it instead of using it.
@@ -176,6 +179,18 @@ class MainActivity : Activity() {
         volume = VolumeControl(listOf(findViewById(R.id.level), findViewById(R.id.control_level)), remote)
         parts += volume
         remote.onExecuted = { if (it in VOLUME_KEYS) volume.changedOnPc() }
+        val explain = {
+            if (pcStatus.state == PcState.Blocked)
+                remote.caution(getString(R.string.pc_blocked), getString(R.string.pc_blocked_allow))
+            else remote.offline()
+        }
+        pcPanel = PcStatusPanel(findViewById(R.id.control_groups), explain)
+        widgets.onExplain = explain
+        pcStatus.onChange = {
+            pcPanel.update(it)
+            widgets.load(it)
+        }
+        parts += pcStatus
         catalogue = AddScreen(findViewById(R.id.catalogue), wide, ::addAction, ::addWidget)
         ProjectScreen(findViewById(R.id.project_tools), devMenu, wide)
         projectPanels = listOf(R.id.home_project, R.id.project_panel).map {
@@ -277,6 +292,7 @@ class MainActivity : Activity() {
         notices.applyTheme()
         remote.applyTheme()
         widgets.applyTheme()
+        pcPanel.applyTheme()
         input.applyTheme()
         programs.applyTheme()
         volume.applyTheme()
@@ -322,6 +338,8 @@ class MainActivity : Activity() {
             Screen.PROGRAMS -> programs.opened()
             else -> Unit
         }
+        pcStatus.wanted = screen == Screen.CONTROL ||
+            screen == Screen.DECK && DeckWidget.PCLOAD in pages.widgetsOn(displayedPage())
         findViewById<TextView>(R.id.deck_title).text = when (screen) {
             Screen.DECK -> displayedPage().name
             Screen.CONTROL -> getString(R.string.place_control)
@@ -912,11 +930,13 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         widgets.start()
+        pcStatus.start()
         if (choice.automatic == true) startSession()
     }
 
     override fun onStop() {
         widgets.stop()
+        pcStatus.stop()
         val running = activeProbe
         activeProbe = null
         running?.close()

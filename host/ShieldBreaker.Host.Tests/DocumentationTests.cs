@@ -176,6 +176,7 @@ public sealed partial class DocumentationTests : IDisposable
             new GitChangeHandler(git, changes),
             new WslListRequest(wsl),
             new WslOpenRequest(wsl),
+            new PcStatusRequest(() => null, TimeProvider.System),
             new ServersStatusRequest(LocalServers.Empty),
             new AgentListHandler(agents),
             new AgentSavedHandler(saved),
