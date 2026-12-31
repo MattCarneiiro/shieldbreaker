@@ -26,7 +26,7 @@ internal class DeckPages(saved: Bundle?, homeName: String) {
         val ids = saved?.getStringArrayList("ids").orEmpty()
         val names = saved?.getStringArrayList("names").orEmpty()
         for ((id, name) in ids.zip(names)) {
-            if (entries.any { it.id == id } || !valid(name)) continue
+            if (entries.any { it.id == id } || !free(name)) continue
             entries.add(DeckPage(id, name))
             for (widgetId in saved?.getBundle("widgets")?.getStringArrayList(id).orEmpty()) {
                 val widget = DeckWidget.entries.find { it.id == widgetId } ?: continue
@@ -48,15 +48,21 @@ internal class DeckPages(saved: Bundle?, homeName: String) {
     private fun valid(name: String, except: DeckPage? = null) =
         name.isNotBlank() && entries.none { it != except && it.name.equals(name, ignoreCase = true) }
 
+    // The name of Home follows the language of the tablet, so it must not reject a page that already exists.
+    private fun free(name: String) = name.isNotBlank() && entries.none { it != home && it.name.equals(name, ignoreCase = true) }
+
     fun buttonsOn(page: DeckPage): List<DeckButton> = buttonsByPage[page.id].orEmpty()
 
     fun widgetsOn(page: DeckPage): List<DeckWidget> = widgetsByPage[page.id].orEmpty()
 
     fun select(page: DeckPage) { selected = entries.first { it.id == page.id } }
 
-    fun create(input: String): Boolean {
-        val name = input.trim()
-        if (!valid(name)) return false
+    fun create(input: String): Boolean = valid(input.trim()) && add(input.trim())
+
+    /** A page from a layout file. It was made under any language, so it may have the name of Home in this one. */
+    fun restore(input: String): Boolean = free(input.trim()) && add(input.trim())
+
+    private fun add(name: String): Boolean {
         selected = DeckPage(UUID.randomUUID().toString(), name)
         entries.add(selected)
         return true
@@ -64,7 +70,7 @@ internal class DeckPages(saved: Bundle?, homeName: String) {
 
     fun rename(input: String): Boolean {
         val name = input.trim()
-        if (selected == home || !valid(name, selected)) return false
+        if (selected == home || name != selected.name && !valid(name, selected)) return false
         val index = entries.indexOf(selected)
         selected = selected.copy(name = name)
         entries[index] = selected

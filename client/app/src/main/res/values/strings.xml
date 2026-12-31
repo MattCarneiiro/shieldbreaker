@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ShieldBreaker</string>
+    <string name="app_name" translatable="false">ShieldBreaker</string>
     <string name="back">Back</string>
     <string name="settings">Settings</string>
     <string name="settings_connection">Connection</string>
@@ -30,7 +30,7 @@
     <string name="input_failed_hint">Unlock the PC and let go of Ctrl, Shift, Alt and the Windows key there.</string>
     <string name="input_unknown">The connection ended while the PC typed</string>
     <string name="input_unknown_hint">Check on the PC how much of the text arrived. The rest is still here.</string>
-    <string name="key_enter">Enter</string>
+    <string name="key_enter" translatable="false">Enter</string>
     <string name="key_backspace">Erase</string>
     <string name="key_start">Start</string>
     <string name="key_switch">Switch</string>
@@ -42,8 +42,8 @@
     <string name="key_up">Up arrow</string>
     <string name="key_down">Down arrow</string>
     <string name="key_right">Right arrow</string>
-    <string name="key_escape">Esc</string>
-    <string name="key_tab">Tab</string>
+    <string name="key_escape" translatable="false">Esc</string>
+    <string name="key_tab" translatable="false">Tab</string>
     <string name="key_delete">Delete</string>
     <string name="key_save">Save</string>
     <string name="group_media">Media</string>
@@ -102,9 +102,9 @@
         <item quantity="other">%1$s · %2$d changes</item>
     </plurals>
     <string name="project_pick">Switch</string>
-    <string name="project_git">Git</string>
+    <string name="project_git" translatable="false">Git</string>
     <string name="project_test">Tests</string>
-    <string name="project_code">VS Code</string>
+    <string name="project_code" translatable="false">VS Code</string>
     <string name="agents_quiet">Nothing needs you now.</string>
     <string name="agents_offline">Connect to see your agents.</string>
     <string name="agents_open">Open agents</string>
@@ -119,17 +119,17 @@
     <string name="button_blocked">%1$s, blocked on the PC</string>
     <string name="deck_increment">Add one on Windows</string>
     <string name="deck_reset">Set the value to zero</string>
-    <string name="tile_accessibility">%1$s, %2$s</string>
+    <string name="tile_accessibility" translatable="false">%1$s, %2$s</string>
     <string name="enter_fullscreen">Enter fullscreen</string>
     <string name="exit_fullscreen">Exit fullscreen</string>
     <string name="disconnected">Disconnected</string>
-    <string name="session_status">%1$s · %2$s</string>
+    <string name="session_status" translatable="false">%1$s · %2$s</string>
     <string name="host_uptime">Host uptime · %1$dd %2$dh %3$dm %4$ds</string>
     <string name="test_usb">Test USB</string>
     <string name="identify">Identify</string>
     <string name="pair">Pair with the PC</string>
     <string name="verify">Verify</string>
-    <string name="wifi">Wi-Fi</string>
+    <string name="wifi" translatable="false">Wi-Fi</string>
     <string name="connect">Connect</string>
     <string name="increment_pc">PC counter +1</string>
     <string name="reset_pc_counter">Reset PC counter</string>
@@ -147,7 +147,7 @@
     <string name="pc_unknown">Result unknown · %1$s</string>
     <string name="pc_check">Check the PC before trying again.</string>
     <string name="disconnect">Disconnect</string>
-    <string name="usb">USB</string>
+    <string name="usb" translatable="false">USB</string>
     <string name="connect_title">Paired connection</string>
     <string name="connect_info">The app connects over USB, then over Wi-Fi at this address, whenever it is on the screen. Leave the address empty to use only USB. Verify once runs a single check.</string>
     <string name="once">Verify once</string>
@@ -211,7 +211,7 @@
     <string name="widget_connection">Connection</string>
     <string name="widget_uptime">Host uptime</string>
     <string name="widget_offline">Not connected</string>
-    <string name="widget_uptime_value">%1$dd %2$dh %3$dm %4$ds</string>
+    <string name="widget_uptime_value" translatable="false">%1$dd %2$dh %3$dm %4$ds</string>
     <string name="remove_named_widget">Remove %1$s widget</string>
     <string name="remove_widget_confirm">Remove the %1$s widget?</string>
     <string name="remove_named_button">Remove “%1$s”?</string>
@@ -230,8 +230,8 @@
     <string name="layout_replace_title">Replace the current layout?</string>
     <string name="layout_replace_message">Pages in the file: %1$d\nButtons: %2$d\nWidgets: %3$d\n\nThis replaces all your pages, buttons and widgets, and the theme. Export the current layout first if you want to keep it.</string>
     <string name="layout_replace">Replace</string>
-    <string name="shortcut_select_all">Ctrl+A</string>
-    <string name="shortcut_find">Ctrl+F</string>
+    <string name="shortcut_select_all" translatable="false">Ctrl+A</string>
+    <string name="shortcut_find" translatable="false">Ctrl+F</string>
     <string name="shortcut_sent">Sent · %1$s</string>
     <string name="shortcut_failed">Shortcut failed · %1$s</string>
     <string name="shortcut_foreground">Sent to the foreground window on the PC.</string>
@@ -296,7 +296,7 @@
     <string name="project_unavailable">That project is no longer available on the PC.</string>
     <string name="project_clear">Clear selection</string>
     <string name="git_status">Git status</string>
-    <string name="git_project">Git · %1$s</string>
+    <string name="git_project" translatable="false">Git · %1$s</string>
     <string name="git_branch">Branch · %1$s</string>
     <string name="git_initial">Branch · %1$s (no commits)</string>
     <string name="git_detached">Detached HEAD</string>
@@ -310,7 +310,7 @@
     <string name="git_changes_failed">Could not read the changes on the Windows Host.</string>
     <string name="git_change_staged">Staged</string>
     <string name="git_change_unstaged">Not staged</string>
-    <string name="git_change_summary">%1$s · %2$s · +%3$d −%4$d</string>
+    <string name="git_change_summary" translatable="false">%1$s · %2$s · +%3$d −%4$d</string>
     <string name="git_change_binary">%1$s · %2$s · binary file</string>
     <string name="git_change_gone">This list is out of date. Go back to load it again.</string>
     <string name="git_no_project">Choose an available project first.</string>
@@ -329,7 +329,7 @@
     <string name="vscode_failed">Windows could not start VS Code.</string>
     <string name="docker_containers">Docker containers</string>
     <string name="docker_refresh">Refresh</string>
-    <string name="docker_row">%1$s\n%2$s · %3$s</string>
+    <string name="docker_row" translatable="false">%1$s\n%2$s · %3$s</string>
     <string name="docker_empty">Docker has no containers on the PC.</string>
     <string name="docker_partial">Docker containers (partial list)</string>
     <string name="docker_unavailable">Docker is not running on the Windows Host.</string>
@@ -367,11 +367,11 @@
     <string name="task_running">Running for %1$s.</string>
     <string name="task_timed_out">Timed out after %1$s. The PC stopped it.</string>
     <string name="task_stopped">Stopped on the PC after %1$s.</string>
-    <string name="task_seconds">%1$d s</string>
-    <string name="task_minutes">%1$d min %2$d s</string>
+    <string name="task_seconds" translatable="false">%1$d s</string>
+    <string name="task_minutes" translatable="false">%1$d min %2$d s</string>
     <string name="task_output_hint">Tap Output to read what it printed.</string>
     <string name="task_status">Last result</string>
-    <string name="task_status_title">%1$s · %2$s</string>
+    <string name="task_status_title" translatable="false">%1$s · %2$s</string>
     <string name="task_refresh">Refresh</string>
     <string name="task_gone">The PC no longer has a result for this run.</string>
     <string name="task_no_project">Choose an available project first.</string>
@@ -398,10 +398,10 @@
     <string name="log_none">Nothing has run in this project since the Host started.</string>
     <string name="log_empty">No output yet.</string>
     <string name="log_skipped">[Some output is not shown.]</string>
-    <string name="wsl">WSL</string>
+    <string name="wsl" translatable="false">WSL</string>
     <string name="wsl_partial">WSL · partial list</string>
     <string name="wsl_refresh">Refresh</string>
-    <string name="wsl_entry">%1$s\n%2$s · WSL %3$d</string>
+    <string name="wsl_entry" translatable="false">%1$s\n%2$s · WSL %3$d</string>
     <string name="wsl_entry_default">%1$s · Default</string>
     <string name="wsl_running">Running</string>
     <string name="wsl_stopped">Stopped</string>
@@ -425,18 +425,18 @@
     <string name="server_down">Down</string>
     <string name="agent_menu">AI agents</string>
     <string name="agent_list_title">Agents for %1$s</string>
-    <string name="agent_title">%1$s · %2$s</string>
-    <string name="agent_entry">%1$s · %2$s</string>
+    <string name="agent_title" translatable="false">%1$s · %2$s</string>
+    <string name="agent_entry" translatable="false">%1$s · %2$s</string>
     <string name="agent_entry_unavailable">%1$s · %2$s (not available)</string>
-    <string name="agent_kind_codex">Codex</string>
-    <string name="agent_kind_claude_code">Claude Code</string>
+    <string name="agent_kind_codex" translatable="false">Codex</string>
+    <string name="agent_kind_claude_code" translatable="false">Claude Code</string>
     <string name="agent_empty">No agents yet. Add them on the PC, in Settings, Servers and agents.</string>
     <string name="agent_unavailable">The Host can\'t start this agent. Check its settings and the log on the PC.</string>
     <string name="agent_no_options">This version only lists the agent.</string>
     <string name="agent_resume">Continue a saved session</string>
     <string name="agent_saved_loading">Looking for saved sessions…</string>
     <string name="agent_saved_empty">No saved sessions for this project.</string>
-    <string name="agent_saved_entry">%1$s\n%2$s</string>
+    <string name="agent_saved_entry" translatable="false">%1$s\n%2$s</string>
     <string name="agent_saved_not_found">The Host doesn\'t know this agent. Open AI agents again.</string>
     <string name="agent_saved_failed">The Host couldn\'t list the sessions. Check the log on the PC.</string>
     <string name="agent_saved_slow">The search took too long. Try again.</string>
@@ -451,7 +451,7 @@
     <string name="agent_prompt_new_title">New session · %1$s · %2$s</string>
     <string name="agent_prompt_title">Prompt · %1$s · %2$s</string>
     <string name="agent_prompt_hint">What should the agent do?</string>
-    <string name="agent_prompt_count">%1$d / %2$d</string>
+    <string name="agent_prompt_count" translatable="false">%1$d / %2$d</string>
     <string name="agent_prompt_send">Send</string>
     <string name="agent_prompt_invalid">Write 1 to 500 characters, not only spaces and without control characters.</string>
     <string name="agent_prompt_too_large">This text needs more bytes than one request allows. Make it shorter.</string>
@@ -467,8 +467,8 @@
     <string name="agent_events_empty">No events yet.</string>
     <string name="agent_events_skipped">[Earlier events are not shown.]</string>
     <string name="agent_event_you">"You: "</string>
-    <string name="agent_event_agent">"%1$s: "</string>
-    <string name="agent_event_activity">"› "</string>
+    <string name="agent_event_agent" translatable="false">"%1$s: "</string>
+    <string name="agent_event_activity" translatable="false">"› "</string>
     <string name="agent_event_notice">"Note: "</string>
     <string name="agent_event_error">"Error: "</string>
     <string name="agent_current_session">Current session</string>
@@ -487,7 +487,7 @@
     <string name="agent_sessions_title">Agent sessions · %1$d of %2$d running</string>
     <string name="agent_sessions_title_truncated">Agent sessions · %1$d of %2$d running (not all shown)</string>
     <string name="agent_sessions_empty">No agent sessions on the PC.</string>
-    <string name="agent_sessions_entry">%1$s · %2$s\n%3$s\n%4$s</string>
+    <string name="agent_sessions_entry" translatable="false">%1$s · %2$s\n%3$s\n%4$s</string>
     <string name="agent_sessions_untitled">No prompt yet</string>
     <string name="agent_sessions_open">Open</string>
     <string name="agent_sessions_end">End session</string>
@@ -511,9 +511,9 @@
     <string name="agent_changes_back">Back</string>
     <string name="agent_changes_loading">Looking for changes…</string>
     <string name="agent_changes_empty">No file changes in this session yet. Only the edits that the agent reports appear here. Changes made by terminal commands or by other programs are not shown.</string>
-    <string name="agent_change_entry">%1$s\n%2$s</string>
+    <string name="agent_change_entry" translatable="false">%1$s\n%2$s</string>
     <string name="agent_change_entry_cut">%1$s · cut</string>
-    <string name="agent_change_summary">%1$s · +%2$d −%3$d</string>
+    <string name="agent_change_summary" translatable="false">%1$s · +%2$d −%3$d</string>
     <string name="agent_change_added">Added</string>
     <string name="agent_change_modified">Modified</string>
     <string name="agent_change_deleted">Deleted</string>

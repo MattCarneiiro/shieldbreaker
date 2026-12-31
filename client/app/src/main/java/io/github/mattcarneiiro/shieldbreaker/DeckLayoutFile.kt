@@ -87,7 +87,7 @@ internal object DeckLayoutFile {
         }
         val pages = DeckPages(null, homeName)
         for (entry in entries) {
-            ensure(entry.name.trim().length <= DeckPages.MAX_PAGE_NAME && pages.create(entry.name))
+            ensure(entry.name.trim().length <= DeckPages.MAX_PAGE_NAME && pages.restore(entry.name))
             for ((name, action) in entry.buttons) ensure(pages.saveButton(null, name, action))
             for (widget in entry.widgets) ensure(pages.addWidget(widget))
         }
