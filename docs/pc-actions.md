@@ -62,6 +62,8 @@ A success message means that Windows accepted the request. Check the PC for the 
 
 **Sleep** asks on the tablet first, because the connection ends and the PC must be woken at the PC. A [macro](#macros) with `pc.sleep` does not ask.
 
+On a PC with Modern Standby, which most recent laptops have, Windows goes to sleep as soon as its screen is turned off. **Screen off** then does the same as **Sleep**, without asking first. To see whether your PC has it, run `powercfg /a` and look for **S0**.
+
 The names of the numbered slots come from the PC: the file or folder, the script without its extension, or the `name` of the [macro](configuration.md#macrosjson). The tablet gets only the names of the slots that you allowed. **Control** and the catalogue leave out empty slots and say where to fill them.
 
 ## Programs

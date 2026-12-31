@@ -70,7 +70,7 @@ The first lines of its window say what is missing.
 | What you see | Cause | What to do |
 | --- | --- | --- |
 | **adb.exe was not found.** | The program can't find Platform-Tools. | Choose **Choose adb.exe...** and select it. |
-| **No tablet on the cable.** while the cable is connected | USB debugging is off, the tablet asks for permission, or `adb` lost the tablet after it restarted. | Look at the tablet and reconnect the cable. If it stays, run `adb kill-server` in your Platform-Tools folder. The program starts `adb` again. |
+| **No tablet on the cable.** while the cable is connected | USB debugging is off, the tablet asks for permission, or `adb` lost the tablet. | Wait half a minute. When Windows sees the tablet and `adb` lists no device, the program restarts `adb` up to three times. If the message stays, look at the tablet and reconnect the cable. |
 | It says that another Host runs | A console Host uses the pairing. | Type `host.exit` there. The program then starts by itself. |
 | It says that there is no pairing | This PC is not paired yet. | [Pair the tablet](getting-started.md#pair-the-tablet) under **Settings**. |
 | It says that the network is public | Windows marks this Wi-Fi or cable network as public. | If it is your own network, mark it as private in the Windows settings. |

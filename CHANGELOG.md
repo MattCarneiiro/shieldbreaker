@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Windows program now restarts `adb` when Windows sees the tablet on the cable and `adb` lists no device, as happens after the cable was out or the PC slept (EP-U).
 - Added Portuguese of Brazil to the app on the tablet. The app follows the language of Android and stays in English otherwise. Saved pages and the layout file are the same in both, and a page may now have the name that Home has in another language. The Windows program stays in English (U-011).
 - Added **Programs** to the tablet: every program of the Start menu of the PC, with a search and pinned favourites, and one tap opens it on the PC. It needs the new permission `app.open`, which starts blocked. The tablet gets a short id and a name for each program, never a path (U-006).
 - Added a volume bar that shows and sets the real volume of the PC, with its own permission, `media.level`, and the group **This PC** with lock, screen off, show desktop, task view, screenshot and sleep. Sleep asks on the tablet first. The app needs the Host of the same version (U-007).
