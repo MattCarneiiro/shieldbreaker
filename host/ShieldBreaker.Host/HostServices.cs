@@ -57,6 +57,7 @@ internal sealed class HostServices : IDisposable
     private readonly PcKeys pcKeys;
     private readonly DevRequests dev;
     private readonly GrantAsks asks;
+    private readonly ScreenDesk screen;
     // Made with the first paired listener.
     private SharedSession? shared;
 
@@ -129,6 +130,8 @@ internal sealed class HostServices : IDisposable
             new InputKeyHandler(input),
             new ProgramsListHandler(programs),
             new ProgramsOpenHandler(programs, pc.Input.Locked),
+            new ScreenGetHandler(() => screen!),
+            new ScreenOpenHandler(() => screen!, programs, pc.Input.Locked),
             pc.VsCode(),
             new DockerListRequest(docker, listedContainers),
             new DockerControlRequest(docker, listedContainers, output),
@@ -163,11 +166,20 @@ internal sealed class HostServices : IDisposable
             new AgentAnswerHandler(agents));
         Grants = new HostGrants(registry, dev);
         asks = new GrantAsks(Grants, dev.Types, pc.Input.Locked, TimeProvider.System, output);
+        var slotNames = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var target in targets?.Targets ?? []) slotNames[TargetLaunch.Id(target.Slot)] = SlotNames.Of(target);
+        foreach (var script in scripts?.Scripts ?? []) slotNames[ScriptLaunch.Id(script.Slot)] = SlotNames.Of(script);
+        foreach (var macro in macros?.Macros ?? []) slotNames[MacroLaunch.Id(macro.Slot)] = SlotNames.Of(macro);
+        // Reading the screen changes no grant. The program loads the saved grants after this.
+        screen = new ScreenDesk(folder, Grants, registry, dev, programs, slotNames, line => output.WriteLine(line));
     }
 
     internal DevRequests Requests => dev;
 
     internal HostGrants Grants { get; }
+
+    /// <summary>What the tablet shows.</summary>
+    internal IScreenDesk Screen => screen;
 
     /// <summary>The questions of the tablet that the person at the PC answers.</summary>
     internal GrantAsks Asks => asks;

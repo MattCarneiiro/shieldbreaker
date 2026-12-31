@@ -94,6 +94,25 @@ public sealed class DesktopHostTests : IAsyncDisposable
         }
     }
 
+    [Fact]
+    public async Task TheScreenCanBePutTogetherBeforeATabletIsPaired()
+    {
+        paired = false;
+        var host = Create();
+        Assert.Null(host.Screen);
+        await host.Check();
+
+        Assert.Null(host.Screen!.Save(new([new("Main", [new("action:pc.lock")])]), "the editor"));
+
+        paired = true;
+        await host.Check();
+        Assert.Equal("action:pc.lock", Assert.Single(host.Screen!.Current.Pages[0].Pieces).Id);
+        // Pairing starts with everything blocked, and a click on the lock allows the piece.
+        Assert.Equal(["pc.lock"], host.Screen.Blocked("action:pc.lock"));
+        host.Screen.Allow("action:pc.lock");
+        Assert.Empty(host.Screen.Blocked("action:pc.lock"));
+    }
+
     private DesktopHost Create()
     {
         var host = new DesktopHost(environment, log);

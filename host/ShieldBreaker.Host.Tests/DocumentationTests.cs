@@ -162,6 +162,8 @@ public sealed partial class DocumentationTests : IDisposable
             new InputKeyHandler(input),
             new ProgramsListHandler(programs),
             new ProgramsOpenHandler(programs, () => false),
+            new ScreenGetHandler(() => null!),
+            new ScreenOpenHandler(() => null!, programs, () => false),
             new GrantAskRequest(() => null!),
             new DockerListRequest(docker, listed),
             new DockerControlRequest(docker, listed, TextWriter.Null),

@@ -196,6 +196,9 @@ internal sealed class StartPrograms(ProgramDevice device, TimeProvider time, Act
     private long read, failed;
     private bool loading, hasFailed;
 
+    /// <summary>Raised on the reading thread when the list is there for the first time or has changed.</summary>
+    internal event Action? Listed;
+
     /// <summary>The last list, and a new reading when it is old or missing.</summary>
     internal (ProgramsState State, ProgramList? List) Current(bool refresh)
     {
@@ -265,8 +268,10 @@ internal sealed class StartPrograms(ProgramDevice device, TimeProvider time, Act
             // Any failure of the shell leaves the old list, and the next request after a pause tries again.
             log($"Could not read the Start menu: {error.GetType().Name}.");
         }
+        bool changed;
         lock (gate)
         {
+            changed = next is not null && next.Version != list?.Version;
             loading = false;
             hasFailed = next is null;
             if (next is null) failed = time.GetTimestamp();
@@ -275,6 +280,16 @@ internal sealed class StartPrograms(ProgramDevice device, TimeProvider time, Act
                 list = next;
                 read = time.GetTimestamp();
             }
+        }
+        if (!changed) return;
+        try
+        {
+            Listed?.Invoke();
+        }
+        catch (Exception error)
+        {
+            // An exception on this thread would end the program.
+            log($"A change of the list of programs was not shown: {error.GetType().Name}.");
         }
     }
 }

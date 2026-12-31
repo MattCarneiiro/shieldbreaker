@@ -74,6 +74,7 @@ Use `dev.allow <id>`.
 | `input.mouse` | Move the mouse, click and scroll in any program. |
 | `input.keyboard` | Type text and press keys in any program. |
 | `app.open` | See the programs of the Start menu and open them. |
+| `app.screen` | Open the programs that are on the screen. |
 | `media.level` | See and set the volume of the PC. |
 | `pc.status` | See how busy the PC is: processor, memory, the disk of Windows, battery and uptime. |
 | `docker.read` | List local Docker containers and their images. |
