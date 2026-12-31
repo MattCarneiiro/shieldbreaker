@@ -110,6 +110,8 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
 
     private fun connect(target: InetSocketAddress, tls: SSLSocketFactory?): Socket {
         socket.connect(target, if (target.address.isLoopbackAddress) 1500 else 3000)
+        // The user waits for each small message, so none is held back to be joined with others.
+        socket.tcpNoDelay = true
         if (tls == null) {
             require(target.address.isLoopbackAddress)
             return socket

@@ -161,7 +161,7 @@ Three [developer requests](#version-1--developer-requests) act on the PC as its 
 | Status | Meaning |
 | --- | --- |
 | `done` | Windows accepted the input. It doesn't tell when a program that runs as administrator ignored it. |
-| `protected` | The input was for a window of ShieldBreaker, which the tablet can't use. |
+| `protected` | The input was for a window of ShieldBreaker, which the tablet can't use. The keys `switch` and `start` still work there, to leave it. |
 | `failed` | The PC is locked, Windows refused it, or the person at the PC holds a key that would change it. |
 | `blocked` | The grant is missing. |
 

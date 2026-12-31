@@ -120,6 +120,8 @@ internal sealed class ProbeServer : IListener
         PendingPeer? waiting = null;
         try
         {
+            // The messages are small and each one is waited for, so none of them is held back to be joined with others.
+            client.NoDelay = true;
             var network = client.GetStream();
             if (pairing is null)
             {
@@ -224,9 +226,11 @@ internal sealed class ProbeServer : IListener
                 if (reply is null) return;
                 if (inSession && reply.LogMessage.Length > 0) output.WriteLine(reply.LogMessage);
 
-                BinaryPrimitives.WriteInt32BigEndian(header, reply.Body.Length);
-                await stream.WriteAsync(header, deadline.Token);
-                await stream.WriteAsync(reply.Body, deadline.Token);
+                // In two writes the second one would wait for the tablet to confirm the first, about 40 ms each time.
+                var frame = new byte[header.Length + reply.Body.Length];
+                BinaryPrimitives.WriteInt32BigEndian(frame, reply.Body.Length);
+                reply.Body.CopyTo(frame, header.Length);
+                await stream.WriteAsync(frame, deadline.Token);
                 if (!reply.KeepOpen)
                 {
                     output.WriteLine(wifi ? "Paired Wi-Fi peer authenticated." :

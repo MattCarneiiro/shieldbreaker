@@ -176,7 +176,8 @@ internal sealed class RemoteInput(InputDevice device, TimeProvider time) : IDisp
 
     internal string Press(string key)
     {
-        if (Refusal() is { } refusal) return refusal;
+        // Windows itself takes these two, and without them the tablet could not leave the window of this program.
+        if (Refusal(leaves: key is "switch" or "start") is { } refusal) return refusal;
         var chord = Keys[key];
         if (chord.Any(device.IsDown)) return "failed";
         Input Up(ushort code) => Input.Key(code, KeyUp | Flags(code));
@@ -186,7 +187,7 @@ internal sealed class RemoteInput(InputDevice device, TimeProvider time) : IDisp
     }
 
     /// <summary>A key that the person at the PC holds would turn the text into shortcuts.</summary>
-    private string? Refusal() => device.Locked() ? "failed" : device.OwnWindowInFront() ? "protected"
+    private string? Refusal(bool leaves = false) => device.Locked() ? "failed" : !leaves && device.OwnWindowInFront() ? "protected"
         : new[] { Shift, Control, Alt, Windows, RightWindows }.Any(device.IsDown) ? "failed" : null;
 
     private string Sent(Input[] inputs)

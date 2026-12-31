@@ -117,8 +117,11 @@ public sealed class RemoteInputTests
         pc.Sent.Clear();
         pc.InFront = true;
         Assert.Equal("protected", input.Type("a"));
-        Assert.Equal("protected", input.Press("enter"));
+        foreach (string key in RemoteInput.Keys.Keys.Except(["switch", "start"])) Assert.Equal("protected", input.Press(key));
         Assert.Empty(pc.Sent);
+        // Windows takes these two, so the tablet can leave the window.
+        Assert.Equal("done", input.Press("switch"));
+        Assert.Equal("done", input.Press("start"));
     }
 
     [Fact]

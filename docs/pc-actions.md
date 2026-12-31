@@ -58,7 +58,7 @@ Tap **Mouse and keyboard** on **Home** or **Control**. The person at the PC allo
 
 Nothing leaves the tablet before you tap **Send**. The log on the PC shows how many characters were typed, not which. If the PC refuses a part of a long text, the field keeps the rest.
 
-While the PC is locked, the tablet says so and nothing is sent. The tablet also can't use the window of ShieldBreaker, the questions of User Account Control or a program that runs as administrator. For the last one Windows gives no error.
+While the PC is locked, the tablet says so and nothing is sent. The tablet also can't use the window of ShieldBreaker. Only **Switch** and **Start** work there, to leave it. Out of reach are also the questions of User Account Control and a program that runs as administrator. For the last one Windows gives no error.
 
 ## Shortcuts and media keys
 
