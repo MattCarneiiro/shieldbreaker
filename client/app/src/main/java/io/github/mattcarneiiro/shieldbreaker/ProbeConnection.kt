@@ -41,6 +41,7 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                  onDevReady: (DevQueue) -> Unit = {},
                  onDevReply: (() -> Unit) -> Unit = {},
                  onNoticesReady: (DevQueue) -> Unit = {},
+                 onInputReady: (InputQueue) -> Unit = {},
                  onSnapshot: (HostSnapshot) -> Unit) {
         val target = if (host == null) {
             InetSocketAddress("127.0.0.1", port)
@@ -64,6 +65,8 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                 onProjectsReady(projects)
                 onDevReady(dev)
                 onNoticesReady(notices)
+                val input = InputQueue(actions.wake)
+                onInputReady(input)
                 onSnapshot(first)
                 while (!socket.isClosed) {
                     val nextRefresh = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
@@ -87,10 +90,17 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                                 ?: throw ProtocolException("Invalid developer acknowledgement")
                             onDevReply(deliver)
                         }
+                        // One step of the mouse or the keyboard in each round, so that nothing else waits for them.
+                        input.take()?.let { call ->
+                            val deliver = stream.roundTrip(call.encode())?.let(call::decode)
+                                ?: throw ProtocolException("Invalid input acknowledgement")
+                            onDevReply(deliver)
+                        }
                         val wait = nextRefresh - System.nanoTime()
                         if (wait <= 0) break
                         // Short waits let a queued project or developer request start without the next refresh.
-                        actions.processNext(minOf(wait, QUEUE_POLL_NANOS)) { stream.roundTrip(it) }?.let(onResult)
+                        val pause = if (input.isEmpty) minOf(wait, QUEUE_POLL_NANOS) else 0
+                        actions.processNext(pause) { stream.roundTrip(it) }?.let(onResult)
                     }
                     if (!socket.isClosed) onSnapshot(sync.refresh { stream.roundTrip(it) })
                 }
@@ -100,6 +110,8 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
 
     private fun connect(target: InetSocketAddress, tls: SSLSocketFactory?): Socket {
         socket.connect(target, if (target.address.isLoopbackAddress) 1500 else 3000)
+        // The user waits for each small message, so none is held back to be joined with others.
+        socket.tcpNoDelay = true
         if (tls == null) {
             require(target.address.isLoopbackAddress)
             return socket

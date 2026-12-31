@@ -300,7 +300,8 @@ open class ShardButton @JvmOverloads constructor(context: Context, attrs: Attrib
                 corner(canvas, iconColor)
             }
             Form.KEY -> {
-                val start = middle + (if (tight(width)) 13 else 18) * dp
+                // Without a name to draw, the icon is all there is.
+                val start = if (text.isEmpty()) (width - 24 * dp) / 2 else middle + (if (tight(width)) 13 else 18) * dp
                 icon(canvas, start, height / 2f - 12 * dp, 24f, iconColor)
                 val left = if (glyph == null) start else start + (if (tight(width)) 31 else 34) * dp
                 val top = (height - title.height - noteHeight) / 2

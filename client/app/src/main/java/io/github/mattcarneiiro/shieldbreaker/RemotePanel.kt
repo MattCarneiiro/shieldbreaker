@@ -82,7 +82,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         (button as? ShardButton)?.onRefused = { if (current == null) offline() }
     }
 
-    private fun offline() = warn(text(R.string.not_connected), text(R.string.not_connected_hint), passing = true)
+    fun offline() = warn(text(R.string.not_connected), text(R.string.not_connected_hint), passing = true)
 
     private fun execute(button: View, action: RemoteAction) {
         (button.parent as? ControllerView)?.ripple()
@@ -214,6 +214,9 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     fun leave() {
         if (uncertain == null) slide(false)
     }
+
+    /** A refusal of something that is not one of the actions here. */
+    fun caution(title: String, detail: String) = warn(title, detail)
 
     /** Something that the tablet did by itself. */
     fun note(title: String, detail: Int) = done(title, detail)

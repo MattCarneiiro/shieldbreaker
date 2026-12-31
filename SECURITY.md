@@ -24,6 +24,7 @@ Include the affected revision, impact and minimal reproduction using synthetic d
 - Someone who controls your Windows account. They can change the Host, the remembered grants, its files and the programs it starts.
 - Someone with root on the tablet. They can use the tablet key.
 - A lost tablet that you did not revoke. It keeps its key and can use whatever a running Host allows.
+- What the mouse and the keyboard do while you allow them. `input.mouse` and `input.keyboard` let the tablet use every program like the person at the PC. The Host refuses its own windows, except for the two keys that leave them, but not a terminal, so with the console Host the tablet could type commands there. Use them with the Windows program, and turn them off when you do not need them.
 - Code that runs because you allowed it. Scripts, tasks and agents run with your rights and use the settings of the project folder.
 - A program that keeps opening connections quickly, from the PC or from several addresses, can still delay the tablet.
 - Deck buttons don't check for a covering window. On Android, a window that covers only another part of a dialog is not detected.

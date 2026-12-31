@@ -38,6 +38,28 @@ public class UsbProbeTests
     }
 
     [Fact]
+    public async Task AnswersInOnePiece()
+    {
+        await using var server = new ProbeServer(TextWriter.Null, 0);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        // Several times, because two pieces can arrive together by chance.
+        for (int round = 0; round < 20; round++)
+        {
+            using var client = new TcpClient { NoDelay = true };
+            await client.ConnectAsync(IPAddress.Loopback, server.Port, timeout.Token);
+            var stream = client.GetStream();
+            var body = Encoding.UTF8.GetBytes(Fixture("hello"));
+            var frame = new byte[4 + body.Length];
+            BinaryPrimitives.WriteInt32BigEndian(frame, body.Length);
+            body.CopyTo(frame, 4);
+            await stream.WriteAsync(frame, timeout.Token);
+            var answer = new byte[2048];
+            int read = await stream.ReadAsync(answer, timeout.Token);
+            Assert.Equal(4 + BinaryPrimitives.ReadInt32BigEndian(answer), read);
+        }
+    }
+
+    [Fact]
     public async Task RejectsConsoleInputAndSurvivesAnInterruptedRequest()
     {
         using var output = new StringWriter();

@@ -8,6 +8,8 @@ internal static class GrantRisk
         _ when ScriptLaunch.IsId(id) => "Risk: runs a script with your rights.",
         _ when MacroLaunch.IsId(id) => "Risk: runs several actions with one tap.",
         "task.run" or "test.run" or "build.run" => "Risk: runs code of the project with your rights.",
+        "input.mouse" => "Risk: the tablet can click in any program of this PC.",
+        "input.keyboard" => "Risk: the tablet can type in any program of this PC.",
         "git.diff" => "Risk: shows the content of your files on the tablet.",
         "log.read" => "Risk: shows the output of your tasks on the tablet.",
         "docker.read" => "Risk: shows your containers on the tablet.",

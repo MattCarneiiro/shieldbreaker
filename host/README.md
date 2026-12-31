@@ -122,6 +122,10 @@ Use the Windows Host with client 0.24.0 or later and run it in your normal deskt
 
 The Host sends the same key a media keyboard would. Windows decides which player receives a playback key, so no app needs to be in the foreground. The volume and mute keys act on the default output device, one step per tap. Mute is a toggle. The Host can't read the current volume, mute state or track. It reports only whether Windows accepted the key. It refuses a key you are already holding on the PC keyboard. An elevated foreground app can block input from a normal Host. Macros can use these action IDs as steps. Revoke a key using `action.revoke` with its action ID. Grants expire when the Host exits.
 
+## Mouse and keyboard
+
+The tablet moves the mouse with `dev.allow input.mouse` and types with `dev.allow input.keyboard`. [RemoteInput](ShieldBreaker.Host/RemoteInput.cs) sends relative movement and Unicode text to Windows, so the pointer speed of the user and any keyboard layout work. It refuses clicks and keys for a window of the Host itself, and everything but the pointer while Ctrl, Shift, Alt or the Windows key is held on the PC. A held button is released after two seconds without a pointer request. The log holds the number of typed characters only. See the [contract](../contracts/README.md#version-1--mouse-and-keyboard) and [how to use it](../docs/pc-actions.md#mouse-and-keyboard).
+
 ## Open Windows applications
 
 Use the Windows Host with client 0.20.0 or later. On a custom deck page, add a button for **Open Notepad** or **Open Calculator**. Grant the matching action in the Host console before tapping.

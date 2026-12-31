@@ -9,6 +9,7 @@ ShieldBreaker 0.1.0 opens on the last selected page in **Home**. Your Android ho
 | Home | The selected page. The fixed Home page has the media controls, the project and the agents. |
 | Control | Every action of the catalogue, in groups. |
 | + | The catalogue that adds and changes the pieces of a page. |
+| Mouse and keyboard | Opens from Home and Control. The [mouse and the keyboard](../docs/pc-actions.md#mouse-and-keyboard) of the PC. |
 | Projects | The workspaces of the PC and the developer tools. |
 | Agents | The agent sessions and how to start one. |
 
@@ -253,6 +254,7 @@ On macOS or Linux use `./gradlew`. The debug APK is written to `app/build/output
 
 - [DeckLayoutFile](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/DeckLayoutFile.kt) writes and strictly checks layout files. [LayoutTransfer](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/LayoutTransfer.kt) runs the pickers, file access and confirmation. [Transfer tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/LayoutTransferTest.kt) cover the round trip, rejected files and simulated picker results.
 - [Screens](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Screens.kt) fills the places. [ShardLayouts](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ShardLayouts.kt) places the pieces around the point where the shell breaks, and [ShardButton](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/ShardButton.kt) is every piece that takes a touch. [GlassDialog](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/GlassDialog.kt) gives the dialogs the same look. [Launcher tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/LauncherTest.kt) cover navigation, offline controls, restoration and action isolation.
+- [InputScreen](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/InputScreen.kt) holds the mouse and the keyboard. [InputRequests](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/InputRequests.kt) keeps what waits in order and adds movements together. [Screen tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/InputScreenTest.kt) and [request tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/InputRequestTest.kt) cover them.
 - [Fullscreen](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/Fullscreen.kt) controls the current window. [Fullscreen tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/FullscreenTest.kt) cover the SHIELD's API 24 path and the modern controller on API 35.
 - [MainActivity](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/MainActivity.kt) tracks positive counts by pad and restores them by local action ID after recreation. A fresh launch without saved state starts at zero.
 - [PadButton](app/src/main/java/io/github/mattcarneiiro/shieldbreaker/PadButton.kt) draws the shape, label, count, pressed state, focus outline and check mark. It sends one typed pad event through Android's click handler. [Input tests](app/src/test/java/io/github/mattcarneiiro/shieldbreaker/PadButtonTest.kt) cover cancellation, holding, keyboard input, accessibility and local action IDs.

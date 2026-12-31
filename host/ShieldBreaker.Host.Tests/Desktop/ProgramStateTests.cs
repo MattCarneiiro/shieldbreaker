@@ -134,6 +134,8 @@ public sealed class ProgramStateTests : IDisposable
     [InlineData("test.run")]
     [InlineData("build.run")]
     [InlineData("git.diff")]
+    [InlineData("input.mouse")]
+    [InlineData("input.keyboard")]
     [InlineData("log.read")]
     [InlineData("docker.read")]
     [InlineData("docker.control")]

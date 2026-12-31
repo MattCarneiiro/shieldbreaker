@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 pointer of the PC",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["input_pointer", "input_pointer_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "action": { "enum": ["move", "scroll", "click", "rightclick", "down", "up"] },
+    "x": { "type": "string", "pattern": "^(0|-?[1-9][0-9]{0,3})$" },
+    "y": { "type": "string", "pattern": "^(0|-?[1-9][0-9]{0,3})$" },
+    "status": { "enum": ["done", "protected", "failed", "blocked"] }
+  },
+  "if": { "properties": { "type": { "const": "input_pointer_ack" } } },
+  "then": { "required": ["status"], "maxProperties": 4 },
+  "else": { "required": ["action", "x", "y"], "properties": { "status": false } }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 key for the PC",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["input_key", "input_key_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "key": { "enum": ["enter", "backspace", "delete", "tab", "escape", "left", "up", "right", "down", "start", "switch", "copy", "cut", "paste", "undo", "save"] },
+    "status": { "enum": ["done", "protected", "failed", "blocked"] }
+  },
+  "if": { "properties": { "type": { "const": "input_key_ack" } } },
+  "then": { "required": ["status"], "maxProperties": 4 },
+  "else": { "required": ["key"], "properties": { "status": false } }
+}

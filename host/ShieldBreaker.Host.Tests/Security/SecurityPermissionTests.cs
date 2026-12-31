@@ -28,6 +28,9 @@ public sealed class SecurityPermissionTests
         ["docker_list"] = "docker.read",
         ["git_change"] = "git.diff",
         ["git_changes"] = "git.diff",
+        ["input_key"] = "input.keyboard",
+        ["input_pointer"] = "input.mouse",
+        ["input_text"] = "input.keyboard",
         ["logs_read"] = "log.read",
         ["servers_status"] = null,
         ["tasks_list"] = null,
@@ -48,11 +51,15 @@ public sealed class SecurityPermissionTests
         var listed = new DockerListed();
         var git = new GitDiff(null);
         var changes = new GitListed();
+        var input = new RemoteInput(new(_ => 0, _ => false, () => false, () => false, () => false), TimeProvider.System);
         var wsl = new WslDistributions(null, () => throw new InvalidOperationException(),
             (_, _) => throw new InvalidOperationException(), _ => throw new InvalidOperationException());
         IDevRequest[] requests =
         [
             new VsCodeOpen([], _ => false, _ => throw new InvalidOperationException()),
+            new InputPointerHandler(input),
+            new InputTextHandler(input),
+            new InputKeyHandler(input),
             new DockerListRequest(docker, listed),
             new DockerControlRequest(docker, listed, TextWriter.Null),
             new TaskListHandler([], runner),

@@ -5,4 +5,9 @@
     <item type="id" name="place_projects" />
     <item type="id" name="place_agents" />
     <item type="id" name="place_add" />
+    <item type="id" name="input_surface" />
+    <item type="id" name="input_text" />
+    <item type="id" name="input_send" />
+    <item type="id" name="input_left" />
+    <item type="id" name="input_right" />
 </resources>

@@ -41,7 +41,7 @@ class MainActivity : Activity() {
     private var lastAddress = ""
     private lateinit var choice: ConnectionChoice
     internal var link = PcLink { probe, wifi, events -> pairedLink(probe, wifi, events) }
-    private enum class Screen { DECK, TOUCH, TOOLS, CONTROL, ADD, PROJECTS, AGENTS }
+    private enum class Screen { DECK, TOUCH, TOOLS, CONTROL, ADD, PROJECTS, AGENTS, INPUT }
     private var screen = Screen.DECK
     private lateinit var pages: DeckPages
     // The connection worker reads the opt-in before each state request.
@@ -55,6 +55,9 @@ class MainActivity : Activity() {
     private lateinit var control: ControlScreen
     private lateinit var catalogue: AddScreen
     private lateinit var agents: AgentScreen
+    internal lateinit var input: InputScreen
+    // Where the mouse and keyboard were opened, because Back leads there.
+    private var inputFrom = Screen.DECK
     private lateinit var projectPanels: List<ProjectPanel>
     private lateinit var agentPanel: AgentPanel
     private var wide = false
@@ -152,6 +155,11 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.fill_page).setOnClickListener { show(Screen.ADD) }
         findViewById<View>(R.id.add_target).setOnClickListener { chooseTarget() }
         findViewById<View>(R.id.add_page).setOnClickListener { editPage(false) }
+        input = InputScreen(findViewById(R.id.input_screen), remote, wide)
+        for (id in listOf(R.id.open_input, R.id.control_input)) findViewById<View>(id).setOnClickListener {
+            inputFrom = screen
+            show(Screen.INPUT)
+        }
         control = ControlScreen(findViewById(R.id.control_groups), remote, wide)
         catalogue = AddScreen(findViewById(R.id.catalogue), wide, ::addAction, ::addWidget)
         ProjectScreen(findViewById(R.id.project_tools), devMenu, wide)
@@ -192,7 +200,11 @@ class MainActivity : Activity() {
         view.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(200).setInterpolator(Motion.out).start()
     }
 
-    private fun back() = show(if (screen == Screen.TOUCH) Screen.TOOLS else Screen.DECK)
+    private fun back() = show(when (screen) {
+        Screen.TOUCH -> Screen.TOOLS
+        Screen.INPUT -> inputFrom
+        else -> Screen.DECK
+    })
 
     private fun chooseTheme() {
         val options = DeckTheme.entries.map { getString(it.label) }.toTypedArray()
@@ -249,6 +261,7 @@ class MainActivity : Activity() {
         notices.applyTheme()
         remote.applyTheme()
         widgets.applyTheme()
+        input.applyTheme()
         renderCustomButtons()
     }
 
@@ -269,13 +282,14 @@ class MainActivity : Activity() {
         if (!onDeck) editing = false
         val panels = mapOf(Screen.DECK to R.id.deck, Screen.CONTROL to R.id.control_screen, Screen.ADD to R.id.add_screen,
             Screen.PROJECTS to R.id.project_screen, Screen.AGENTS to R.id.agent_screen, Screen.TOOLS to R.id.tools,
-            Screen.TOUCH to R.id.test_panel)
+            Screen.TOUCH to R.id.test_panel, Screen.INPUT to R.id.input_screen)
         for ((where, id) in panels) findViewById<View>(id).visibility = if (where == screen) View.VISIBLE else View.GONE
         dock.choose(when (screen) {
             Screen.DECK -> dock.home
             Screen.CONTROL -> dock.control
             Screen.PROJECTS -> dock.projects
             Screen.AGENTS -> dock.agents
+            Screen.INPUT -> if (inputFrom == Screen.CONTROL) dock.control else dock.home
             else -> null
         }, screen == Screen.ADD, previous != screen)
         when (screen) {
@@ -284,6 +298,7 @@ class MainActivity : Activity() {
             Screen.ADD -> renderCatalogue()
             Screen.PROJECTS -> projects.glance()
             Screen.AGENTS -> agents.load()
+            Screen.INPUT -> input.opened()
             else -> Unit
         }
         findViewById<TextView>(R.id.deck_title).text = when (screen) {
@@ -294,13 +309,15 @@ class MainActivity : Activity() {
             Screen.AGENTS -> getString(R.string.place_agents)
             Screen.TOOLS -> getString(R.string.settings)
             Screen.TOUCH -> getString(R.string.title)
+            Screen.INPUT -> getString(R.string.input_short)
         }
-        val below = screen == Screen.TOOLS || screen == Screen.TOUCH
+        val below = screen == Screen.TOOLS || screen == Screen.TOUCH || screen == Screen.INPUT
         findViewById<View>(R.id.back_to_deck).visibility = if (below) View.VISIBLE else View.GONE
         findViewById<View>(R.id.brand).visibility = if (below) View.GONE else View.VISIBLE
         findViewById<CrackedColumn>(R.id.content).invalidate()
         if (previous == screen) return
         remote.leave()
+        if (previous == Screen.INPUT) leaveInput()
         findViewById<View>(R.id.panel_scroll).scrollTo(0, 0)
         enter(findViewById(panels.getValue(screen)))
         when {
@@ -309,9 +326,19 @@ class MainActivity : Activity() {
         }
     }
 
+    /** The keyboard of the tablet belongs to the field that is gone. */
+    private fun leaveInput() {
+        input.closed()
+        val field = input.field
+        field.clearFocus()
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            .hideSoftInputFromWindow(field.windowToken, 0)
+    }
+
     private fun renderPage() {
         val page = displayedPage()
         val own = page != pages.home
+        findViewById<View>(R.id.open_input).visibility = if (own) View.GONE else View.VISIBLE
         val editable = own && page == pages.selected
         if (!editable) editing = false
         tabs.show(pages.pages, page)
@@ -653,6 +680,7 @@ class MainActivity : Activity() {
                         projects.detach()
                         devMenu.detach()
                         notices.detach()
+                        input.detach()
                         updateContextProfile(null)
                     }
                     if (state == ReconnectSession.State.REJECTED || state == ReconnectSession.State.INVALID_REPLY)
@@ -692,6 +720,7 @@ class MainActivity : Activity() {
             devQueue = { queue -> onScreen { devMenu.attach(queue) } },
             devReply = { deliver -> onScreen(deliver) },
             notices = { queue -> onScreen { notices.attach(queue) } },
+            input = { queue -> onScreen { input.attach(queue) } },
             snapshot = { snapshot ->
                 onScreen {
                     indicator.snapshot(snapshot)
@@ -713,7 +742,7 @@ class MainActivity : Activity() {
             onActions = events.actions, onResult = events.result, includeProfile = events.includeProfile,
             onProjectsReady = events.projects, onProjectReply = events.projectReply,
             onGitStatus = events.gitStatus, onDevReady = events.devQueue, onDevReply = events.devReply,
-            onNoticesReady = events.notices, onSnapshot = events.snapshot)
+            onNoticesReady = events.notices, onInputReady = events.input, onSnapshot = events.snapshot)
     }
 
     private fun selectLastProject() {
@@ -734,6 +763,7 @@ class MainActivity : Activity() {
         projects.detach()
         devMenu.detach()
         notices.release()
+        input.detach()
         updateContextProfile(null)
         previous?.close()
         findViewById<TextView>(R.id.tools_hint).setText(R.string.tools_hint)
