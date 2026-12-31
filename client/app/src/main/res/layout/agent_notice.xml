@@ -1,19 +1,17 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/agent_notice"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="vertical" android:elevation="8dp" android:focusable="true" android:visibility="gone">
-    <LinearLayout
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:gravity="center_vertical" android:minHeight="60dp"
-        android:paddingStart="@dimen/gutter" android:paddingEnd="@dimen/gutter">
-        <TextView android:id="@+id/agent_notice_text"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:paddingTop="8dp" android:paddingBottom="8dp" android:paddingEnd="8dp"
-            android:textSize="16sp" android:accessibilityLiveRegion="polite" />
-        <Button android:id="@+id/agent_notice_close" style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content" android:layout_height="48dp"
-            android:minWidth="48dp" android:textAllCaps="false" android:text="@string/agent_notice_close" />
-    </LinearLayout>
-    <View android:id="@+id/agent_notice_stripe"
-        android:layout_width="match_parent" android:layout_height="2dp" />
+    android:gravity="center_vertical" android:minHeight="84dp" android:paddingBottom="10dp"
+    android:paddingStart="24dp" android:paddingEnd="18dp"
+    android:elevation="8dp" android:focusable="true" android:visibility="gone">
+    <TextView android:id="@+id/agent_notice_text"
+        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:drawableStart="@drawable/glyph_agent" android:drawablePadding="14dp"
+        android:paddingTop="8dp" android:paddingBottom="8dp" android:layout_marginEnd="10dp"
+        android:textSize="17sp" android:accessibilityLiveRegion="polite" />
+    <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/agent_notice_close"
+            app:form="chip"
+        android:layout_width="wrap_content" android:layout_height="52dp"
+        android:text="@string/agent_notice_close" />
 </LinearLayout>

@@ -2,6 +2,7 @@ package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.AlertDialog
 import android.os.Looper
+import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import org.junit.Assert.*
@@ -42,6 +43,17 @@ class ProjectPickerTest {
             picker.receive(ProjectReply(names, "Notes", ProjectStatus.LISTED))
             val selected = ShadowAlertDialog.getLatestAlertDialog()
             assertEquals(1, selected.listView.checkedItemPosition)
+            // Every button keeps its room when the labels are too wide for the bar of the platform.
+            val decor = selected.window!!.decorView
+            repeat(2) {
+                decor.measure(View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(470, View.MeasureSpec.AT_MOST))
+                decor.layout(0, 0, decor.measuredWidth, decor.measuredHeight)
+            }
+            for (which in listOf(AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_POSITIVE)) {
+                val button = selected.getButton(which)
+                assertTrue("$which: ${button.width} x ${button.height}", button.width >= 48 && button.height >= 48)
+            }
             selected.getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
             shadowOf(Looper.getMainLooper()).idle()
             assertEquals(ProjectCommand.Clear, requests.take())

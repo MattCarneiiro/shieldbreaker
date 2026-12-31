@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Gave ShieldBreaker its own look on the tablet and on Windows: a matte shell that breaks open and shows the glass and the light under it, with its own icons and typeface. The app now has the places Home, Control, Projects and Agents, and a **+** button with a catalogue for your pages. Every piece answers a touch at once and shows when it waits for the PC. The Windows program shows the connection, switches for the permissions in groups, and the same look in its settings, messages and icon. Saved pages, permissions and the layout file stay as they were (UI-009).
 - Added a settings window to the Windows program. It pairs and forgets the tablet, edits projects, tasks, slots, servers and agents, and applies the changes without a restart of the program (U-004).
 - Added automatic connection on the tablet: after **Connect**, the app connects over USB or Wi-Fi each time it is on the screen and selects the last project again, until you tap **Disconnect** (U-003).
 - Added `grants.json`, where the Windows program keeps the grants of the paired tablet until the user removes them. A slot grant ends when its file, script or macro changes (U-002).

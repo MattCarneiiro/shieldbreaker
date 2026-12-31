@@ -83,33 +83,27 @@ class DeckWidgetTest {
         fun idle() = shadowOf(Looper.getMainLooper()).idle()
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
-            val panel = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            val cards = activity.findViewById<LinearLayout>(R.id.widget_controls)
-            assertNull(panel.findViewWithTag<View>("add_widget"))
+            val cards = activity.cards
             activity.findViewById<View>(R.id.pages).performClick()
             dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             idle()
             dialog().findViewById<EditText>(R.id.page_input).setText("Status")
             dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
 
-            repeat(3) {
-                panel.findViewWithTag<View>("add_widget").performClick()
-                idle()
-                assertEquals(3 - it, dialog().listView.adapter.count)
-                shadowOf(dialog()).clickOnItem(0)
-                idle()
-            }
+            DeckWidget.entries.forEach(activity::pick)
             assertEquals(3, cards.childCount)
-            assertNull("All types are on the page", panel.findViewWithTag<View>("add_widget"))
-            assertTrue(panel.findViewWithTag<View>("add_button").isFocused)
+            for (widget in DeckWidget.entries) assertEquals("The catalogue shows what is on the page", ShardButton.Mark.CHECK,
+                activity.findViewById<View>(R.id.catalogue).findViewWithTag<ShardButton>(widget).mark)
             assertFalse(activity.findViewById<View>(R.id.empty_page).isShown)
+            assertNull(cards.findViewWithTag<View>(WidgetPanel.removeTag(DeckWidget.CONNECTION)))
+            activity.tap(R.id.edit_page)
             assertTrue(cards.findViewWithTag<View>(WidgetPanel.removeTag(DeckWidget.CONNECTION)).isShown)
             controller.saveInstanceState(saved)
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(saved).use { controller ->
             val activity = controller.get()
-            val panel = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            val cards = activity.findViewById<LinearLayout>(R.id.widget_controls)
+            val cards = activity.cards
+            activity.tap(R.id.edit_page)
             assertEquals(3, cards.childCount)
             val remove = cards.findViewWithTag<View>(WidgetPanel.removeTag(DeckWidget.CLOCK))
             assertEquals("Remove Clock widget", remove.contentDescription)
@@ -123,7 +117,7 @@ class DeckWidgetTest {
             dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             idle()
             assertEquals(2, cards.childCount)
-            assertTrue(panel.findViewWithTag<View>("add_widget").isFocused)
+            assertTrue(activity.tiles.getChildAt(0).isFocused)
             assertNull(cards.findViewWithTag<View>(WidgetPanel.removeTag(DeckWidget.CLOCK)))
             activity.findViewById<View>(R.id.pages).performClick()
             shadowOf(dialog()).clickOnItem(0)

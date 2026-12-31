@@ -16,6 +16,8 @@ internal static class Program
             () => AllowSetForegroundWindow(-1));
         if (instance is null) return;
         ApplicationConfiguration.Initialize();
+        // For the parts that Windows draws, such as scroll bars. A contrast theme still wins.
+        Application.SetColorMode(SystemColorMode.Dark);
         var log = new LogBuffer();
         var host = new DesktopHost(DesktopEnvironment.ForWindows(), log);
         var startup = new StartupSwitch(new UserRunKey(), Environment.ProcessPath!);

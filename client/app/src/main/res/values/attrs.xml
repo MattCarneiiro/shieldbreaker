@@ -1,0 +1,9 @@
+<resources>
+    <attr name="form">
+        <enum name="tile" value="0" />
+        <enum name="key" value="1" />
+        <enum name="piece" value="2" />
+        <enum name="chip" value="3" />
+        <enum name="icon" value="4" />
+    </attr>
+</resources>

@@ -4,7 +4,7 @@ An action is one thing that the PC can do when you tap a button: send a shortcut
 
 ## Allow an action
 
-Every action starts blocked. In the [Windows program](program.md), check its box under **Permissions**. It stays allowed until you clear the box.
+Every action starts blocked. In the [Windows program](program.md), turn on its switch under **What the tablet may do**. It stays allowed until you turn the switch off.
 
 In the Host console:
 
@@ -18,7 +18,7 @@ action.allow app.notepad
 
 `action.list` shows each action and whether it is allowed. `action.revoke` with the ID blocks it again. `action.test` with the ID runs an allowed action from the console, so you can try it without the tablet. In the console, every permission ends when the Host exits. The tablet can't grant anything.
 
-Then add a [button](deck.md#buttons) on the tablet and choose the action. The tablet sends only the name of the action.
+On the tablet, the place **Control** shows every action. You can also put the ones that you use most on [a page of yours](deck.md#buttons). The tablet sends only the name of the action.
 
 ## Choose an action
 
@@ -61,7 +61,7 @@ The Host pins each script by its SHA-256 hash.
 1. In the Windows program, choose **Settings → Files and scripts**, select a slot and choose **Choose script**. The program computes the hash.
 2. Choose **Save**.
 3. Allow `script.slot1`.
-4. Add a button with **Run PC script 1**.
+4. On the tablet, tap **Control → Script 1**, or add it to a page.
 
 You can also write [authorized-scripts.json](configuration.md#authorized-scriptsjson) yourself.
 

@@ -4,7 +4,7 @@ The Windows host reads one local command per line. By default it opens no networ
 
 ## The Windows program
 
-[ShieldBreaker.Desktop](ShieldBreaker.Desktop/Program.cs) runs the same Host without a console. An icon near the clock shows whether the tablet is connected: a dot while connected, a ring while waiting and a bar when the Host can't run. The release package has it as `host\ShieldBreaker.Desktop.exe`. From the repository root, run it with
+[ShieldBreaker.Desktop](ShieldBreaker.Desktop/Program.cs) runs the same Host without a console. An icon near the clock shows whether the tablet is connected: a lit side while connected, an empty side while waiting and amber with a square when the Host can't run. The release package has it as `host\ShieldBreaker.Desktop.exe`. From the repository root, run it with
 
 ```powershell
 dotnet run --project host/ShieldBreaker.Desktop
@@ -16,9 +16,11 @@ The window shows the connection, the current Wi-Fi address, every permission wit
 
 **Settings** edits the configuration files with the readers and limits of the Host. **Save** replaces only the changed files, all or none, and starts the Host again. A file with an error, or one that changed since the window opened, is not overwritten.
 
-Closing the window keeps the Host running. The menu of the icon has **Open**, **Block everything** and **Exit**. **Block everything** removes every permission at once. **Exit** asks first while a task or an agent's turn runs. A second start shows the window of the first one.
+The look is in [Look](ShieldBreaker.Desktop/Look/Glass.cs). It draws the same shapes, colors and typeface as the app, from the files in [design](../design/shapes.json). With a contrast theme of Windows it uses the colors of that theme, and without animations in the Windows settings every state appears at once. [GrantGroup](ShieldBreaker.Host/Desktop/GrantGroup.cs) puts each permission in its group.
 
-**Start with Windows** starts off. It adds the value `ShieldBreaker` to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, with the quoted path of the program and `--background`, which shows only the icon. It needs no administrator. A start from another folder moves the entry there.
+Closing the window keeps the Host running. The menu of the icon has **Open**, **Block everything** and **Exit**. **Block everything**, or **Block all** in the window, removes every permission at once. **Exit** asks first while a task or an agent's turn runs. A second start shows the window of the first one.
+
+**Startup** starts off. It adds the value `ShieldBreaker` to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, with the quoted path of the program and `--background`, which shows only the icon. It needs no administrator. A start from another folder moves the entry there.
 
 ### USB
 
@@ -254,13 +256,13 @@ The Host reads Git's machine-oriented status and keeps file names, paths and Git
 
 ### Open the selected project in VS Code
 
-Select a project on the tablet and run `dev.allow vscode.open` in the Host console. **Dev → Open in VS Code** then opens that folder on the PC. The tablet sends no path or argument.
+Select a project on the tablet and run `dev.allow vscode.open` in the Host console. **Projects → Open in VS Code** then opens that folder on the PC. The tablet sends no path or argument.
 
 The Host rechecks the folder and starts `Code.exe` from `%LOCALAPPDATA%\Programs\Microsoft VS Code` or, if it isn't there, from `%ProgramFiles%\Microsoft VS Code`. It doesn't search `PATH` or use a shell, so VS Code Insiders, portable copies and other locations aren't found. The folder is the only argument, and VS Code's Workspace Trust still applies. `VSCODE_*` and `ELECTRON_RUN_AS_NODE` variables aren't passed on, which matters when the Host runs in a VS Code terminal. `ELECTRON_NO_ATTACH_CONSOLE` is set, so VS Code doesn't write its log lines into the Host console. The Host doesn't wait for VS Code, so success means Windows started it, not that a window appeared.
 
 ## List Docker containers
 
-The tablet's **Dev** menu can list the containers of the Docker Engine on this PC. Run `dev.allow docker.read` first. The grant lasts until the Host exits, and `dev.revoke docker.read` removes it.
+The tablet's **Projects** can list the containers of the Docker Engine on this PC. Run `dev.allow docker.read` first. The grant lasts until the Host exits, and `dev.revoke docker.read` removes it.
 
 The Host calls the Docker Engine API on the local `docker_engine` named pipe. It doesn't run `docker.exe`, ignores Docker contexts and `DOCKER_HOST`, and never connects to another machine. The Windows user needs the same access to the pipe as for the Docker CLI. The Host sends the short ID, name, image and state of up to 24 containers, running ones first. It reads at most 1 MiB from Docker within 1.5 seconds. `docker_unavailable` means that the pipe is missing or refused, or that the engine answered with a server error. Docker Desktop is never started for you.
 
@@ -293,27 +295,27 @@ The file holds at most 16 tasks, 8 per workspace, in at most 16 KB. Each entry h
 
 The Host reads the file at startup, so restart it after a change. Each skipped entry prints a warning. A `.exe` receives `args` as they are. A `.cmd` or `.bat` runs through `cmd.exe /d /s /c`, so its path and arguments can't contain `%`, `^`, `&`, `|`, `<`, `>`, `!` or quotes. The Host expands no variables and uses no other shell.
 
-Allow runs with `dev.allow task.run`. On the tablet, select the project and open **Dev → Run a task**. The process starts in that project's folder, after the Host checks the folder and the program again. It has no window, its standard input is closed and it inherits the Host's environment. A listed command runs code from the project, as it would in your terminal.
+Allow runs with `dev.allow task.run`. On the tablet, select the project and open **Projects → Run a task**. The process starts in that project's folder, after the Host checks the folder and the program again. It has no window, its standard input is closed and it inherits the Host's environment. A listed command runs code from the project, as it would in your terminal.
 
 Only one run is active at a time for the whole Host. After 30 minutes the Host stops the process and everything it started. `task.stop` and a Host exit do the same. A process that a finished command leaves behind, such as a build server, keeps running. The Host keeps the last 64 KiB of output in memory for `task.output` and never writes it to disk. The tablet can read it only with the [`log.read` grant](#read-the-output-on-the-tablet). Output is read as UTF-8, so accented text from programs that use another code page can show replacement characters.
 
 ### Run tests
 
-Give an entry `"kind": "test"` to list it under **Dev → Run tests** instead, and allow it with `dev.allow test.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
+Give an entry `"kind": "test"` to list it under **Projects → Run tests** instead, and allow it with `dev.allow test.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
 
 ### Run builds
 
-Give an entry `"kind": "build"` to list it under **Dev → Run a build** instead, and allow it with `dev.allow build.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
+Give an entry `"kind": "build"` to list it under **Projects → Run a build** instead, and allow it with `dev.allow build.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
 
 ### Read the output on the tablet
 
-`dev.allow log.read` lets the tablet follow the output of the latest run under **Dev → Run output**, while the project of that run is selected. Output can contain paths, tokens or other private text, so this grant starts blocked and is separate from the grants that start runs. `dev.revoke log.read` ends it at the next request. The console prints one line when the tablet starts to read a run.
+`dev.allow log.read` lets the tablet follow the output of the latest run under **Projects → Run output**, while the project of that run is selected. Output can contain paths, tokens or other private text, so this grant starts blocked and is separate from the grants that start runs. `dev.revoke log.read` ends it at the next request. The console prints one line when the tablet starts to read a run.
 
 The Host drops control characters. Color codes from a program can leave text such as `[31m` behind. The tablet starts at most 16 KiB before the end of the output.
 
 ## WSL distributions
 
-In a paired session, tap **Dev → WSL** on the tablet. Listing and opening each need a grant:
+In a paired session, tap **Projects → WSL** on the tablet. Listing and opening each need a grant:
 
 | Tablet | Grant in the Host console |
 | --- | --- |
@@ -378,7 +380,7 @@ List up to four agent programs in `%LOCALAPPDATA%\ShieldBreaker\agents.json` and
 - `program` is a local `.exe` path. Batch files, scripts and network paths are refused.
 - `access` limits what the agent may do without an approval. `read` asks before every change. `write` lets it edit files in the project folder.
 
-`agent.list` shows the agents and the state of their sessions. It never shows what was written in them. `dev.allow agent.read` lets the tablet list the names and kinds under **Dev → AI agents**. The program path stays on the Host.
+`agent.list` shows the agents and the state of their sessions. It never shows what was written in them. `dev.allow agent.read` lets the tablet list the names and kinds under **Agents → Work with an agent**. The program path stays on the Host.
 
 `agent.read` also lets the tablet see the titles of an agent's saved sessions in the selected project. A title can quote the conversation. `dev.allow agent.prompt` lets the tablet continue one of these sessions.
 
@@ -386,7 +388,7 @@ The agent uses its own sign-in and its own settings on this PC. The Host doesn't
 
 `dev.allow agent.prompt` lets the tablet start a session and send prompts. A prompt goes to the agent's standard input only. The console shows one line per accepted prompt, with the agent and the project but never the text. A new session leaves the earlier ones alone.
 
-An agent can have several sessions in a project. At most four run at a time, and the Host keeps eight, ended ones included. When a ninth starts, the ended session used longest ago leaves. `agent.read` lets the tablet list all of them under **Dev → Agent sessions**, with their project and the first line of their first prompt. That line never reaches the console. Continuing a saved session that is already open returns to it. Two sessions with `write` access in one project can change the same file.
+An agent can have several sessions in a project. At most four run at a time, and the Host keeps eight, ended ones included. When a ninth starts, the ended session used longest ago leaves. `agent.read` lets the tablet list all of them under **Agents**, with their project and the first line of their first prompt. That line never reaches the console. Continuing a saved session that is already open returns to it. Two sessions with `write` access in one project can change the same file.
 
 With `agent.read`, the tablet also follows what a session does: the prompts, the answers, the commands and the errors. These events can hold private text, such as file names and code. The Host keeps the latest 400 of each session in memory only, and the console shows one line when the tablet starts to read a session.
 

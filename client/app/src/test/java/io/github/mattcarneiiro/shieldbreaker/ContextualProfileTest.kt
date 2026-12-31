@@ -3,7 +3,6 @@ package io.github.mattcarneiiro.shieldbreaker
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
-import android.widget.LinearLayout
 import android.widget.TextView
 import org.junit.Assert.*
 import org.junit.Test
@@ -28,8 +27,8 @@ class ContextualProfileTest {
         Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
             val activity = controller.get()
             val title = activity.findViewById<TextView>(R.id.deck_title)
-            val custom = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            val widgets = activity.findViewById<LinearLayout>(R.id.widget_controls)
+            val custom = activity.tiles
+            val widgets = activity.cards
             fun persistedSelection(): String {
                 val saved = requireNotNull(DeckLayoutStore(activity).load())
                 return DeckPages(saved.pages, "Home").selected.name
@@ -44,14 +43,15 @@ class ContextualProfileTest {
             ShadowAlertDialog.getLatestAlertDialog().findViewById<View>(R.id.automatic_profiles).performClick()
             activity.updateContextProfile("ESCRITA")
             assertEquals("Escrita", title.text)
-            val button = (custom.getChildAt(0) as LinearLayout).getChildAt(0) as TextView
+            val button = custom.getChildAt(0) as TextView
             assertEquals("Count", button.text)
             assertFalse(button.isEnabled)
-            assertNull(custom.findViewWithTag<View>("edit_0"))
+            assertFalse("A page of the PC context is not for changes", activity.findViewById<View>(R.id.edit_page).isShown)
+            assertFalse(button.isLongClickable)
             assertTrue(widgets.isShown)
             assertNull(widgets.findViewWithTag<View>(WidgetPanel.removeTag(DeckWidget.CLOCK)))
             activity.updateContextProfile("Escrita")
-            assertSame(button, (custom.getChildAt(0) as LinearLayout).getChildAt(0))
+            assertSame(button, custom.getChildAt(0))
             assertEquals("Manual", persistedSelection())
 
             activity.updateContextProfile("Unknown")

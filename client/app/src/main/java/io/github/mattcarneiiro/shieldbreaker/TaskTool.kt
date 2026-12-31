@@ -1,6 +1,5 @@
 package io.github.mattcarneiiro.shieldbreaker
 
-import android.app.AlertDialog
 import android.content.Context
 
 /** Lists the commands of one kind, confirms one, starts it and shows its result on request. */
@@ -14,7 +13,7 @@ internal class TaskTool(private val kind: TaskKind) : DevTool {
     private fun showList(menu: DevMenu, reply: TaskListReply) {
         val project = reply.project ?: return tell(menu, R.string.task_no_project)
         val names = reply.tasks.filter { it.kind == kind }.map { it.name }
-        val list = AlertDialog.Builder(menu.context)
+        val list = GlassDialog(menu.context)
             .setTitle(menu.context.getString(kind.listTitle, project))
             .setNegativeButton(android.R.string.cancel, null)
         if (names.isEmpty()) list.setMessage(kind.empty)
@@ -26,7 +25,7 @@ internal class TaskTool(private val kind: TaskKind) : DevTool {
     }
 
     private fun confirm(menu: DevMenu, project: String, name: String) {
-        menu.show(AlertDialog.Builder(menu.context)
+        menu.show(GlassDialog(menu.context)
             .setTitle(kind.confirmTitle)
             .setMessage(menu.context.getString(R.string.task_confirm, name, project))
             .setPositiveButton(R.string.task_run) { _, _ -> run(menu, project, name) }
@@ -53,7 +52,7 @@ internal class TaskTool(private val kind: TaskKind) : DevTool {
     }
 
     private fun showStatus(menu: DevMenu, project: String, name: String, last: LastRun?) {
-        val dialog = AlertDialog.Builder(menu.context)
+        val dialog = GlassDialog(menu.context)
             .setTitle(menu.context.getString(R.string.task_status_title, name, project))
             .setMessage(describe(menu, last))
             .setPositiveButton(android.R.string.ok, null)
@@ -71,7 +70,7 @@ internal class TaskTool(private val kind: TaskKind) : DevTool {
     }
 
     private fun tell(menu: DevMenu, message: Int) {
-        menu.show(AlertDialog.Builder(menu.context).setTitle(kind.menuLabel).setMessage(message)
+        menu.show(GlassDialog(menu.context).setTitle(kind.menuLabel).setMessage(message)
             .setPositiveButton(android.R.string.ok, null))
     }
 }

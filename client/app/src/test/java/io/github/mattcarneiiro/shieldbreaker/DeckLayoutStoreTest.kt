@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.os.Looper
 import android.view.View
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.TextView
 import org.junit.Assert.*
 import org.junit.Test
@@ -29,30 +28,26 @@ class DeckLayoutStoreTest {
             idle()
             dialog().findViewById<EditText>(R.id.page_input).setText("Work")
             dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-            val panel = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            panel.findViewWithTag<View>("add_button").performClick()
+            activity.newButton()
             dialog().findViewById<EditText>(R.id.button_input).setText("Count")
             dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-            panel.findViewWithTag<View>("add_widget").performClick()
-            shadowOf(dialog()).clickOnItem(1)
-            idle()
+            activity.pick(DeckWidget.CONNECTION)
             activity.findViewById<View>(R.id.choose_theme).performClick()
             shadowOf(dialog()).clickOnItem(1)
             idle()
         }
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
-            val panel = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            val button = (panel.getChildAt(0) as LinearLayout).getChildAt(0) as TextView
+            val button = activity.tiles.getChildAt(0) as TextView
             assertEquals("Work", activity.findViewById<TextView>(R.id.deck_title).text)
             assertEquals("Count", button.text)
             assertFalse(button.isEnabled)
             assertEquals("Disconnected", activity.findViewById<TextView>(R.id.connection).text)
             assertFalse(activity.findViewById<View>(R.id.action_result).isShown)
-            assertNotNull(activity.findViewById<LinearLayout>(R.id.widget_controls)
-                .findViewWithTag<View>(WidgetPanel.removeTag(DeckWidget.CONNECTION)))
-            assertEquals(activity.getColor(R.color.contrast_accent),
-                activity.findViewById<TextView>(R.id.choose_theme).currentTextColor)
+            assertEquals(1, activity.cards.childCount)
+            assertEquals(DeckTheme.HIGH_CONTRAST, DeckTheme.current)
+            assertEquals(activity.getColor(R.color.contrast_ink),
+                activity.findViewById<TextView>(R.id.deck_title).currentTextColor)
         }
     }
 
@@ -124,8 +119,8 @@ class DeckLayoutStoreTest {
         Robolectric.buildActivity(MainActivity::class.java).setup(state).use { controller ->
             val activity = controller.get()
             assertEquals("Current", activity.findViewById<TextView>(R.id.deck_title).text)
-            assertEquals(activity.getColor(R.color.lime),
-                activity.findViewById<TextView>(R.id.choose_theme).currentTextColor)
+            assertEquals(activity.getColor(R.color.ink),
+                activity.findViewById<TextView>(R.id.deck_title).currentTextColor)
         }
     }
 

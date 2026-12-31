@@ -69,24 +69,27 @@ internal object LogTool : DevTool {
     }
 
     private fun tell(menu: DevMenu, message: Int) {
-        menu.show(AlertDialog.Builder(menu.context).setTitle(R.string.log_title).setMessage(message)
+        menu.show(GlassDialog(menu.context).setTitle(R.string.log_title).setMessage(message)
             .setPositiveButton(android.R.string.ok, null))
     }
 }
 
 /** While it is on screen it asks for new output every second, until the run has ended and nothing is left. */
 private class LogDialog(private val menu: DevMenu) {
-    private val builder = AlertDialog.Builder(menu.context)
+    private val builder = GlassDialog(menu.context)
     private val context = builder.context
     private val status = TextView(context).apply {
-        setTextAppearance(android.R.style.TextAppearance_Material_Subhead)
+        Look.heading(this)
         setPadding(0, 0, 0, dp(8))
     }
     private val output = TextView(context).apply {
         typeface = Typeface.MONOSPACE
         textSize = 13f
     }
-    private val scroll = ScrollView(context).apply { addView(output) }
+    private val scroll = ScrollView(context).apply {
+        Look.page(this)
+        addView(output)
+    }
     private var follow = true
     private val handler = Handler(Looper.getMainLooper())
     private val shown = StringBuilder()

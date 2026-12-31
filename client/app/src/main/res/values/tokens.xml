@@ -1,0 +1,29 @@
+<!-- Written by design/build.py. Change design/ instead. -->
+<resources>
+    <color name="canvas">#0E1110</color>
+    <color name="shell_low">#121615</color>
+    <color name="shell">#1A1F1C</color>
+    <color name="shell_high">#282E2B</color>
+    <color name="edge">#3A433E</color>
+    <color name="ink">#F0F5F1</color>
+    <color name="ink_soft">#B3BFB8</color>
+    <color name="ink_faint">#8B9890</color>
+    <color name="light">#3DF07A</color>
+    <color name="core">#D2FF6B</color>
+    <color name="depth">#14C8AA</color>
+    <color name="heat">#FFB547</color>
+    <color name="danger">#FF7D70</color>
+    <color name="contrast_canvas">#000000</color>
+    <color name="contrast_shell_low">#000000</color>
+    <color name="contrast_shell">#101010</color>
+    <color name="contrast_shell_high">#1C1C1C</color>
+    <color name="contrast_edge">#B0B0B0</color>
+    <color name="contrast_ink">#FFFFFF</color>
+    <color name="contrast_ink_soft">#EDEDED</color>
+    <color name="contrast_ink_faint">#D0D0D0</color>
+    <color name="contrast_light">#FAEF55</color>
+    <color name="contrast_core">#FAEF55</color>
+    <color name="contrast_depth">#FAEF55</color>
+    <color name="contrast_heat">#FFD18B</color>
+    <color name="contrast_danger">#FFB3AB</color>
+</resources>

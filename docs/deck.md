@@ -1,19 +1,20 @@
 # Arrange your deck
 
-The **deck** is the main screen of the app. It opens on the last page that you chose. You can arrange it without a connection.
+The app has four places in its bar, and a button to add things. The bar is below the content, or at the left when the tablet lies on its side.
 
-## Home
-
-The **Home** page has four fixed shortcuts that you can't change.
-
-| Shortcut | What it does |
+| Place | What it holds |
 | --- | --- |
-| **PC counter +1** | Adds one to a test counter on the PC. |
-| **Reset PC counter** | Sets that counter to zero. |
-| **Touch test** | Four pads that count your taps, without the PC. |
-| **USB tools** | Pair and verify the tablet, test the cable and identify this app. |
+| **Home** | The page that you chose, or the fixed page with the media controls, your project and your agents. |
+| **Control** | Everything that the tablet can ask the PC to do, in groups. You don't have to add anything first. |
+| **Add** (the button with **+**) | The catalogue of buttons and widgets for your pages. |
+| **Projects** | Your [projects](projects.md) and the developer tools. |
+| **Agents** | Your [agents](agents.md) and their sessions. |
 
-The two PC shortcuts stay locked until the tablet is connected. Use **Control deck** or Android Back to return from a tool. The icon at the upper right shows or hides the Android system bars.
+The top line shows the connection, **Connect** and **Settings**. **Settings** pairs the tablet, holds the PC address, the theme, your pages as a file and the checks of the cable and the touch screen.
+
+A piece answers your finger at once: it lights up where you touch it. Then it waits for the PC and shows its answer. Pieces that need the PC stay dark until the tablet is connected. A lock means that the PC [blocks the action](pc-actions.md#allow-an-action).
+
+The icon at the upper right shows or hides the Android system bars.
 
 ## Pages
 
@@ -27,19 +28,18 @@ The app saves every change on the tablet at once. Nothing is stored on the PC.
 
 ## Buttons
 
-On one of your pages:
+1. Tap **+** in the bar. The top of the catalogue names the page that gets the buttons. Tap it to choose another page. Without a page of yours, the app makes one.
+2. Tap a piece. It is on the page at once, with its own name.
+3. Tap a piece that is on the page to change its name or action, or to **Remove** it.
+4. Tap **Done**.
 
-1. Tap **Add button**.
-2. Type a **Button name** of at most 24 characters, unique on that page.
-3. Choose one action and tap **OK**.
-
-Tap **Edit** next to a button to change its name or action. **Remove** is in the same dialog and asks for confirmation.
+A name has at most 24 characters and is unique on its page. You can also hold a button on the page to change it.
 
 A button only asks the PC to do an action. The PC must [allow that action](pc-actions.md#allow-an-action) first. A button that is not allowed shows a lock. The app checks the permissions again about every five seconds.
 
 ## Widgets
 
-Tap **Add widget** to put information on a page. A page can hold each widget once.
+The group **Live** of the catalogue holds the widgets. They put information on a page. A page can hold each widget once. Tap it in the catalogue again to remove it.
 
 | Widget | What it shows |
 | --- | --- |
@@ -51,14 +51,14 @@ Widgets only show information. They never ask the PC to do anything.
 
 ## Theme
 
-Tap **Theme** and choose **Original** or **High contrast**.
+Tap **Settings → Theme** and choose **Original** or **High contrast**.
 
 ## Export and import the layout
 
 Keep a copy of your pages, or move them to another installation.
 
-- Tap **Layout → Export to a file** and choose where to save `shieldbreaker-layout.json`.
-- Tap **Layout → Import from a file** and choose a file. Read the summary, then tap **Replace**. It replaces all your pages, buttons, widgets and the theme.
+- Tap **Settings → Export or import pages → Export to a file** and choose where to save `shieldbreaker-layout.json`.
+- Tap **Settings → Export or import pages → Import from a file** and choose a file. Read the summary, then tap **Replace**. It replaces all your pages, buttons, widgets and the theme.
 
 The file holds names, action IDs, widgets and the theme. It holds no pairing, address or PC path. A file can be at most 256 KB, with 64 pages and 64 buttons on a page. A file that is not valid changes nothing.
 

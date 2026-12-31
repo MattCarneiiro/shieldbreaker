@@ -51,7 +51,7 @@ Your own Claude Code settings can still allow tools without asking. Check them. 
 ## Start or continue a session
 
 1. On the tablet, tap **Projects** and choose a project.
-2. Tap **Dev → AI agents** and choose an agent.
+2. Tap **Agents → Work with an agent** and choose an agent.
 3. Choose one of these:
 
 | Choice | What happens |
@@ -77,7 +77,7 @@ The Host keeps the latest 400 events of each session in memory. It never writes 
 
 ## Manage several sessions
 
-**Dev → Agent sessions** lists the sessions of all projects. At most four run at a time, and the Host keeps eight, ended ones included. **Open** shows a session. If it belongs to another project, the app asks you to **Switch project** first. **End session** removes an idle session from the list. It does not delete the conversation that the agent saved.
+**Agents** lists the sessions of all projects. At most four run at a time, and the Host keeps eight, ended ones included. **Open** shows a session. If it belongs to another project, the app asks you to **Switch project** first. **End session** removes an idle session from the list. It does not delete the conversation that the agent saved.
 
 Two sessions with `write` access in one project can change the same file.
 

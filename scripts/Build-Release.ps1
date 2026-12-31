@@ -80,6 +80,7 @@ foreach ($script in 'Pair-USB.ps1', 'Start-UsbTest.ps1', 'Start-WifiTest.ps1') {
 foreach ($file in 'LICENSE', 'NOTICE') {
     Copy-Item -LiteralPath (Join-Path $root $file) -Destination (Join-Path $package "$file.txt")
 }
+Copy-Item -LiteralPath (Join-Path $root 'design/font/OFL.txt') -Destination (Join-Path $package 'FONT-LICENSE.txt')
 @"
 ShieldBreaker $version
 

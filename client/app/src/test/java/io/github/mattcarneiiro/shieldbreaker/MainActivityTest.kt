@@ -126,7 +126,7 @@ class MainActivityTest {
             val result = activity.findViewById<TextView>(R.id.check_result)
             val indicator = ConnectionIndicator(header, result)
             for (label in listOf("Verified", "Wi-Fi verified", "No USB reply", "Device 1")) {
-                indicator.check(label, R.color.secondary)
+                indicator.check(label, R.color.ink_soft)
                 assertEquals("Disconnected", header.text)
                 assertEquals(View.VISIBLE, result.visibility)
                 assertEquals(label, result.text)
@@ -135,7 +135,7 @@ class MainActivityTest {
             assertEquals("USB · Connecting…", header.text)
             assertEquals(View.INVISIBLE, result.visibility)
             assertEquals("", result.text)
-            indicator.check("Verified", R.color.lime)
+            indicator.check("Verified", R.color.light)
             controller.pause().stop()
             assertEquals(View.INVISIBLE, result.visibility)
             assertEquals("", result.text)

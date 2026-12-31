@@ -62,7 +62,7 @@ internal object ServerTool : DevTool {
 
 /** While it is on screen it asks again every five seconds and updates its rows in place. */
 private class ServerDialog(private val menu: DevMenu) {
-    private val builder = AlertDialog.Builder(menu.context)
+    private val builder = GlassDialog(menu.context)
     private val context = builder.context
     private val rows = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -107,7 +107,7 @@ private class ServerDialog(private val menu: DevMenu) {
         while (rows.childCount > lines.size) rows.removeViewAt(rows.childCount - 1)
         lines.forEachIndexed { index, line ->
             val row = rows.getChildAt(index) as TextView? ?: newRow().also(rows::addView)
-            if (row.text.toString() != line) row.text = line
+            if (row.text.toString() != line) row.text = twoTone(context, line)
         }
     }
 
@@ -119,8 +119,11 @@ private class ServerDialog(private val menu: DevMenu) {
     }
 
     private fun newRow() = TextView(context).apply {
-        setTextAppearance(android.R.style.TextAppearance_Material_Subhead)
-        setPadding(0, dp(8), 0, dp(8))
+        Look.heading(this)
+        background = GlassDrawable(context, Material.SUNKEN)
+        setPadding(dp(18), dp(12), dp(18), dp(12))
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(3) }
     }
 
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()

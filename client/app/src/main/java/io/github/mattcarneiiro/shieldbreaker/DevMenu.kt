@@ -20,6 +20,13 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
     private var dialog: AlertDialog? = null
     private var sessionScreen: Pair<AlertDialog, Long>? = null
 
+    private val tiles = mutableListOf<Pair<ShardButton, DevTool>>()
+    // A tap on a tile while another question is on its way. It opens right after it.
+    private var wanted: DevTool? = null
+
+    /** Called when the connection for the tools comes or goes. */
+    var onConnection: () -> Unit = {}
+
     /** Called for a session that the user opened or ended, so that its notice can go. */
     var onSessionSeen: (Long) -> Unit = {}
 
@@ -36,10 +43,25 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
         detach()
     }
 
+    fun tool(label: Int): DevTool = (tools + TOOLS).first { it.label == label }
+
+    /** Opens one tool from a tile of its own. */
+    fun bind(tile: ShardButton, tool: DevTool) {
+        tiles += tile to tool
+        tile.isEnabled = connected
+        tile.setOnClickListener { open(tool) }
+    }
+
+    fun open(tool: DevTool) {
+        if (ready) tool.open(this) else if (connected) wanted = tool
+        updateButton()
+    }
+
     fun attach(queue: DevQueue) {
         pending = null
         this.queue = queue
         updateButton()
+        onConnection()
     }
 
     fun detach() {
@@ -47,11 +69,16 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
         dialog = null
         queue = null
         pending = null
+        wanted = null
         updateButton()
+        onConnection()
     }
 
     /** Sends one request. Returns false when disconnected or busy. A blocked reply is explained here. */
-    fun <T : Any> submit(request: DevRequest<T>, onReply: (T) -> Unit): Boolean {
+    fun <T : Any> submit(request: DevRequest<T>, onReply: (T) -> Unit) = submit(request, null, onReply)
+
+    /** The same for a caller with its own way to show a blocked reply. */
+    fun <T : Any> submit(request: DevRequest<T>, onBlocked: (() -> Unit)?, onReply: (T) -> Unit): Boolean {
         val target = queue ?: return false
         if (pending != null) return false
         lateinit var call: DevCall<T>
@@ -61,9 +88,14 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
                 pending = null
                 updateButton()
                 when (outcome) {
-                    DevOutcome.Blocked -> show(AlertDialog.Builder(context).setTitle(R.string.dev_menu_title)
+                    DevOutcome.Blocked -> if (onBlocked != null) onBlocked() else show(GlassDialog(context).setTitle(R.string.dev_menu_title)
                         .setMessage(R.string.dev_blocked).setPositiveButton(android.R.string.ok, null))
                     is DevOutcome.Reply -> onReply(outcome.value)
+                }
+                val tool = wanted
+                if (tool != null && ready) {
+                    wanted = null
+                    tool.open(this)
                 }
             }
         }
@@ -95,7 +127,7 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
     }
 
     private fun choose() {
-        val menu = AlertDialog.Builder(context).setTitle(R.string.dev_menu_title)
+        val menu = GlassDialog(context).setTitle(R.string.dev_menu_title)
         if (tools.isEmpty()) menu.setMessage(R.string.dev_menu_empty)
         else menu.setItems(tools.map { context.getString(it.label) }.toTypedArray()) { _, index -> tools[index].open(this) }
         show(menu.setNegativeButton(android.R.string.cancel, null))
@@ -103,8 +135,8 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
 
     private fun updateButton() {
         button.isEnabled = ready
-        button.alpha = if (button.isEnabled) 1f else 0.55f
         button.setText(if (pending == null) R.string.dev_menu else R.string.dev_menu_wait)
+        tiles.forEach { (tile, _) -> tile.isEnabled = connected }
     }
 
     companion object {

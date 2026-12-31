@@ -1,5 +1,5 @@
 <resources>
-    <dimen name="gutter">20dp</dimen>
+    <dimen name="gutter">14dp</dimen>
     <dimen name="board_height">320dp</dimen>
-    <dimen name="title_size">34sp</dimen>
+    <dimen name="tabs_top">14dp</dimen>
 </resources>

@@ -1,3 +1,4 @@
+using ShieldBreaker.Desktop.Look;
 using ShieldBreaker.Host.Desktop;
 
 namespace ShieldBreaker.Desktop;
@@ -11,7 +12,7 @@ internal sealed class TrayApplication : ApplicationContext
     private readonly DesktopHost host;
     private readonly MainWindow window;
     private readonly TrayIcons icons = new();
-    private readonly ContextMenuStrip menu = new();
+    private readonly ShellMenu menu = new();
     private readonly NotifyIcon icon;
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 500 };
     private readonly CancellationTokenSource stop = new();
@@ -26,17 +27,16 @@ internal sealed class TrayApplication : ApplicationContext
         // The handle exists before the window shows, so that a second start can reach it.
         _ = window.Handle;
 
-        var open = new ToolStripMenuItem("&Open", null, (_, _) => window.Open());
-        open.Font = new Font(open.Font, FontStyle.Bold);
-        menu.Items.Add(open);
-        var block = new ToolStripMenuItem("&Block everything", null, (_, _) => BlockEverything());
-        menu.Items.Add(block);
+        // The first entry is what a click on the icon does.
+        var open = menu.Add("&Open", "pc", window.Open);
+        open.Font = Typeface.Facet(10);
+        var block = menu.Add("&Block everything", "lock", BlockEverything);
         menu.Opening += (_, _) => block.Enabled = host.Grants is not null;
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem("E&xit", null, (_, _) => Exit()));
+        menu.Add("E&xit", "close", Exit);
         icon = new NotifyIcon
         {
-            ContextMenuStrip = menu, Icon = icons.For(TabletLink.Unavailable), Text = "ShieldBreaker", Visible = true
+            ContextMenuStrip = menu, Icon = icons.Small(TabletLink.Unavailable), Text = "ShieldBreaker", Visible = true
         };
         icon.MouseClick += (_, e) =>
         {
@@ -57,7 +57,8 @@ internal sealed class TrayApplication : ApplicationContext
         var status = host.Status;
         var picture = icons.For(status.Link);
         if (!ReferenceEquals(window.Icon, picture)) window.Icon = picture;
-        if (!ReferenceEquals(icon.Icon, picture)) icon.Icon = picture;
+        var small = icons.Small(status.Link);
+        if (!ReferenceEquals(icon.Icon, small)) icon.Icon = small;
         string text = $"ShieldBreaker: {status.Headline}";
         // Windows shows at most 127 characters.
         if (text.Length > 127) text = text[..124] + "...";
@@ -70,7 +71,7 @@ internal sealed class TrayApplication : ApplicationContext
         if (host.Grants is not { } grants) return;
         grants.BlockAll();
         window.Render();
-        icon.ShowBalloonTip(3000, "ShieldBreaker", "All permissions are blocked.", ToolTipIcon.Info);
+        icon.ShowBalloonTip(3000, "ShieldBreaker", "All permissions are blocked.", ToolTipIcon.None);
     }
 
     private void Exit()
@@ -79,9 +80,7 @@ internal sealed class TrayApplication : ApplicationContext
         exiting = true;
         string lost = (host.HasRunningWork ? "A task or an agent is running. Exit ends it.\n\n" : "") +
             (window.HasUnsavedSettings ? "The settings have changes that are not saved.\n\n" : "");
-        if (lost.Length > 0 && MessageBox.Show(
-                lost + "Do you want to exit?", "ShieldBreaker",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+        if (lost.Length > 0 && !Ui.Ask(null, lost + "Do you want to exit?", "Exit"))
         {
             exiting = false;
             return;

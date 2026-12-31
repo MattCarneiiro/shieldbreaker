@@ -1,6 +1,5 @@
 package io.github.mattcarneiiro.shieldbreaker
 
-import android.app.AlertDialog
 import java.util.UUID
 
 internal enum class ContainerOperation(val wire: String, val label: Int, val confirm: Int) {
@@ -95,7 +94,7 @@ internal object DockerTool : DevTool {
 
     private fun show(menu: DevMenu, list: DockerList) {
         val context = menu.context
-        val dialog = AlertDialog.Builder(context)
+        val dialog = GlassDialog(context)
             .setTitle(if (list.truncated) R.string.docker_partial else R.string.docker_containers)
             .setNeutralButton(R.string.docker_refresh) { _, _ -> open(menu) }
             .setPositiveButton(android.R.string.ok, null)
@@ -119,7 +118,7 @@ internal object DockerTool : DevTool {
         var message = context.getString(R.string.docker_details, container.image,
             context.getString(container.state.label), container.id)
         if (operations.isEmpty()) message += "\n\n" + context.getString(R.string.docker_no_actions)
-        val dialog = AlertDialog.Builder(context)
+        val dialog = GlassDialog(context)
             .setTitle(container.name)
             .setMessage(message)
             .setNegativeButton(R.string.docker_back) { _, _ -> show(menu, list) }
@@ -134,7 +133,7 @@ internal object DockerTool : DevTool {
 
     private fun confirm(menu: DevMenu, list: DockerList, container: DockerContainer, operation: ContainerOperation) {
         val context = menu.context
-        menu.show(AlertDialog.Builder(context)
+        menu.show(GlassDialog(context)
             .setTitle(R.string.docker_containers)
             .setMessage(context.getString(operation.confirm, container.name))
             .setNegativeButton(android.R.string.cancel) { _, _ -> details(menu, list, container) }
@@ -149,7 +148,7 @@ internal object DockerTool : DevTool {
         val message = if (status == DockerControlStatus.REQUESTED) {
             context.getString(status.message, context.getString(operation.label), container.name)
         } else context.getString(status.message)
-        menu.show(AlertDialog.Builder(context)
+        menu.show(GlassDialog(context)
             .setTitle(container.name)
             .setMessage(message)
             .setNeutralButton(R.string.docker_refresh) { _, _ -> open(menu) }

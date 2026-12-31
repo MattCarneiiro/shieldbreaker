@@ -1,4 +1,5 @@
 using System.Windows.Forms.Automation;
+using ShieldBreaker.Desktop.Look;
 
 namespace ShieldBreaker.Desktop;
 
@@ -7,27 +8,38 @@ internal static class Ui
 {
     internal static Label Caption(string text) => new()
     {
-        Text = text, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new(3, 6, 3, 3)
+        Text = text, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new(3, 6, 12, 3), BackColor = Color.Transparent
     };
 
     // Anchored on both sides, a label wraps inside its column instead of being cut.
     internal static Label Wrapping(string text = "") => new()
     {
         Text = text, AutoSize = true, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new(3, 6, 3, 3),
+        BackColor = Color.Transparent,
         // These texts can hold a &, which would otherwise mark a key.
         UseMnemonic = false
     };
 
-    internal static Button Command(string text, string name, Action? click = null)
+    /// <summary>The name of a part of a window.</summary>
+    internal static Label Title(string text, float size = 13) => new()
     {
-        var button = new Button { Text = text, AutoSize = true, AccessibleName = name };
+        Text = text, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new(3, 6, 3, 6), BackColor = Color.Transparent,
+        Font = Typeface.Facet(size)
+    };
+
+    internal static Button Command(string text, string name, Action? click = null, string? glyph = null)
+    {
+        var button = new ShardButton(text, name, glyph);
         if (click is not null) button.Click += (_, _) => click();
         return button;
     }
 
     internal static FlowLayoutPanel Row(params Control[] controls)
     {
-        var row = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true };
+        var row = new FlowLayoutPanel
+        {
+            AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, BackColor = Color.Transparent, Margin = new(0)
+        };
         row.Controls.AddRange(controls);
         return row;
     }
@@ -37,7 +49,7 @@ internal static class Ui
     {
         var column = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill, ColumnCount = 1, RowCount = rows.Length, Padding = new(8)
+            Dock = DockStyle.Fill, ColumnCount = 1, RowCount = rows.Length, Margin = new(0), BackColor = Color.Transparent
         };
         column.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (int i = 0; i < rows.Length; i++)
@@ -56,13 +68,10 @@ internal static class Ui
             AutomationNotificationProcessing.ImportantMostRecent, text);
     }
 
-    internal static void Tell(IWin32Window owner, string text) =>
-        MessageBox.Show(owner, text, "ShieldBreaker", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    internal static void Tell(IWin32Window owner, string text) => MessageDialog.Tell(owner, text);
 
-    /// <summary>The safe answer is the default.</summary>
-    internal static bool Ask(IWin32Window owner, string question) =>
-        MessageBox.Show(owner, question, "ShieldBreaker", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
-            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    /// <summary>The safe answer is the default. The action names what a yes does.</summary>
+    internal static bool Ask(IWin32Window? owner, string question, string action) => MessageDialog.Ask(owner, question, action);
 
     internal static string? PickFile(IWin32Window owner, string title, string filter, string current = "")
     {

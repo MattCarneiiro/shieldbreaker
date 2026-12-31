@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.widget.ImageButton
 import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -22,7 +21,7 @@ class FullscreenTest {
         val saved = Bundle()
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
-            val toggle = activity.findViewById<ImageButton>(R.id.fullscreen)
+            val toggle = activity.findViewById<ShardButton>(R.id.fullscreen)
             activity.onWindowFocusChanged(true)
             assertEquals("Exit fullscreen", toggle.contentDescription)
             assertEquals(0, activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -39,7 +38,7 @@ class FullscreenTest {
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(saved).use { controller ->
             val activity = controller.get()
-            val toggle = activity.findViewById<ImageButton>(R.id.fullscreen)
+            val toggle = activity.findViewById<ShardButton>(R.id.fullscreen)
             assertEquals("Enter fullscreen", toggle.contentDescription)
             toggle.performClick()
             assertEquals("Exit fullscreen", toggle.contentDescription)
@@ -55,7 +54,7 @@ class FullscreenTest {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val decor = activity.window.decorView
-            val toggle = activity.findViewById<ImageButton>(R.id.fullscreen)
+            val toggle = activity.findViewById<ShardButton>(R.id.fullscreen)
             val mask = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
             assertEquals(mask, decor.systemUiVisibility and mask)

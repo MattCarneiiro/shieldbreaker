@@ -1,6 +1,5 @@
 package io.github.mattcarneiiro.shieldbreaker
 
-import android.app.AlertDialog
 
 /** Developer menu entry that lists the PC's WSL distributions and opens a terminal for one of them. */
 internal object WslTool : DevTool {
@@ -11,7 +10,7 @@ internal object WslTool : DevTool {
     }
 
     private fun show(menu: DevMenu, list: WslList) {
-        val dialog = AlertDialog.Builder(menu.context)
+        val dialog = GlassDialog(menu.context)
             .setTitle(if (list.truncated) R.string.wsl_partial else R.string.wsl)
             .setNeutralButton(R.string.wsl_refresh) { _, _ -> open(menu) }
             .setPositiveButton(android.R.string.ok, null)
@@ -34,7 +33,7 @@ internal object WslTool : DevTool {
     }
 
     private fun confirm(menu: DevMenu, name: String) {
-        menu.show(AlertDialog.Builder(menu.context)
+        menu.show(GlassDialog(menu.context)
             .setTitle(menu.context.getString(R.string.wsl_confirm_title, name))
             .setMessage(R.string.wsl_confirm)
             .setNegativeButton(android.R.string.cancel, null)
@@ -52,7 +51,7 @@ internal object WslTool : DevTool {
             WslOpenStatus.UNAVAILABLE -> context.getString(R.string.wsl_unavailable)
             WslOpenStatus.FAILED -> context.getString(R.string.wsl_open_failed)
         }
-        menu.show(AlertDialog.Builder(context).setTitle(R.string.wsl).setMessage(message)
+        menu.show(GlassDialog(context).setTitle(R.string.wsl).setMessage(message)
             .setPositiveButton(android.R.string.ok, null))
     }
 }

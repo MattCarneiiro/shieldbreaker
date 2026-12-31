@@ -126,7 +126,7 @@ class AgentSessionDialogTest {
             text(dialog))
         assertEquals("Working for 0 s", status(dialog).text.toString())
         val spans = (output(dialog).text as Spanned).getSpans(0, 3, ForegroundColorSpan::class.java)
-        assertEquals(controller.get().getColor(R.color.lime), spans.single().foregroundColor)
+        assertEquals(controller.get().getColor(R.color.light), spans.single().foregroundColor)
     }
 
     @Test fun theButtonsStayInPlaceWhileTextArrives() = withScreen {
@@ -452,7 +452,7 @@ class AgentSessionDialogTest {
                 MeasureSpec.makeMeasureSpec(300, MeasureSpec.EXACTLY))
             scroll.layout(0, 0, 600, 300)
         }
-        fun atEnd() = scroll.scrollY + scroll.height == output.height
+        fun atEnd() = scroll.scrollY + scroll.height - scroll.paddingTop - scroll.paddingBottom == output.height
         layout()
         assertTrue(output.height > 300)
         assertTrue(atEnd())

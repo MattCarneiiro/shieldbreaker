@@ -4,6 +4,8 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -63,53 +65,73 @@ class DeckButtonTest {
         }, "Home").buttons.map { it.name })
     }
 
+    @Test fun keyboardConfirmsTheNameAndNeverCoversTheButtons() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val editor = activity.newButton()
+            val name = editor.findViewById<EditText>(R.id.button_input)
+            assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
+                editor.window!!.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
+            name.setText(" ")
+            name.onEditorAction(EditorInfo.IME_ACTION_DONE)
+            assertTrue("A wrong name keeps the dialog", editor.isShowing)
+            name.setText("Sums")
+            name.onEditorAction(EditorInfo.IME_ACTION_DONE)
+            assertFalse(editor.isShowing)
+            assertEquals("Sums", (activity.tiles.getChildAt(0) as Button).text)
+        }
+    }
+
     @Test fun editorKeepsFocusSendsNothingAndRestoresAfterRotation() {
         val saved = Bundle()
         fun dialog() = ShadowAlertDialog.getLatestAlertDialog()
         fun idle() = shadowOf(Looper.getMainLooper()).idle()
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
-            val panel = activity.findViewById<LinearLayout>(R.id.custom_controls)
+            val panel = activity.tiles
             activity.findViewById<View>(R.id.pages).performClick()
             dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             idle()
             dialog().findViewById<EditText>(R.id.page_input).setText("Desk")
             dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
 
-            panel.findViewWithTag<View>("add_button").performClick()
-            idle()
-            val editor = dialog()
+            val editor = activity.newButton()
+            editor.findViewById<EditText>(R.id.button_input).setText(" ")
             editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             assertTrue(editor.isShowing)
             editor.findViewById<EditText>(R.id.button_input).setText("Count")
             editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             assertFalse(editor.isShowing)
-            assertTrue(panel.findViewWithTag<View>("add_button").isFocused)
-            val run = (panel.getChildAt(0) as LinearLayout).getChildAt(0) as Button
+            val run = panel.getChildAt(0) as Button
+            assertTrue(run.isFocused)
             assertEquals("Count", run.text)
             assertFalse("Offline buttons stay locked", run.isEnabled)
             assertFalse(activity.findViewById<View>(R.id.empty_page).isShown)
 
-            panel.findViewWithTag<View>("edit_0").performClick()
+            // The Edit switch turns a tap into a change, and nothing reaches the PC.
+            activity.tap(R.id.edit_page)
+            assertTrue(panel.getChildAt(0).isEnabled)
+            panel.getChildAt(0).performClick()
             idle()
             dialog().findViewById<EditText>(R.id.button_input).setText("Clear")
             dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-            assertTrue(panel.findViewWithTag<View>("edit_0").isFocused)
+            assertTrue(panel.getChildAt(0).isFocused)
+            activity.tap(R.id.edit_page)
+            assertFalse(panel.getChildAt(0).isEnabled)
             controller.saveInstanceState(saved)
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(saved).use { controller ->
             val activity = controller.get()
-            val panel = activity.findViewById<LinearLayout>(R.id.custom_controls)
+            val panel = activity.tiles
             assertEquals("Desk", activity.findViewById<TextView>(R.id.deck_title).text)
-            assertEquals("Clear", ((panel.getChildAt(0) as LinearLayout).getChildAt(0) as Button).text)
-            panel.findViewWithTag<View>("edit_0").performClick()
-            idle()
+            assertEquals("Clear", (panel.getChildAt(0) as Button).text)
+            activity.editTile(0)
             dialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
             idle()
             dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             idle()
-            assertNull(panel.findViewWithTag<View>("edit_0"))
-            assertTrue(panel.findViewWithTag<View>("add_button").isFocused)
+            assertEquals(0, panel.childCount)
+            assertTrue(activity.findViewById<View>(R.id.fill_page).isFocused)
             assertTrue(activity.findViewById<View>(R.id.empty_page).isShown)
         }
     }
@@ -145,9 +167,8 @@ class DeckButtonTest {
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
             val activity = controller.get()
-            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            controls.findViewWithTag<View>("add_button").performClick()
-            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val controls = activity.tiles
+            val editor = activity.newButton()
             val name = editor.findViewById<EditText>(R.id.button_input)
             val form = name.parent as LinearLayout
             val options = form.getChildAt(1) as RadioGroup
@@ -161,7 +182,7 @@ class DeckButtonTest {
             val loaded = requireNotNull(DeckLayoutStore(activity).load())
             val config = DeckPages(loaded.pages, "Home").buttons.single()
             assertEquals(DeckButton("Find", RemoteAction.FIND), config)
-            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val button = controls.getChildAt(0)
             assertFalse(button.isEnabled)
 
             val panel = RemotePanel(activity)
@@ -194,9 +215,8 @@ class DeckButtonTest {
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
             val activity = controller.get()
-            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            controls.findViewWithTag<View>("add_button").performClick()
-            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val controls = activity.tiles
+            val editor = activity.newButton()
             val name = editor.findViewById<EditText>(R.id.button_input)
             val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
             val notepad = options.findViewWithTag<RadioButton>(RemoteAction.OPEN_NOTEPAD)
@@ -209,7 +229,7 @@ class DeckButtonTest {
             val saved = requireNotNull(DeckLayoutStore(activity).load())
             val config = DeckPages(saved.pages, "Home").buttons.single()
             assertEquals(DeckButton("Calculator", RemoteAction.OPEN_CALCULATOR), config)
-            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val button = controls.getChildAt(0)
             assertFalse(button.isEnabled)
 
             val panel = RemotePanel(activity)
@@ -242,9 +262,8 @@ class DeckButtonTest {
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
             val activity = controller.get()
-            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            controls.findViewWithTag<View>("add_button").performClick()
-            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val controls = activity.tiles
+            val editor = activity.newButton()
             val name = editor.findViewById<EditText>(R.id.button_input)
             val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
             for (slot in 1..4) {
@@ -258,7 +277,7 @@ class DeckButtonTest {
             val config = DeckPages(saved.pages, "Home").buttons.single()
             assertEquals(DeckButton("Projects", RemoteAction.OPEN_TARGET_3), config)
 
-            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val button = controls.getChildAt(0)
             val panel = RemotePanel(activity)
             val queue = RemoteActions()
             panel.attach(queue)
@@ -286,9 +305,8 @@ class DeckButtonTest {
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
             val activity = controller.get()
-            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            controls.findViewWithTag<View>("add_button").performClick()
-            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val controls = activity.tiles
+            val editor = activity.newButton()
             val name = editor.findViewById<EditText>(R.id.button_input)
             val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
             for (slot in 1..4) {
@@ -302,7 +320,7 @@ class DeckButtonTest {
             val config = DeckPages(saved.pages, "Home").buttons.single()
             assertEquals(DeckButton("Backup", RemoteAction.RUN_SCRIPT_2), config)
 
-            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val button = controls.getChildAt(0)
             val panel = RemotePanel(activity)
             val queue = RemoteActions()
             panel.attach(queue)
@@ -334,9 +352,8 @@ class DeckButtonTest {
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
             val activity = controller.get()
-            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            controls.findViewWithTag<View>("add_button").performClick()
-            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val controls = activity.tiles
+            val editor = activity.newButton()
             val name = editor.findViewById<EditText>(R.id.button_input)
             val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
             for ((action, label) in listOf(
@@ -354,7 +371,7 @@ class DeckButtonTest {
             val config = DeckPages(saved.pages, "Home").buttons.single()
             assertEquals(DeckButton("Louder", RemoteAction.MEDIA_VOLUME_UP), config)
 
-            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val button = controls.getChildAt(0)
             val panel = RemotePanel(activity)
             val queue = RemoteActions()
             panel.attach(queue)
@@ -366,8 +383,6 @@ class DeckButtonTest {
                 Triple(ActionStatus.FAILED, "Media key failed · PC volume up", activity.getString(R.string.pc_check)),
                 Triple(ActionStatus.EXECUTED, "Sent · PC volume up", "Windows accepted the media key. Check the PC for the effect.")
             )) {
-                button.performClick()
-                assertFalse(button.isEnabled)
                 button.performClick()
                 panel.complete(requireNotNull(queue.processNext(0) { request ->
                     assertEquals("media.volumeup", request.action?.id)
@@ -381,15 +396,54 @@ class DeckButtonTest {
         }
     }
 
+    @Test fun quickMediaTapsGoOutOneByOneAndStopWithTheFirstProblem() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val panel = RemotePanel(activity)
+            val keys = activity.findViewById<ControllerView>(R.id.controller).keys.associate { it.second to it.first }
+            val louder = keys.getValue(RemoteAction.MEDIA_VOLUME_UP)
+            val next = keys.getValue(RemoteAction.MEDIA_NEXT)
+            val reset = activity.findViewById<View>(R.id.reset_pc_counter)
+            val queue = RemoteActions()
+            val sent = mutableListOf<RemoteAction?>()
+            fun answer(status: ActionStatus): Boolean {
+                val reply = queue.processNext(0) {
+                    sent += it.action
+                    ProbeReply(feedback = ActionFeedback(status))
+                } ?: return false
+                panel.complete(reply)
+                return true
+            }
+            panel.attach(queue)
+            louder.performClick()
+            assertFalse("Only media keys wait for each other", reset.performClick())
+            louder.performClick()
+            next.performClick()
+            while (answer(ActionStatus.EXECUTED)) Unit
+            assertEquals(listOf(RemoteAction.MEDIA_VOLUME_UP, RemoteAction.MEDIA_VOLUME_UP, RemoteAction.MEDIA_NEXT), sent)
+
+            sent.clear()
+            repeat(4) { louder.performClick() }
+            while (answer(ActionStatus.DENIED)) Unit
+            assertEquals(listOf(RemoteAction.MEDIA_VOLUME_UP), sent)
+
+            // Taps from before a lost connection never reach the next one.
+            repeat(3) { louder.performClick() }
+            panel.detach()
+            val fresh = RemoteActions()
+            panel.attach(fresh)
+            assertNull(fresh.processNext(0) { error("An old tap was sent") })
+        }
+    }
+
     @Test fun editorOffersPcMacroSlotsAndReportsMacroOutcomes() {
         val initial = Bundle().apply {
             putBundle("pages", DeckPages(null, "Home").apply { create("Flows") }.save())
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(initial).use { controller ->
             val activity = controller.get()
-            val controls = activity.findViewById<LinearLayout>(R.id.custom_controls)
-            controls.findViewWithTag<View>("add_button").performClick()
-            val editor = ShadowAlertDialog.getLatestAlertDialog()
+            val controls = activity.tiles
+            val editor = activity.newButton()
             val name = editor.findViewById<EditText>(R.id.button_input)
             val options = (name.parent as LinearLayout).getChildAt(1) as RadioGroup
             assertEquals(RemoteAction.entries.size, options.childCount)
@@ -404,7 +458,7 @@ class DeckButtonTest {
             val config = DeckPages(saved.pages, "Home").buttons.single()
             assertEquals(DeckButton("Morning", RemoteAction.RUN_MACRO_4), config)
 
-            val button = (controls.getChildAt(0) as LinearLayout).getChildAt(0)
+            val button = controls.getChildAt(0)
             val panel = RemotePanel(activity)
             val queue = RemoteActions()
             panel.attach(queue)
@@ -434,10 +488,10 @@ class DeckButtonTest {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val panel = RemotePanel(activity)
-            val macro = Button(activity).apply { text = "Work" }
-            val reset = Button(activity).apply { text = "Clear" }
-            val tile = activity.findViewById<LauncherTile>(R.id.increment_pc)
-            fun locked(button: Button) = button.compoundDrawablesRelative[0] != null
+            val macro = ShardButton(activity).apply { text = "Work" }
+            val reset = ShardButton(activity).apply { text = "Clear" }
+            val tile = activity.findViewById<ShardButton>(R.id.increment_pc)
+            fun locked(button: ShardButton) = button.blocked && button.mark == ShardButton.Mark.LOCK
             panel.bindCustom(listOf(macro to RemoteAction.RUN_MACRO_1, reset to RemoteAction.RESET))
             panel.update(setOf(RemoteAction.RESET))
             assertFalse(locked(macro))
@@ -451,14 +505,7 @@ class DeckButtonTest {
             assertFalse(locked(reset))
             assertNull(reset.contentDescription)
             assertTrue(tile.isEnabled)
-            assertTrue(tile.contentDescription.endsWith("Blocked on the PC"))
-
-            // The lock follows the label color, so it stays readable when the theme changes the button.
-            for (theme in DeckTheme.entries) {
-                theme.button(macro)
-                panel.applyTheme(theme)
-                assertEquals(macro.textColors, macro.compoundDrawableTintList)
-            }
+            assertTrue(tile.spoken().endsWith("blocked on the PC"))
 
             // A mark never replaces the Host's answer, and it survives a pending action.
             assertTrue(macro.performClick())
@@ -469,10 +516,10 @@ class DeckButtonTest {
             assertTrue(locked(reset))
             panel.complete(ActionFeedback(ActionStatus.DENIED))
             assertTrue(macro.isEnabled)
-            assertFalse(tile.contentDescription.contains("Blocked"))
+            assertFalse(tile.spoken().contains("blocked"))
 
             // A page change keeps the marks. A lost connection clears them.
-            val again = Button(activity).apply { text = "Again" }
+            val again = ShardButton(activity).apply { text = "Again" }
             panel.bindCustom(listOf(again to RemoteAction.RESET))
             assertTrue(locked(again))
             panel.detach()

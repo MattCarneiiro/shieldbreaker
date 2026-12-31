@@ -1,7 +1,6 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -18,7 +17,7 @@ internal class LayoutTransfer(
 ) {
     fun choose() {
         val choices = arrayOf(R.string.layout_export, R.string.layout_import)
-        AlertDialog.Builder(activity).setTitle(R.string.layout_title)
+        GlassDialog(activity).setTitle(R.string.layout_title)
             .setItems(choices.map { activity.getString(it) }.toTypedArray()) { _, index ->
                 if (index == 0) chooseDestination() else chooseSource()
             }
@@ -65,7 +64,7 @@ internal class LayoutTransfer(
             output.use { it.write(bytes) }
         }) { saved ->
             if (saved == null) warn(R.string.layout_export_failed)
-            else Toast.makeText(activity, R.string.layout_exported, Toast.LENGTH_LONG).show()
+            else Look.toast(activity, activity.getString(R.string.layout_exported), Toast.LENGTH_LONG)
         }
     }
 
@@ -93,7 +92,7 @@ internal class LayoutTransfer(
 
     private fun confirm(content: DeckLayoutFile.Content) {
         val pages = content.pages.pages.drop(1)
-        AlertDialog.Builder(activity).setTitle(R.string.layout_replace_title)
+        GlassDialog(activity).setTitle(R.string.layout_replace_title)
             .setMessage(activity.getString(R.string.layout_replace_message, pages.size,
                 pages.sumOf { content.pages.buttonsOn(it).size }, pages.sumOf { content.pages.widgetsOn(it).size }))
             .setNegativeButton(android.R.string.cancel, null)
@@ -113,7 +112,7 @@ internal class LayoutTransfer(
     }
 
     private fun warn(message: Int) {
-        AlertDialog.Builder(activity).setMessage(message).setPositiveButton(android.R.string.ok, null).show()
+        GlassDialog(activity).setMessage(message).setPositiveButton(android.R.string.ok, null).show()
     }
 
     companion object {

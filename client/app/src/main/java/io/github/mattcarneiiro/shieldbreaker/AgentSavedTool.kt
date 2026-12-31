@@ -128,7 +128,7 @@ private class SavedSearch(private val menu: DevMenu, private val project: String
         if (repeats == MAX_REPEATS) return tell(R.string.agent_saved_slow)
         repeats++
         if (wait == null) {
-            wait = menu.show(AlertDialog.Builder(menu.context).setTitle(title)
+            wait = menu.show(GlassDialog(menu.context).setTitle(title)
                 .setMessage(R.string.agent_saved_loading)
                 .setNegativeButton(android.R.string.cancel, null))
                 .apply { setOnDismissListener { handler.removeCallbacks(again) } }
@@ -142,13 +142,13 @@ private class SavedSearch(private val menu: DevMenu, private val project: String
         val entries = sessions.map {
             menu.context.getString(R.string.agent_saved_entry, it.title, time.format(Date(it.updated * 1000)))
         }
-        menu.show(AlertDialog.Builder(menu.context).setTitle(title)
+        menu.show(GlassDialog(menu.context).setTitle(title)
             .setItems(entries.toTypedArray()) { _, index -> confirm(sessions[index]) }
             .setNegativeButton(android.R.string.cancel, null))
     }
 
     private fun confirm(saved: SavedSession) {
-        menu.show(AlertDialog.Builder(menu.context)
+        menu.show(GlassDialog(menu.context)
             .setTitle(R.string.agent_resume_title)
             .setMessage(menu.context.getString(R.string.agent_resume_confirm, saved.title, agent.name, project))
             .setPositiveButton(R.string.agent_resume_continue) { _, _ -> resume(saved) }
@@ -165,7 +165,7 @@ private class SavedSearch(private val menu: DevMenu, private val project: String
     }
 
     private fun tell(message: Int) {
-        menu.show(AlertDialog.Builder(menu.context).setTitle(title).setMessage(message)
+        menu.show(GlassDialog(menu.context).setTitle(title).setMessage(message)
             .setPositiveButton(android.R.string.ok, null))
     }
 

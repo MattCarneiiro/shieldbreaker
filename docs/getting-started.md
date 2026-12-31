@@ -150,7 +150,7 @@ A window opens, and an icon shows near the clock.
 Pairing gives the PC and the tablet each other's identity. You do it once.
 
 1. On the tablet, open **ShieldBreaker**.
-2. Tap **USB tools**, then **Pair USB**, then **Prepare**. Wait for **Ready to pair**.
+2. Tap **Settings**, then **Pair with the PC**, then **Prepare**. Wait for **Ready to pair**.
 3. On the PC, choose **Settings** in the window. The **Tablet** tab opens.
 4. Choose **Pair**. If it says that **adb.exe was not found**, close the settings, choose **Choose adb.exe...** and select it in your Platform-Tools folder. Then try again.
 
@@ -162,15 +162,15 @@ Without the program, the script `.\scripts\Pair-USB.ps1` does the same for the [
 
 Close the settings. Wait for **Ready for the tablet on the cable.** in the window. On the tablet:
 
-1. Go back to the **Control deck**. Tap **Control deck** or use Android Back.
-2. Tap **Connect**.
+1. Go back with Android Back.
+2. Tap **Connect** at the top.
 3. Leave the PC address empty and tap **Connect**.
 
 The header shows **USB · Connected**.
 
 ## Run your first action
 
-Every action starts blocked. The **PC counter +1** tile shows **Blocked on the PC**. To allow it, check **counter.increment** in the window on the PC. Wait a few seconds for the tile to unlock. Then tap **PC counter +1** on the tablet.
+Every action starts blocked. On the tablet, open **Settings**. **PC counter +1**, below **Checks**, shows **Blocked on the PC**. To allow it, turn on the switch of **counter.increment** in the window on the PC, in the group **Tests of the connection**. Wait a few seconds for the button to unlock. Then tap **PC counter +1** on the tablet.
 
 The tablet shows **PC counter · 1** and **Added 1 on the PC**. The PC did the work and sent the new value back. That is the whole idea: you allow something on the PC, then you use it from the tablet.
 
@@ -196,7 +196,7 @@ The Host also runs in a PowerShell window, where you type [commands](console.md)
 .\scripts\Start-WifiTest.ps1
 ```
 
-Wait for **Authenticated USB ready on 127.0.0.1:38471.** or **Authenticated Wi-Fi ready**, then tap **Connect** on the tablet. Wi-Fi needs the address that the script shows, under **USB tools → PC address**. Type `host.exit` to stop.
+Wait for **Authenticated USB ready on 127.0.0.1:38471.** or **Authenticated Wi-Fi ready**, then tap **Connect** on the tablet. Wi-Fi needs the address that the script shows, under **Settings → PC address**. Type `host.exit` to stop.
 
 ## Next
 

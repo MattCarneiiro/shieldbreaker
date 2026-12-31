@@ -199,7 +199,7 @@ internal class AgentChangesScreen(
         read(0)
     }
 
-    private fun builder() = AlertDialog.Builder(menu.context)
+    private fun builder() = GlassDialog(menu.context)
         .setTitle(menu.context.getString(R.string.agent_changes_title, agent, project))
 
     private fun present(builder: AlertDialog.Builder, back: () -> Unit) = menu.show(builder

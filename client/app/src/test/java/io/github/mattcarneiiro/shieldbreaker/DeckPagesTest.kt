@@ -30,7 +30,7 @@ class DeckPagesTest {
             editor.findViewById<EditText>(R.id.page_input).setText("Media")
             editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             assertTrue(activity.findViewById<View>(R.id.empty_page).isShown)
-            assertFalse(activity.findViewById<View>(R.id.increment_pc).isShown)
+            assertEquals(0, activity.tiles.childCount)
             controller.saveInstanceState(saved)
         }
         Robolectric.buildActivity(MainActivity::class.java).setup(saved).use { controller ->
@@ -41,7 +41,8 @@ class DeckPagesTest {
             shadowOf(Looper.getMainLooper()).idle()
             dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             shadowOf(Looper.getMainLooper()).idle()
-            assertTrue(activity.findViewById<View>(R.id.open_tools).isShown)
+            assertEquals("Home", activity.findViewById<TextView>(R.id.deck_title).text)
+            assertEquals("Home is never empty", 4, activity.tiles.childCount)
         }
     }
 

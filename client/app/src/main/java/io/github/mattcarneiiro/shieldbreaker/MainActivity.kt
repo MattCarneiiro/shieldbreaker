@@ -3,15 +3,13 @@ package io.github.mattcarneiiro.shieldbreaker
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
-import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.os.Build
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.view.View
-import android.view.ViewGroup
 import android.widget.RadioGroup
 import android.widget.EditText
-import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.ScrollView
@@ -30,20 +28,20 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var label: TextView
     private lateinit var reset: Button
-    private lateinit var indicator: ConnectionIndicator
-    private lateinit var remote: RemotePanel
-    private lateinit var projects: ProjectPicker
-    private lateinit var devMenu: DevMenu
-    private lateinit var notices: AgentNotices
+    internal lateinit var indicator: ConnectionIndicator
+    internal lateinit var remote: RemotePanel
+    internal lateinit var projects: ProjectPicker
+    internal lateinit var devMenu: DevMenu
+    internal lateinit var notices: AgentNotices
     private lateinit var fullscreen: Fullscreen
     private lateinit var connectionButtons: List<Button>
     private var activeProbe: ProbeConnection? = null
     private var session: ReconnectSession? = null
-    private lateinit var connect: Button
+    private lateinit var connect: ShardButton
     private var lastAddress = ""
     private lateinit var choice: ConnectionChoice
     internal var link = PcLink { probe, wifi, events -> pairedLink(probe, wifi, events) }
-    private enum class Screen { DECK, TOUCH, TOOLS }
+    private enum class Screen { DECK, TOUCH, TOOLS, CONTROL, ADD, PROJECTS, AGENTS }
     private var screen = Screen.DECK
     private lateinit var pages: DeckPages
     // The connection worker reads the opt-in before each state request.
@@ -52,6 +50,17 @@ class MainActivity : Activity() {
     private lateinit var layoutStore: DeckLayoutStore
     private val layoutTransfer = LayoutTransfer(this, { DeckLayoutFile.Content(pages, palette) }, ::replaceLayout)
     private lateinit var widgets: WidgetPanel
+    private lateinit var dock: DockView
+    private lateinit var tabs: PageTabs
+    private lateinit var control: ControlScreen
+    private lateinit var catalogue: AddScreen
+    private lateinit var agents: AgentScreen
+    private lateinit var projectPanels: List<ProjectPanel>
+    private lateinit var agentPanel: AgentPanel
+    private var wide = false
+
+    // A tap on a button of the page changes it instead of using it.
+    private var editing = false
     private var palette = DeckTheme.ORIGINAL
     private var unregisterBack: (() -> Unit)? = null
 
@@ -65,9 +74,13 @@ class MainActivity : Activity() {
         palette = layout?.theme ?: DeckTheme.restore(savedInstanceState?.getString("deck_theme"))
         pages = DeckPages(layout?.pages ?: legacyPages, getString(R.string.page_home))
         if (layout == null && legacyPages != null) layoutStore.save(pages, palette)
-        findViewById<Button>(R.id.choose_theme).setOnClickListener { chooseTheme() }
-        findViewById<Button>(R.id.pages).setOnClickListener { choosePage() }
-        findViewById<Button>(R.id.layout_file).setOnClickListener { layoutTransfer.choose() }
+        DeckTheme.current = palette
+        // The plate covers the whole window. A second background below it would be painted in every frame.
+        window.setBackgroundDrawable(null)
+        wide = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        findViewById<View>(R.id.choose_theme).setOnClickListener { chooseTheme() }
+        findViewById<View>(R.id.pages).setOnClickListener { choosePage() }
+        findViewById<View>(R.id.layout_file).setOnClickListener { layoutTransfer.choose() }
         fullscreen = Fullscreen(window, findViewById(R.id.fullscreen),
             savedInstanceState?.getBoolean(STATE_FULLSCREEN, true) ?: true)
 
@@ -75,33 +88,24 @@ class MainActivity : Activity() {
         indicator = ConnectionIndicator(findViewById(R.id.connection), findViewById(R.id.check_result))
         indicator.onChange = widgets::update
         indicator.reset()
-        findViewById<LauncherTile>(R.id.open_touch).setOnClickListener { show(Screen.TOUCH) }
-        findViewById<LauncherTile>(R.id.open_tools).apply {
-            describe(getString(R.string.tools_caption))
-            setOnClickListener { show(Screen.TOOLS) }
-        }
-        findViewById<Button>(R.id.back_to_deck).setOnClickListener { show(Screen.DECK) }
         val unresolved = savedInstanceState?.getString(STATE_UNRESOLVED)
         remote = RemotePanel(this, RemoteAction.entries.firstOrNull { it.id == unresolved })
         choice = ConnectionChoice(this)
         lastAddress = choice.wifi?.hostAddress.orEmpty()
         projects = ProjectPicker(findViewById(R.id.projects))
         projects.onRemember = { choice.project = it }
+        projects.glances = true
         devMenu = DevMenu(findViewById(R.id.dev_menu), DevMenu.TOOLS, projects)
         projects.onViewChanges = { GitChangesScreen(devMenu, it, projects::showGitStatus).show() }
         notices = AgentNotices(this, devMenu)
+        buildScreens()
         connectionButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.pc_address, R.id.verify, R.id.wifi)
             .map { findViewById(it) }
         connect = findViewById(R.id.wifi)
         connect.setOnClickListener {
-            when {
-                session != null -> {
-                    choice.automatic = false
-                    disconnect()
-                }
-                choice.automatic == null -> connectionDialog()
-                else -> connectByItself()
-            }
+            if (session == null) return@setOnClickListener openConnection()
+            choice.automatic = false
+            disconnect()
         }
         findViewById<Button>(R.id.pc_address).setOnClickListener { connectionDialog() }
         findViewById<Button>(R.id.test_usb).setOnClickListener { checkConnection(Action.HELLO) }
@@ -128,9 +132,71 @@ class MainActivity : Activity() {
         applyTheme(palette)
     }
 
+    private fun openConnection() {
+        if (choice.automatic == null) connectionDialog() else connectByItself()
+    }
+
+    private fun buildScreens() {
+        dock = findViewById(R.id.dock)
+        for ((place, target) in listOf(dock.home to Screen.DECK, dock.control to Screen.CONTROL,
+            dock.projects to Screen.PROJECTS, dock.agents to Screen.AGENTS)) place.setOnClickListener { show(target) }
+        dock.add.setOnClickListener { show(if (screen == Screen.ADD) Screen.DECK else Screen.ADD) }
+        findViewById<View>(R.id.open_touch).setOnClickListener { show(Screen.TOUCH) }
+        findViewById<View>(R.id.open_tools).setOnClickListener { show(if (screen == Screen.TOOLS) Screen.DECK else Screen.TOOLS) }
+        findViewById<View>(R.id.back_to_deck).setOnClickListener { back() }
+        tabs = PageTabs(findViewById(R.id.tabs), ::openPage)
+        findViewById<View>(R.id.edit_page).setOnClickListener {
+            editing = !editing
+            show(Screen.DECK)
+        }
+        findViewById<View>(R.id.fill_page).setOnClickListener { show(Screen.ADD) }
+        findViewById<View>(R.id.add_target).setOnClickListener { chooseTarget() }
+        findViewById<View>(R.id.add_page).setOnClickListener { editPage(false) }
+        control = ControlScreen(findViewById(R.id.control_groups), remote, wide)
+        catalogue = AddScreen(findViewById(R.id.catalogue), wide, ::addAction, ::addWidget)
+        ProjectScreen(findViewById(R.id.project_tools), devMenu, wide)
+        projectPanels = listOf(R.id.home_project, R.id.project_panel).map {
+            // The Projects screen has the button that opens the list. The first screen needs its own.
+            ProjectPanel(findViewById(it), projects, devMenu, it == R.id.home_project, ::openConnection)
+        }
+        agentPanel = AgentPanel(findViewById(R.id.home_agents), notices, devMenu) { show(Screen.AGENTS) }
+        agents = AgentScreen(findViewById(R.id.agent_screen), devMenu, ::openConnection)
+        projects.onChange = { projectPanels.forEach { it.update() } }
+        notices.onChange = { agentPanel.update() }
+        devMenu.onConnection = {
+            agentPanel.update()
+            agents.connection()
+        }
+    }
+
+    private fun openPage(page: DeckPage) {
+        val old = pages.pages.indexOf(displayedPage())
+        editing = false
+        automaticProfiles = false
+        activeProfile = null
+        pages.select(page)
+        showUpdatedDeck()
+        val step = (pages.pages.indexOf(page) - old).coerceIn(-1, 1)
+        for (id in listOf(R.id.custom_controls, R.id.widget_controls, R.id.empty_page)) enter(findViewById(id), step)
+    }
+
+    /** New content comes from where the finger pointed, and is there at once: only its last steps move. */
+    private fun enter(view: View, direction: Int = 0) {
+        if (!view.isLaidOut || view.visibility != View.VISIBLE) return
+        view.animate().cancel()
+        // Each piece fades by itself. Otherwise the tablet paints the screen into a buffer first, in every frame.
+        view.forceHasOverlappingRendering(false)
+        view.alpha = .25f
+        view.translationX = view.dp(26).toFloat() * direction
+        view.translationY = if (direction == 0) view.dp(12).toFloat() else 0f
+        view.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(200).setInterpolator(Motion.out).start()
+    }
+
+    private fun back() = show(if (screen == Screen.TOUCH) Screen.TOOLS else Screen.DECK)
+
     private fun chooseTheme() {
         val options = DeckTheme.entries.map { getString(it.label) }.toTypedArray()
-        AlertDialog.Builder(this).setTitle(R.string.theme)
+        GlassDialog(this).setTitle(R.string.theme)
             .setSingleChoiceItems(options, palette.ordinal) { dialog, index ->
                 dialog.dismiss()
                 applyTheme(DeckTheme.entries[index])
@@ -170,61 +236,20 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun applyTheme(theme: DeckTheme) {
         palette = theme
-        fun color(role: Int) = theme.color(this, role)
-        fun tint(role: Int) = ColorStateList.valueOf(color(role))
-        val canvas = color(R.color.canvas)
-        findViewById<View>(R.id.panel_scroll).setBackgroundColor(canvas)
-        window.statusBarColor = canvas
-        window.navigationBarColor = canvas
-        for (id in listOf(R.id.header_separator, R.id.header_divider)) {
-            findViewById<View>(id).setBackgroundColor(color(R.color.divider))
-        }
-        for ((role, ids) in listOf(
-            R.color.primary to listOf(R.id.app_title, R.id.deck_title, R.id.touch_title,
-                R.id.progress_label, R.id.usb_tools_title, R.id.test_usb, R.id.identify, R.id.pair, R.id.pc_address),
-            R.color.secondary to listOf(R.id.empty_page, R.id.touch_instructions, R.id.tools_hint),
-            R.color.lime to listOf(R.id.pages, R.id.choose_theme, R.id.layout_file, R.id.back_to_deck, R.id.reset, R.id.projects, R.id.dev_menu),
-            R.color.canvas to listOf(R.id.wifi, R.id.verify)
-        )) {
-            ids.forEach { findViewById<TextView>(it).setTextColor(color(role)) }
-        }
-        val iconTint = if (theme == DeckTheme.ORIGINAL) null else tint(R.color.lime)
-        findViewById<ImageButton>(R.id.fullscreen).imageTintList = iconTint
-        for (id in listOf(R.id.reset, R.id.back_to_deck)) {
-            findViewById<TextView>(id).compoundDrawableTintList = iconTint
-        }
-        val checkButtons = listOf(R.id.test_usb, R.id.identify, R.id.pair, R.id.pc_address)
-        // Keep dark lettering on the light divider-colored diagnostics in High contrast.
-        for (id in checkButtons) {
-            findViewById<Button>(id).apply {
-                backgroundTintList = tint(R.color.divider)
-                if (theme == DeckTheme.HIGH_CONTRAST) setTextColor(canvas)
-            }
-        }
-        for (id in listOf(R.id.wifi, R.id.verify)) {
-            findViewById<View>(id).backgroundTintList = tint(R.color.lime)
-        }
-        progress.progressTintList = tint(R.color.lime)
-        progress.progressBackgroundTintList = tint(R.color.divider)
-        for (id in listOf(R.id.open_touch, R.id.open_tools)) {
-            findViewById<LauncherTile>(id).applyTheme(theme)
-        }
-        buttons.values.forEach { it.applyTheme(theme) }
-        indicator.applyTheme(theme)
-        notices.applyTheme(theme)
-        // Custom buttons first: their lock marks copy the new label color.
-        applyCustomButtonTheme(findViewById(R.id.custom_controls))
-        remote.applyTheme(theme)
-        widgets.applyTheme(theme)
-    }
-
-    private fun applyCustomButtonTheme(group: ViewGroup) {
-        for (index in 0 until group.childCount) {
-            when (val child = group.getChildAt(index)) {
-                is Button -> palette.button(child)
-                is ViewGroup -> applyCustomButtonTheme(child)
-            }
-        }
+        DeckTheme.current = theme
+        window.statusBarColor = role(R.color.shell_low)
+        window.navigationBarColor = role(R.color.canvas)
+        val plate = findViewById<PlateLayout>(R.id.plate)
+        plate.applyTheme()
+        Look.theme(plate)
+        findViewById<CrackedColumn>(R.id.content).applyTheme()
+        dock.applyTheme()
+        buttons.values.forEach { it.applyTheme() }
+        indicator.applyTheme()
+        notices.applyTheme()
+        remote.applyTheme()
+        widgets.applyTheme()
+        renderCustomButtons()
     }
 
     // Navigation stays in one Activity so it never closes or recreates the paired socket.
@@ -234,122 +259,213 @@ class MainActivity : Activity() {
             unregisterBack?.invoke()
             unregisterBack = null
         } else if (Build.VERSION.SDK_INT >= 33 && unregisterBack == null) {
-            val callback = android.window.OnBackInvokedCallback { show(Screen.DECK) }
+            val callback = android.window.OnBackInvokedCallback { back() }
             onBackInvokedDispatcher.registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
             unregisterBack = { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback) }
         }
         val previous = screen
         screen = destination
-        val page = displayedPage()
-        val editable = page == pages.selected
-        val home = page == pages.home
-        findViewById<View>(R.id.deck).visibility = if (onDeck && home) View.VISIBLE else View.GONE
-        val custom = onDeck && !home
-        val empty = pages.buttonsOn(page).isEmpty() && pages.widgetsOn(page).isEmpty()
-        findViewById<View>(R.id.empty_page).visibility = if (custom && empty) View.VISIBLE else View.GONE
-        widgets.render(if (custom) pages.widgetsOn(page) else emptyList(), editable)
-        findViewById<View>(R.id.feedback_container).visibility = if (onDeck) View.VISIBLE else View.GONE
-        renderCustomButtons(page.takeIf { custom }, editable)
-        for (id in listOf(R.id.pages, R.id.layout_file)) {
-            findViewById<View>(id).visibility = if (onDeck) View.VISIBLE else View.GONE
+        if (!onDeck) editing = false
+        val panels = mapOf(Screen.DECK to R.id.deck, Screen.CONTROL to R.id.control_screen, Screen.ADD to R.id.add_screen,
+            Screen.PROJECTS to R.id.project_screen, Screen.AGENTS to R.id.agent_screen, Screen.TOOLS to R.id.tools,
+            Screen.TOUCH to R.id.test_panel)
+        for ((where, id) in panels) findViewById<View>(id).visibility = if (where == screen) View.VISIBLE else View.GONE
+        dock.choose(when (screen) {
+            Screen.DECK -> dock.home
+            Screen.CONTROL -> dock.control
+            Screen.PROJECTS -> dock.projects
+            Screen.AGENTS -> dock.agents
+            else -> null
+        }, screen == Screen.ADD, previous != screen)
+        when (screen) {
+            Screen.DECK -> renderPage()
+            Screen.CONTROL -> control.name(pages)
+            Screen.ADD -> renderCatalogue()
+            Screen.PROJECTS -> projects.glance()
+            Screen.AGENTS -> agents.load()
+            else -> Unit
         }
-        findViewById<TextView>(R.id.deck_title).apply {
-            text = page.name
-            visibility = if (onDeck) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.deck_title).text = when (screen) {
+            Screen.DECK -> displayedPage().name
+            Screen.CONTROL -> getString(R.string.place_control)
+            Screen.ADD -> getString(R.string.place_add)
+            Screen.PROJECTS -> getString(R.string.place_projects)
+            Screen.AGENTS -> getString(R.string.place_agents)
+            Screen.TOOLS -> getString(R.string.settings)
+            Screen.TOUCH -> getString(R.string.title)
         }
-        findViewById<View>(R.id.back_to_deck).visibility = if (onDeck) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.test_panel).visibility = if (screen == Screen.TOUCH) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.tools).visibility = if (screen == Screen.TOOLS) View.VISIBLE else View.GONE
+        val below = screen == Screen.TOOLS || screen == Screen.TOUCH
+        findViewById<View>(R.id.back_to_deck).visibility = if (below) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.brand).visibility = if (below) View.GONE else View.VISIBLE
+        findViewById<CrackedColumn>(R.id.content).invalidate()
+        if (previous == screen) return
+        remote.leave()
         findViewById<View>(R.id.panel_scroll).scrollTo(0, 0)
-        if (previous != screen) {
-            val focus = when {
-                !onDeck -> R.id.back_to_deck
-                previous == Screen.TOUCH -> R.id.open_touch
-                else -> R.id.open_tools
-            }
-            findViewById<View>(focus).requestFocus()
+        enter(findViewById(panels.getValue(screen)))
+        when {
+            below -> findViewById<View>(if (previous == Screen.TOUCH) R.id.open_touch else R.id.back_to_deck).requestFocus()
+            previous == Screen.TOOLS && onDeck -> findViewById<View>(R.id.open_tools).requestFocus()
         }
     }
 
-    private fun renderCustomButtons(page: DeckPage?, editable: Boolean) {
-        val panel = findViewById<LinearLayout>(R.id.custom_controls)
-        panel.removeAllViews()
-        panel.visibility = if (page != null) View.VISIBLE else View.GONE
-        val controls = mutableListOf<Pair<View, RemoteAction>>()
-        if (page != null) {
-            for ((index, config) in pages.buttonsOn(page).withIndex()) {
-                val row = LinearLayout(this)
-                val run = Button(this).apply {
-                    text = config.name
-                    isAllCaps = false
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                }
-                row.addView(run, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                controls.add(run to config.action)
-                if (editable) row.addView(Button(this).apply {
-                    tag = editTag(index)
-                    setText(R.string.edit_button)
-                    contentDescription = getString(R.string.edit_named_button, config.name)
-                    setOnClickListener { editButton(index) }
-                })
-                panel.addView(row)
-            }
-            if (editable) panel.addView(Button(this).apply {
-                tag = ADD_TAG
-                setText(R.string.add_button)
-                setOnClickListener { editButton(null) }
-            })
-            if (editable && pages.availableWidgets.isNotEmpty()) panel.addView(Button(this).apply {
-                tag = ADD_WIDGET_TAG
-                setText(R.string.add_widget)
-                setOnClickListener { addWidget() }
-            })
+    private fun renderPage() {
+        val page = displayedPage()
+        val own = page != pages.home
+        val editable = own && page == pages.selected
+        if (!editable) editing = false
+        tabs.show(pages.pages, page)
+        findViewById<ShardButton>(R.id.edit_page).apply {
+            visibility = if (editable) View.VISIBLE else View.GONE
+            setText(if (editing) R.string.page_done else R.string.edit_button)
+            icon = if (editing) R.drawable.glyph_check else R.drawable.glyph_edit
         }
-        applyCustomButtonTheme(panel)
+        val empty = own && pages.buttonsOn(page).isEmpty() && pages.widgetsOn(page).isEmpty()
+        findViewById<View>(R.id.empty_page).visibility = if (empty) View.VISIBLE else View.GONE
+        widgets.render(if (own) pages.widgetsOn(page) else emptyList(), editing)
+        renderCustomButtons()
+    }
+
+    /** The first page belongs to the app, so that a new user has something to tap. */
+    private val starters get() = listOf(RemoteAction.OPEN_NOTEPAD, RemoteAction.OPEN_CALCULATOR, RemoteAction.FIND,
+        RemoteAction.SELECT_ALL).map { DeckButton(getString(ActionLook.of(it).label), it) }
+
+    private fun renderCustomButtons() {
+        val page = displayedPage()
+        val grid = findViewById<ShardGrid>(R.id.custom_controls)
+        val entries = if (page == pages.home) starters else pages.buttonsOn(page)
+        grid.removeAllViews()
+        grid.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
+        grid.columns = when {
+            entries.size == 4 && !editing -> if (wide) 2 else 4
+            else -> 3
+        }
+        val controls = mutableListOf<Pair<View, RemoteAction>>()
+        for ((index, config) in entries.withIndex()) {
+            val look = ActionLook.of(config.action)
+            val label = getString(look.label)
+            val tile = ShardButton(this).apply {
+                tag = buttonTag(index)
+                icon = look.icon
+                text = config.name
+                glass.energy = .55f
+                if (!config.name.equals(label, ignoreCase = true)) detail = label
+            }
+            grid.addView(tile)
+            if (editing) {
+                tile.mark = ShardButton.Mark.EDIT
+                tile.contentDescription = getString(R.string.edit_named_button, config.name)
+                tile.setOnClickListener { editButton(index) }
+            } else {
+                controls.add(tile to config.action)
+                if (page == pages.selected && page != pages.home) tile.setOnLongClickListener {
+                    editButton(index)
+                    true
+                }
+            }
+        }
+        if (editing) grid.addView(ShardButton(this).apply {
+            tag = ADD_TAG
+            icon = R.drawable.glyph_plus
+            setText(R.string.add_this)
+            glass.energy = .8f
+            setOnClickListener { show(Screen.ADD) }
+        })
         remote.bindCustom(controls)
     }
 
-    // Rebuilding the rows drops focus, so D-pad users land back on the control they worked with.
-    private fun focusCustom(index: Int?, tag: String = ADD_TAG) {
-        val panel = findViewById<LinearLayout>(R.id.custom_controls)
-        (panel.findViewWithTag<View>(index?.let(::editTag)) ?: panel.findViewWithTag(tag)
-            ?: panel.findViewWithTag(ADD_TAG))?.requestFocus()
+    // Rebuilding the tiles drops focus, so D-pad users land back on the control they worked with.
+    private fun focusCustom(index: Int?) {
+        val grid = findViewById<ShardGrid>(R.id.custom_controls)
+        (index?.let { grid.findViewWithTag<View>(buttonTag(it)) } ?: grid.getChildAt(0)
+            ?: findViewById(R.id.fill_page)).requestFocus()
     }
 
-    private fun addWidget() {
-        val choices = pages.availableWidgets
-        AlertDialog.Builder(this).setTitle(R.string.add_widget)
-            .setItems(choices.map { getString(WidgetPanel.title(it)) }.toTypedArray()) { _, index ->
-                pages.addWidget(choices[index])
-                showUpdatedDeck()
-                focusCustom(null, ADD_WIDGET_TAG)
-            }
-            .setNegativeButton(android.R.string.cancel, null).show()
+    private fun buttonTag(index: Int) = "button_$index"
+
+    // The catalogue ---------------------------------------------------------------------------------------------
+
+    private fun renderCatalogue() {
+        findViewById<ShardButton>(R.id.add_target).apply {
+            val own = pages.selected != pages.home
+            text = getString(R.string.add_target, if (own) pages.selected.name else getString(R.string.page_first))
+            detail = getString(R.string.add_target_change)
+            isEnabled = own || pages.pages.size > 1
+        }
+        catalogue.mark(pages)
+    }
+
+    private fun chooseTarget() {
+        val own = pages.pages.drop(1)
+        GlassDialog(this).setTitle(R.string.add_target_title)
+            .setSingleChoiceItems(own.map { it.name }.toTypedArray(), own.indexOf(pages.selected)) { dialog, index ->
+                dialog.dismiss()
+                pages.select(own[index])
+                layoutStore.save(pages, palette)
+                renderCatalogue()
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    /** Home can't hold buttons of the user, so the first one makes a page for itself. */
+    private fun ensurePage() {
+        // What is added must be on the page that the user sees next.
+        automaticProfiles = false
+        activeProfile = null
+        if (pages.selected != pages.home) return
+        val first = pages.pages.getOrNull(1)
+        if (first != null) return pages.select(first)
+        pages.create(getString(R.string.page_first))
+    }
+
+    private fun addAction(action: RemoteAction) {
+        ensurePage()
+        val there = pages.buttons.indexOfFirst { it.action == action }
+        if (there >= 0) return editButton(there)
+        val label = getString(ActionLook.of(action).label)
+        val name = generateSequence(1) { it + 1 }.map { if (it == 1) label else "$label $it" }
+            .first { name -> pages.buttons.none { it.name.equals(name, ignoreCase = true) } }
+        if (pages.saveButton(null, name, action)) added(name, findViewById<View>(R.id.catalogue).findViewWithTag(action))
+    }
+
+    private fun addWidget(widget: DeckWidget) {
+        ensurePage()
+        if (widget in pages.widgets) return confirmRemoveWidget(widget)
+        pages.addWidget(widget)
+        added(getString(WidgetPanel.title(widget)), findViewById<View>(R.id.catalogue).findViewWithTag(widget))
+    }
+
+    private fun added(name: String, tile: ShardButton) {
+        layoutStore.save(pages, palette)
+        renderCatalogue()
+        tile.succeeded()
+        remote.note(getString(R.string.added, name, pages.selected.name), R.string.add_hint)
+    }
+
+    /** Shows what changed where the user is: on the page or in the catalogue. */
+    private fun showChange(index: Int?) {
+        layoutStore.save(pages, palette)
+        show(screen)
+        if (screen == Screen.DECK) focusCustom(index)
     }
 
     private fun confirmRemoveWidget(widget: DeckWidget) {
-        AlertDialog.Builder(this)
+        GlassDialog(this)
             .setMessage(getString(R.string.remove_widget_confirm, getString(WidgetPanel.title(widget))))
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.remove_button) { _, _ ->
                 pages.removeWidget(widget)
-                showUpdatedDeck()
-                focusCustom(null, ADD_WIDGET_TAG)
+                showChange(null)
             }.show()
     }
 
-    private fun editTag(index: Int) = "edit_$index"
-
-    private fun editButton(index: Int?) {
-        val config = index?.let { pages.buttons[it] }
+    private fun editButton(index: Int) {
+        val config = pages.buttons[index]
         val name = EditText(this).apply {
             id = R.id.button_input
             setSingleLine()
             filters = arrayOf(InputFilter.LengthFilter(DeckPages.MAX_BUTTON_NAME))
             hint = getString(R.string.button_name)
-            setText(config?.name)
+            setText(config.name)
         }
         val choices = RadioGroup(this)
         for (action in RemoteAction.entries) {
@@ -359,33 +475,35 @@ class MainActivity : Activity() {
                 setText(action.optionLabel)
             }
             choices.addView(option)
-            if (action == (config?.action ?: RemoteAction.INCREMENT)) choices.check(option.id)
+            if (action == config.action) choices.check(option.id)
         }
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
             addView(name)
             addView(choices)
         }
-        val builder = AlertDialog.Builder(this)
-            .setTitle(if (config == null) getString(R.string.add_button) else getString(R.string.edit_named_button, config.name))
-            .setView(ScrollView(this).apply { addView(form) }).setNegativeButton(android.R.string.cancel, null)
+        val scroll = ScrollView(this).apply { addView(form) }
+        val builder = GlassDialog(this)
+            .setTitle(getString(R.string.edit_named_button, config.name))
+            .setView(scroll).setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, null)
-        if (index != null && config != null) builder.setNeutralButton(R.string.remove_button) { _, _ ->
-            AlertDialog.Builder(this).setMessage(getString(R.string.remove_named_button, config.name))
+        builder.setNeutralButton(R.string.remove_button) { _, _ ->
+            GlassDialog(this).setMessage(getString(R.string.remove_named_button, config.name))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.remove_button) { _, _ ->
                     pages.removeButton(index)
-                    showUpdatedDeck()
-                    focusCustom(null)
+                    showChange(null)
                 }.show()
         }
         val dialog = builder.show()
+        // The list is long, so it opens at the action of this button.
+        scroll.post { scroll.scrollTo(0, (choices.findViewById<View>(choices.checkedRadioButtonId).top - scroll.height / 3).coerceAtLeast(0)) }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val action = choices.findViewById<RadioButton>(choices.checkedRadioButtonId).tag as RemoteAction
             if (pages.saveButton(index, name.text.toString(), action)) {
                 dialog.dismiss()
-                showUpdatedDeck()
-                focusCustom(index)
+                showChange(index)
             } else name.error = getString(R.string.button_invalid, DeckPages.MAX_BUTTON_NAME)
         }
     }
@@ -396,22 +514,18 @@ class MainActivity : Activity() {
             id = R.id.automatic_profiles
             setText(R.string.automatic_profiles)
             isChecked = automaticProfiles
-            setPaddingRelative((20 * resources.displayMetrics.density).toInt(), 0, 0, 0)
         }
-        val dialog = AlertDialog.Builder(this).setTitle(R.string.pages)
-            .setView(automatic)
+        val dialog = GlassDialog(this).setTitle(R.string.pages)
+            .setView(framed(automatic))
             .setSingleChoiceItems(choices, pages.pages.indexOf(displayedPage())) { picker, index ->
-                automaticProfiles = false
-                activeProfile = null
-                pages.select(pages.pages[index])
                 picker.dismiss()
-                showUpdatedDeck()
+                openPage(pages.pages[index])
             }
             .setPositiveButton(R.string.page_new) { _, _ -> editPage(false) }
         if (displayedPage() == pages.selected && pages.selected != pages.home) {
             dialog.setNeutralButton(R.string.page_rename) { _, _ -> editPage(true) }
             dialog.setNegativeButton(R.string.page_delete) { _, _ ->
-                AlertDialog.Builder(this).setMessage(getString(R.string.page_confirm, pages.selected.name))
+                GlassDialog(this).setMessage(getString(R.string.page_confirm, pages.selected.name))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.page_delete) { _, _ ->
                         pages.deleteSelected()
@@ -428,6 +542,11 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun framed(input: View) = LinearLayout(this).apply {
+        setPadding(dp(20), dp(12), dp(20), dp(8))
+        addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+    }
+
     private fun editPage(rename: Boolean) {
         val input = EditText(this).apply {
             id = R.id.page_input
@@ -439,9 +558,9 @@ class MainActivity : Activity() {
                 selectAll()
             }
         }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = GlassDialog(this)
             .setTitle(if (rename) R.string.page_rename else R.string.page_new)
-            .setView(input).setNegativeButton(android.R.string.cancel, null)
+            .setView(framed(input)).setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, null).show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val name = input.text.toString()
@@ -452,7 +571,7 @@ class MainActivity : Activity() {
                     activeProfile = null
                 }
                 dialog.dismiss()
-                showUpdatedDeck()
+                if (screen == Screen.ADD) showChange(null) else showUpdatedDeck()
             } else input.error = getString(R.string.page_invalid)
         }
     }
@@ -466,7 +585,7 @@ class MainActivity : Activity() {
     @Deprecated("Legacy Android back navigation")
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (screen == Screen.DECK) super.onBackPressed() else show(Screen.DECK)
+        if (screen == Screen.DECK) super.onBackPressed() else back()
     }
 
     private fun activatePad(pad: Pad) {
@@ -484,7 +603,7 @@ class MainActivity : Activity() {
             setText(lastAddress)
             selectAll()
         }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = GlassDialog(this)
             .setTitle(R.string.connect_title)
             .setMessage(R.string.connect_info)
             .setView(form)
@@ -550,6 +669,8 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.tools_hint).setText(R.string.tools_busy)
         connectionButtons.forEach { it.isEnabled = it === connect }
         connect.setText(R.string.disconnect)
+        // Connect is what a new user needs. Disconnect is not.
+        connect.glass.energy = .2f
         owner.start()
     }
 
@@ -617,6 +738,7 @@ class MainActivity : Activity() {
         previous?.close()
         findViewById<TextView>(R.id.tools_hint).setText(R.string.tools_hint)
         connect.setText(R.string.connect)
+        connect.glass.energy = 1f
         connectionButtons.forEach { it.isEnabled = true }
     }
 
@@ -639,13 +761,13 @@ class MainActivity : Activity() {
     }
 
     private fun pairingDialog() {
-        AlertDialog.Builder(this)
+        GlassDialog(this)
             .setTitle(R.string.pair)
             .setMessage(R.string.pair_info)
             .setPositiveButton(R.string.prepare) { _, _ -> checkConnection(Action.PREPARE) }
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.forget) { _, _ ->
-                AlertDialog.Builder(this)
+                GlassDialog(this)
                     .setMessage(R.string.confirm_forget)
                     .setPositiveButton(R.string.forget) { _, _ -> checkConnection(Action.FORGET) }
                     .setNegativeButton(android.R.string.cancel, null).show()
@@ -658,16 +780,16 @@ class MainActivity : Activity() {
         activeProbe = probe
         connectionButtons.forEach { it.isEnabled = false }
         val checking = if (action == Action.WIFI) R.string.wifi_checking else R.string.checking
-        indicator.check(getString(checking), R.color.secondary)
+        indicator.check(getString(checking), R.color.ink_soft)
         thread(name = "Connection test") {
             val message = try {
                 probe.use { perform(action, it, address) }
             } catch (_: WifiUnavailable) {
-                runOnUiThread { finishProbe(probe, getString(R.string.wifi_unavailable), R.color.amber) }
+                runOnUiThread { finishProbe(probe, getString(R.string.wifi_unavailable), R.color.heat) }
                 return@thread
             } catch (_: java.io.IOException) {
                 if (action == Action.IDENTIFY) {
-                    runOnUiThread { finishProbe(probe, getString(R.string.identity_error), R.color.amber) }
+                    runOnUiThread { finishProbe(probe, getString(R.string.identity_error), R.color.heat) }
                     return@thread
                 }
                 null
@@ -684,7 +806,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 // A verified address is the latest one of the PC.
                 if (action == Action.WIFI && message != null && activeProbe === probe) choice.wifi = address
-                finishProbe(probe, message ?: getString(error), if (message == null) R.color.amber else R.color.lime)
+                finishProbe(probe, message ?: getString(error), if (message == null) R.color.heat else R.color.light)
             }
         }
     }
@@ -753,9 +875,8 @@ class MainActivity : Activity() {
         } else {
             getString(R.string.progress, counts.size, buttons.size)
         }
-        findViewById<LauncherTile>(R.id.open_touch).describe(label.text.toString())
+        findViewById<ShardButton>(R.id.open_touch).detail = label.text
         reset.isEnabled = counts.isNotEmpty()
-        reset.alpha = if (reset.isEnabled) 1f else 0.5f
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -773,6 +894,5 @@ class MainActivity : Activity() {
         const val STATE_SCREEN = "screen"
         const val STATE_AUTOMATIC_PROFILES = "automatic_profiles"
         const val ADD_TAG = "add_button"
-        const val ADD_WIDGET_TAG = "add_widget"
     }
 }

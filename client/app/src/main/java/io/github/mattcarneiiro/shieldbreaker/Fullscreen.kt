@@ -5,12 +5,11 @@ import android.view.View
 import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowInsetsController
-import android.widget.ImageButton
 
 /** The choice belongs to this Activity. A temporary edge swipe never changes it. */
 internal class Fullscreen(
     private val window: Window,
-    private val button: ImageButton,
+    private val button: ShardButton,
     initial: Boolean
 ) {
     var enabled = initial
@@ -27,7 +26,7 @@ internal class Fullscreen(
     fun applyMode() {
         val action = if (enabled) R.string.exit_fullscreen else R.string.enter_fullscreen
         button.contentDescription = button.context.getString(action)
-        button.setImageResource(if (enabled) R.drawable.exit_fullscreen else R.drawable.enter_fullscreen)
+        button.icon = if (enabled) R.drawable.glyph_fullscreen_exit else R.drawable.glyph_fullscreen
         if (Build.VERSION.SDK_INT >= 26) button.tooltipText = button.contentDescription
         if (Build.VERSION.SDK_INT >= 30) {
             // The controller may first become available when the window receives focus.

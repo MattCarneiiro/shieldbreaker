@@ -31,9 +31,9 @@ Include the affected revision, impact and minimal reproduction using synthetic d
 
 ## Revoke the pairing
 
-To remove a grant, clear its box in the Windows program or choose **Block everything**. In the console, use `action.revoke` or `dev.revoke`. To remove the pairing:
+To remove a grant, turn its switch off in the Windows program or choose **Block all**. In the console, use `action.revoke` or `dev.revoke`. To remove the pairing:
 
 1. On the PC, choose **Settings → Tablet → Forget** in the Windows program. This also removes the remembered grants. Without the program, exit the Host and run `dotnet run --project host/ShieldBreaker.Host -- --forget`.
-2. On the tablet, confirm **Pair USB → Forget**.
+2. On the tablet, confirm **Settings → Pair with the PC → Forget**.
 
 If you lose the tablet, step 1 is enough to lock it out.

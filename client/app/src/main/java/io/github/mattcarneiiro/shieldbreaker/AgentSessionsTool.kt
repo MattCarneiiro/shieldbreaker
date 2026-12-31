@@ -1,6 +1,5 @@
 package io.github.mattcarneiiro.shieldbreaker
 
-import android.app.AlertDialog
 import java.util.UUID
 
 /** One session of any project. The title is the start of its first prompt, and null before it. */
@@ -81,7 +80,7 @@ internal object AgentSessionsTool : DevTool {
     private fun showList(menu: DevMenu, reply: AgentSessionList) {
         val context = menu.context
         val title = if (reply.truncated) R.string.agent_sessions_title_truncated else R.string.agent_sessions_title
-        val list = AlertDialog.Builder(context)
+        val list = GlassDialog(context)
             .setTitle(context.getString(title, reply.running, reply.limit))
             .setNegativeButton(android.R.string.cancel, null)
         if (reply.sessions.isEmpty()) list.setMessage(R.string.agent_sessions_empty)
@@ -91,15 +90,15 @@ internal object AgentSessionsTool : DevTool {
         menu.show(list)
     }
 
-    private fun describe(menu: DevMenu, entry: AgentSessionEntry) = menu.context.getString(
+    fun describe(menu: DevMenu, entry: AgentSessionEntry) = menu.context.getString(
         R.string.agent_sessions_entry, entry.agent, entry.project,
         entry.title ?: menu.context.getString(R.string.agent_sessions_untitled),
         entry.session.describe(menu.context))
 
-    private fun showActions(menu: DevMenu, entry: AgentSessionEntry) {
+    fun showActions(menu: DevMenu, entry: AgentSessionEntry) {
         val title = menu.context.getString(R.string.agent_title, entry.agent, entry.project)
         val actions = arrayOf(R.string.agent_sessions_open, R.string.agent_sessions_end)
-        menu.show(AlertDialog.Builder(menu.context).setTitle(title)
+        menu.show(GlassDialog(menu.context).setTitle(title)
             .setItems(actions.map { menu.context.getString(it) }.toTypedArray()) { _, index ->
                 if (actions[index] == R.string.agent_sessions_open)
                     openAgentSession(menu, entry.project, entry.agent, entry.session.id)
@@ -110,7 +109,7 @@ internal object AgentSessionsTool : DevTool {
     }
 
     private fun confirmEnd(menu: DevMenu, entry: AgentSessionEntry, title: String) {
-        menu.show(AlertDialog.Builder(menu.context)
+        menu.show(GlassDialog(menu.context)
             .setTitle(R.string.agent_sessions_end_title)
             .setMessage(menu.context.getString(R.string.agent_sessions_end_confirm, entry.agent, entry.project))
             .setPositiveButton(R.string.agent_sessions_end) { _, _ -> end(menu, entry, title) }
@@ -142,7 +141,7 @@ internal fun openAgentSession(menu: DevMenu, project: String, agent: String, ses
 private fun inProject(menu: DevMenu, project: String, title: String, action: () -> Unit) {
     val projects = menu.projects
     if (projects == null || projects.current == project) return action()
-    menu.show(AlertDialog.Builder(menu.context).setTitle(title)
+    menu.show(GlassDialog(menu.context).setTitle(title)
         .setMessage(menu.context.getString(R.string.agent_switch_project, project))
         .setPositiveButton(R.string.agent_switch) { _, _ -> switchTo(menu, projects, project, title, action) }
         .setNegativeButton(android.R.string.cancel, null))
@@ -150,7 +149,7 @@ private fun inProject(menu: DevMenu, project: String, title: String, action: () 
 
 private fun switchTo(menu: DevMenu, projects: ProjectSelector, project: String, title: String, action: () -> Unit) {
     val failed = menu.context.getString(R.string.agent_switch_failed, project)
-    val wait = menu.show(AlertDialog.Builder(menu.context).setTitle(title)
+    val wait = menu.show(GlassDialog(menu.context).setTitle(title)
         .setMessage(menu.context.getString(R.string.agent_switching, project))
         .setNegativeButton(android.R.string.cancel, null))
     val sent = projects.select(project) { selected ->
@@ -164,6 +163,6 @@ private fun switchTo(menu: DevMenu, projects: ProjectSelector, project: String, 
 }
 
 private fun tell(menu: DevMenu, title: String, message: String) {
-    menu.show(AlertDialog.Builder(menu.context).setTitle(title).setMessage(message)
+    menu.show(GlassDialog(menu.context).setTitle(title).setMessage(message)
         .setPositiveButton(android.R.string.ok, null))
 }
