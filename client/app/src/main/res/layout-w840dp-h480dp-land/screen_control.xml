@@ -2,9 +2,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:baselineAligned="false" android:clipChildren="false">
-    <io.github.mattcarneiiro.shieldbreaker.ControllerView android:id="@+id/control_pad"
-        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="48"
-        android:layout_marginTop="8dp" android:layout_marginEnd="22dp" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="48"
+        android:orientation="vertical" android:clipChildren="false"
+        android:layout_marginTop="8dp" android:layout_marginEnd="22dp">
+        <io.github.mattcarneiiro.shieldbreaker.ControllerView android:id="@+id/control_pad"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <io.github.mattcarneiiro.shieldbreaker.LevelView android:id="@+id/control_level"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" />
+    </LinearLayout>
     <LinearLayout android:id="@+id/control_groups"
         android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="52" android:orientation="vertical">
         <io.github.mattcarneiiro.shieldbreaker.ShardGrid android:id="@+id/control_remote" android:columnCount="2"

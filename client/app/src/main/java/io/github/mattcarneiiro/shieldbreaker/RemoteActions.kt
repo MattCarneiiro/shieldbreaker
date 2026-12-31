@@ -6,7 +6,7 @@ import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 
 internal enum class ActionFeedbackKind(val wireName: String) {
-    COUNTER("counter"), SHORTCUT("shortcut"), LAUNCH("launch"), SCRIPT("script"), MACRO("macro"), MEDIA("media")
+    COUNTER("counter"), SHORTCUT("shortcut"), LAUNCH("launch"), SCRIPT("script"), MACRO("macro"), MEDIA("media"), PC("pc")
 }
 
 internal enum class RemoteAction(
@@ -28,6 +28,13 @@ internal enum class RemoteAction(
     MEDIA_MUTE("media.mute", ActionFeedbackKind.MEDIA, R.string.media_mute),
     MEDIA_VOLUME_UP("media.volumeup", ActionFeedbackKind.MEDIA, R.string.media_volume_up),
     MEDIA_VOLUME_DOWN("media.volumedown", ActionFeedbackKind.MEDIA, R.string.media_volume_down),
+    // Fixed keys for the PC itself. There is no shut down and no restart.
+    PC_LOCK("pc.lock", ActionFeedbackKind.PC, R.string.pc_lock),
+    PC_SCREEN_OFF("pc.screenoff", ActionFeedbackKind.PC, R.string.pc_screenoff),
+    PC_DESKTOP("pc.desktop", ActionFeedbackKind.PC, R.string.pc_desktop),
+    PC_TASK_VIEW("pc.taskview", ActionFeedbackKind.PC, R.string.pc_taskview),
+    PC_SCREENSHOT("pc.screenshot", ActionFeedbackKind.PC, R.string.pc_screenshot),
+    PC_SLEEP("pc.sleep", ActionFeedbackKind.PC, R.string.pc_sleep),
     // The PC owner maps each slot to a file or folder. The tablet never sends or stores a path.
     OPEN_TARGET_1("open.slot1", ActionFeedbackKind.LAUNCH, R.string.target_open_1, R.string.target_1),
     OPEN_TARGET_2("open.slot2", ActionFeedbackKind.LAUNCH, R.string.target_open_2, R.string.target_2),

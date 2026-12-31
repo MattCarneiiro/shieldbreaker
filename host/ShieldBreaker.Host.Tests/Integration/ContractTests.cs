@@ -40,7 +40,7 @@ public sealed class ContractTests
         foreach (string action in new[]
         {
             "counter.increment", "keyboard.selectall", "app.notepad", "open.slot1", "script.slot1", "macro.slot1",
-            "media.playpause"
+            "media.playpause", "pc.lock"
         })
             Assert.Contains("Allowed", await host.Command($"action.allow {action}"));
         foreach (var permission in host.Services.Requests.Types.Values.Where(value => value is not null).Distinct())
@@ -49,7 +49,8 @@ public sealed class ContractTests
         foreach (string name in new[]
         {
             "execute", "execute_feedback", "execute_shortcut", "execute_launch", "execute_open", "execute_script",
-            "execute_macro", "execute_media", "state", "state_actions", "state_profile", "projects", "git_status", "git_changes",
+            "execute_macro", "execute_media", "execute_pc",
+            "audio_state", "audio_set", "state", "state_actions", "state_profile", "projects", "git_status", "git_changes",
             "git_change", "vscode_open", "docker_list", "docker_control", "input_pointer", "input_text", "input_key", "servers_status", "wsl_list", "wsl_open", "agents_list"
         })
             await Match(tablet, name);

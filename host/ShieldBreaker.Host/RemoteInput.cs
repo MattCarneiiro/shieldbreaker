@@ -178,7 +178,14 @@ internal sealed class RemoteInput(InputDevice device, TimeProvider time) : IDisp
     {
         // Windows itself takes these two, and without them the tablet could not leave the window of this program.
         if (Refusal(leaves: key is "switch" or "start") is { } refusal) return refusal;
-        var chord = Keys[key];
+        return Chord(Keys[key]);
+    }
+
+    /// <summary>A shortcut that Windows itself takes, so it also works while a window of this program is in front.</summary>
+    internal string Shell(params ushort[] chord) => Refusal(leaves: true) ?? Chord(chord);
+
+    private string Chord(ushort[] chord)
+    {
         if (chord.Any(device.IsDown)) return "failed";
         Input Up(ushort code) => Input.Key(code, KeyUp | Flags(code));
         Input[] down = [.. chord.Select(code => Input.Key(code, Flags(code)))];
@@ -232,7 +239,7 @@ internal sealed class RemoteInput(InputDevice device, TimeProvider time) : IDisp
     }
 
     private static uint Flags(ushort key) =>
-        key is >= 0x25 and <= 0x28 or 0x2E or Windows ? Extended : 0;
+        key is >= 0x25 and <= 0x28 or 0x2C or 0x2E or Windows ? Extended : 0;
 
     private static Input Character(char unit, uint flags) => new()
     {

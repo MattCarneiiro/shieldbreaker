@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 change of the volume",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["audio_set", "audio_set_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "level": { "type": "string", "pattern": "^(100|[1-9]?[0-9])$", "maxLength": 3 },
+    "muted": { "enum": ["true", "false"] },
+    "status": { "enum": ["ok", "unavailable", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "muted"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "muted": { "type": "boolean" }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "audio_set_ack" } } },
+  "then": {
+    "required": ["status"],
+    "properties": { "level": false, "muted": false },
+    "if": { "required": ["status"], "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": {
+    "oneOf": [{ "required": ["level"] }, { "required": ["muted"] }],
+    "properties": { "status": false, "data": false }
+  }
+}

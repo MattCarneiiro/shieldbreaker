@@ -154,6 +154,8 @@ public sealed partial class DocumentationTests : IDisposable
         var programs = new StartPrograms(new(() => [], _ => false), TimeProvider.System, _ => { });
         IDevRequest[] requests =
         [
+            new AudioStateRequest((_, _) => null),
+            new AudioSetRequest((_, _) => null),
             VsCodeOpen.CreateForWindows(),
             new InputPointerHandler(input),
             new InputTextHandler(input),
@@ -208,7 +210,8 @@ public sealed partial class DocumentationTests : IDisposable
             macros: macros,
             macroRunner: new MacroRunner(_ => Task.CompletedTask, _ => { }),
             warnings: warnings,
-            sendMediaKey: _ => true);
+            sendMediaKey: _ => true,
+            runPcKey: _ => new ActionOutcome("Not run."));
 
     private static void AssertCoversEvery<T>(IEnumerable<T> instances) where T : class =>
         Assert.Empty(typeof(DevRequests).Assembly.GetTypes()

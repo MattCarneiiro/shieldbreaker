@@ -1,0 +1,35 @@
+<resources>
+    <string name="pc_keys_group">Este PC</string>
+
+    <string name="pc_lock">Bloquear o PC</string>
+    <string name="pc_lock_short">Bloquear</string>
+    <string name="pc_screenoff">Apagar a tela do PC</string>
+    <string name="pc_screenoff_short">Apagar tela</string>
+    <string name="pc_desktop">Área de trabalho do PC</string>
+    <string name="pc_desktop_short">Área de trabalho</string>
+    <string name="pc_taskview">Visão de tarefas do PC</string>
+    <string name="pc_taskview_short">Visão de tarefas</string>
+    <string name="pc_screenshot">Print da tela do PC</string>
+    <string name="pc_screenshot_short">Print</string>
+    <string name="pc_sleep">Suspender o PC</string>
+    <string name="pc_sleep_short">Suspender</string>
+
+    <string name="pc_sleep_ask">Suspender o PC?</string>
+    <string name="pc_sleep_warning">A conexão cai e o PC precisa ser acordado nele mesmo.</string>
+
+    <string name="pc_locking">O PC foi bloqueado</string>
+    <string name="pc_locking_hint">Desbloqueie no próprio PC.</string>
+    <string name="pc_screen_going">Apagando a tela do PC</string>
+    <string name="pc_screen_going_hint">Uma tecla ou o mouse do PC acende de novo.</string>
+    <string name="pc_desktop_sent">Atalho da área de trabalho enviado</string>
+    <string name="pc_desktop_sent_hint">O mesmo botão traz as janelas de volta.</string>
+    <string name="pc_taskview_sent">Atalho da visão de tarefas enviado</string>
+    <string name="pc_taskview_sent_hint">Escolha a janela no PC.</string>
+    <string name="pc_screenshot_sent">Atalho de print enviado</string>
+    <string name="pc_screenshot_sent_hint">O Windows salva em Imagens, em Capturas de Tela.</string>
+    <string name="pc_sleeping">O PC vai suspender</string>
+    <string name="pc_sleeping_hint">A conexão cai. Acorde o PC nele mesmo.</string>
+
+    <string name="pc_key_failed">O PC não fez · %1$s</string>
+    <string name="pc_shortcut_locked">Desbloqueie o PC, solte as teclas dele e tente de novo.</string>
+</resources>

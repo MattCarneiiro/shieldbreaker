@@ -33,7 +33,8 @@ internal class ControlScreen(private val container: ViewGroup, private val remot
         for ((group, actions) in ActionLook.catalogue) {
             if (group == ActionGroup.MEDIA) continue
             container.addView(section(context, group.title, group.hint))
-            val grid = ShardGrid(context).apply { columns = 4 }
+            // Six pieces make two full rows of three.
+            val grid = ShardGrid(context).apply { columns = if (actions.size == 6) 3 else 4 }
             for (action in actions) {
                 val look = ActionLook.of(action)
                 val tile = shard(context, if (wide) ShardButton.Form.PIECE else ShardButton.Form.TILE, look.icon,
@@ -55,7 +56,8 @@ internal class ControlScreen(private val container: ViewGroup, private val remot
         for ((tile, action) in tiles) {
             val label = tile.context.getString(ActionLook.of(action).label)
             val name = names[action]?.first()?.name?.takeIf {
-                ActionLook.of(action).group != ActionGroup.APPS && !it.equals(label, ignoreCase = true)
+                ActionLook.of(action).group != ActionGroup.APPS && ActionLook.of(action).group != ActionGroup.PC &&
+                    !it.equals(label, ignoreCase = true)
             }
             tile.text = name ?: label
             tile.detail = if (name == null) null else label

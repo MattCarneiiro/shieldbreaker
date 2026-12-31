@@ -89,6 +89,14 @@ Client 0.23.0 [runs a Host macro](v1/execute_macro.json) with a slot action ID, 
 
 Client 0.24.0 [sends a media key](v1/execute_media.json) with `"feedback": "media"` and a fixed action ID: `media.playpause`, `media.next`, `media.previous`, `media.mute`, `media.volumeup` or `media.volumedown`. The request never carries a key code or a volume level. The [acknowledgement](v1/execute_media_ack.json) has no counter value. `executed` means Windows accepted the key press and release. It does not report what is playing, the volume or the mute state. `failed` means the Host could not submit the complete press. The existing authentication, grants and request ID rules apply. Upgrade the Host before using these actions.
 
+## Version 1 · Keys for the PC
+
+A newer client [runs a key for the PC itself](v1/execute_pc.json) with `"feedback": "pc"` and a fixed action ID: `pc.lock`, `pc.screenoff`, `pc.desktop`, `pc.taskview`, `pc.screenshot` or `pc.sleep`. The [acknowledgement](v1/execute_pc_ack.json) has no counter value. For the screen and for sleep, `executed` means the Host accepted the request: it answers first and acts about one second later. There is no action that shuts down or restarts. The desktop, task view and screenshot shortcuts fail while the PC is locked or someone holds one of their keys on it. The existing authentication, grants and request ID rules apply. Upgrade the Host before using these actions.
+
+## Version 1 · Volume of the PC
+
+The permission `media.level` allows two requests about the default output device of the PC. [`audio_state`](v1/audio_state.json) has no other field. [`audio_set`](v1/audio_set.json) has exactly one of `level`, a string from `"0"` to `"100"`, or `muted`, `"true"` or `"false"`. A new level does not end the mute. Both are answered with the level and the mute as they are after the change ([state](v1/audio_state_ack.json), [change](v1/audio_set_ack.json)). `status` is `unavailable` without data when the PC has no sound output, and `blocked` without the permission. An older Host closes the connection on these requests, so upgrade the Host first. See the [state schema](v1/audio_state.schema.json) and the [change schema](v1/audio_set.schema.json).
+
 ## Version 1 · Deck layout file
 
 Client 0.26.0 exports and imports its deck layout as one UTF-8 JSON file. The file is never sent over the connection, and the Host doesn't read it. See the [example](v1/deck_layout.json) and the [schema](v1/deck_layout.schema.json).
@@ -410,6 +418,12 @@ Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json
 Test-Json -Path v1/wsl_open_ack.json -SchemaFile v1/wsl_open.schema.json
+Test-Json -Path v1/execute_pc.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_pc_ack.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/audio_state.json -SchemaFile v1/audio_state.schema.json
+Test-Json -Path v1/audio_state_ack.json -SchemaFile v1/audio_state.schema.json
+Test-Json -Path v1/audio_set.json -SchemaFile v1/audio_set.schema.json
+Test-Json -Path v1/audio_set_ack.json -SchemaFile v1/audio_set.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

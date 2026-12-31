@@ -1,0 +1,13 @@
+<resources>
+    <string name="volume_title">Volume</string>
+    <string name="volume_muted">%1$s · muted</string>
+    <string name="volume_locked">%1$s · blocked</string>
+    <string name="volume_mute">Mute the PC</string>
+    <string name="volume_unmute">Unmute the PC</string>
+    <string name="volume_value">PC volume, %1$d percent</string>
+    <string name="volume_value_muted">PC volume, %1$d percent, muted</string>
+    <string name="volume_offline">PC volume, not connected</string>
+    <string name="volume_waiting">PC volume, asking the PC</string>
+    <string name="volume_blocked">PC volume, blocked on the PC</string>
+    <string name="volume_unavailable">No sound output on the PC</string>
+</resources>

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "type": "audio_set_ack",
+  "requestId": "d4a09b73-2e58-4c6f-b1a4-97f3c8065e2d",
+  "status": "ok",
+  "data": { "level": 42, "muted": false }
+}

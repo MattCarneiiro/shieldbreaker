@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 volume of the PC",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["audio_state", "audio_state_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": { "enum": ["ok", "unavailable", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "muted"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "muted": { "type": "boolean" }
+      }
+    }
+  },
+  "if": { "properties": { "type": { "const": "audio_state_ack" } } },
+  "then": {
+    "required": ["status"],
+    "if": { "required": ["status"], "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "properties": { "status": false, "data": false } }
+}

@@ -4,6 +4,8 @@
     android:orientation="vertical" android:clipChildren="false">
     <io.github.mattcarneiiro.shieldbreaker.ControllerView android:id="@+id/controller"
         android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <io.github.mattcarneiiro.shieldbreaker.LevelView android:id="@+id/level"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" />
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/tabs_top" android:gravity="center_vertical">

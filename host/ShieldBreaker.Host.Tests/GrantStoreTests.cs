@@ -397,6 +397,9 @@ public sealed class GrantStoreTests : IDisposable
     {
         SendShortcut = _ => Did("shortcut"),
         SendMediaKey = _ => Did("media"),
+        Input = new(inputs => (uint)inputs.Length, _ => false, () => false, () => false, () => false),
+        Power = new(() => Did("lock"), () => Did("screen off"), () => Did("sleep")),
+        Audio = (_, _) => null,
         StartApplication = _ => Did("start"),
         OpenTarget = _ => Did("open"),
         StartScript = _ => null,
