@@ -42,6 +42,7 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                  onDevReply: (() -> Unit) -> Unit = {},
                  onNoticesReady: (DevQueue) -> Unit = {},
                  onInputReady: (InputQueue) -> Unit = {},
+                 onSmallReady: (SmallRequests) -> Unit = {},
                  onSnapshot: (HostSnapshot) -> Unit) {
         val target = if (host == null) {
             InetSocketAddress("127.0.0.1", port)
@@ -67,6 +68,8 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                 onNoticesReady(notices)
                 val input = InputQueue(actions.wake)
                 onInputReady(input)
+                val small = SmallRequests(actions.wake)
+                onSmallReady(small)
                 onSnapshot(first)
                 while (!socket.isClosed) {
                     val nextRefresh = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
@@ -96,10 +99,15 @@ internal class ProbeConnection(private val port: Int = 38471) : Closeable {
                                 ?: throw ProtocolException("Invalid input acknowledgement")
                             onDevReply(deliver)
                         }
+                        small.take()?.let { call ->
+                            val deliver = stream.roundTrip(call.encode(), call.maxReplyBytes)?.let(call::decode)
+                                ?: throw ProtocolException("Invalid acknowledgement")
+                            onDevReply(deliver)
+                        }
                         val wait = nextRefresh - System.nanoTime()
                         if (wait <= 0) break
                         // Short waits let a queued project or developer request start without the next refresh.
-                        val pause = if (input.isEmpty) minOf(wait, QUEUE_POLL_NANOS) else 0
+                        val pause = if (input.isEmpty && small.isEmpty) minOf(wait, QUEUE_POLL_NANOS) else 0
                         actions.processNext(pause) { stream.roundTrip(it) }?.let(onResult)
                     }
                     if (!socket.isClosed) onSnapshot(sync.refresh { stream.roundTrip(it) })

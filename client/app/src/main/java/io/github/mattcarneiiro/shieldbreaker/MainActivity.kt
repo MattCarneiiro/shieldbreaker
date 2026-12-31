@@ -56,6 +56,8 @@ class MainActivity : Activity() {
     private lateinit var catalogue: AddScreen
     private lateinit var agents: AgentScreen
     internal lateinit var input: InputScreen
+    /** What asks the PC by itself. Add a part when its screen is built. */
+    internal val parts = mutableListOf<PcPart>()
     // Where the mouse and keyboard were opened, because Back leads there.
     private var inputFrom = Screen.DECK
     private lateinit var projectPanels: List<ProjectPanel>
@@ -681,6 +683,7 @@ class MainActivity : Activity() {
                         devMenu.detach()
                         notices.detach()
                         input.detach()
+                        parts.forEach(PcPart::detach)
                         updateContextProfile(null)
                     }
                     if (state == ReconnectSession.State.REJECTED || state == ReconnectSession.State.INVALID_REPLY)
@@ -721,6 +724,7 @@ class MainActivity : Activity() {
             devReply = { deliver -> onScreen(deliver) },
             notices = { queue -> onScreen { notices.attach(queue) } },
             input = { queue -> onScreen { input.attach(queue) } },
+            small = { requests -> onScreen { parts.forEach { it.attach(requests) } } },
             snapshot = { snapshot ->
                 onScreen {
                     indicator.snapshot(snapshot)
@@ -742,7 +746,8 @@ class MainActivity : Activity() {
             onActions = events.actions, onResult = events.result, includeProfile = events.includeProfile,
             onProjectsReady = events.projects, onProjectReply = events.projectReply,
             onGitStatus = events.gitStatus, onDevReady = events.devQueue, onDevReply = events.devReply,
-            onNoticesReady = events.notices, onInputReady = events.input, onSnapshot = events.snapshot)
+            onNoticesReady = events.notices, onInputReady = events.input,
+            onSmallReady = events.small, onSnapshot = events.snapshot)
     }
 
     private fun selectLastProject() {
@@ -764,6 +769,7 @@ class MainActivity : Activity() {
         devMenu.detach()
         notices.release()
         input.detach()
+        parts.forEach(PcPart::detach)
         updateContextProfile(null)
         previous?.close()
         findViewById<TextView>(R.id.tools_hint).setText(R.string.tools_hint)
