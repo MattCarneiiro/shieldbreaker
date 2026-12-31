@@ -18,6 +18,7 @@ import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
 import android.widget.SeekBar
+import kotlin.math.min
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -76,7 +77,7 @@ internal class LevelBar(context: Context) : View(context) {
     private val dp = resources.displayMetrics.density
     private val plate = GlassDrawable(context, Material.SUNKEN)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val title = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val words = Paint(Paint.ANTI_ALIAS_FLAG)
     private val number = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.RIGHT }
     private val shape = Path()
     private val lock = context.getDrawable(R.drawable.glyph_lock)!!.mutate()
@@ -84,6 +85,13 @@ internal class LevelBar(context: Context) : View(context) {
     private var downX = 0f
     private var downY = 0f
     private var moved = false
+
+    /** The name of the owner for this piece, or null for "Volume". */
+    var title: String? = null
+        set(value) {
+            field = value
+            invalidate()
+        }
 
     var dragging = false
         private set
@@ -104,7 +112,7 @@ internal class LevelBar(context: Context) : View(context) {
     init {
         isClickable = true
         isFocusable = true
-        title.typeface = Type.facet(context)
+        words.typeface = Type.facet(context)
         number.typeface = Type.facet(context)
         describe()
     }
@@ -125,9 +133,13 @@ internal class LevelBar(context: Context) : View(context) {
         }
     }
 
+    // A taller bar draws taller splinters, and a larger number when it is wide enough too.
+    private val tall get() = ((height - 33 * dp) / (43 * dp)).coerceAtLeast(1f)
+    private val grown get() = min(tall, width / (230 * dp)).coerceAtLeast(1f)
+
     // Where the splinters begin and end. The number has its own place at the right.
     private val first get() = 16 * dp
-    private val last get() = width - 74 * dp
+    private val last get() = width - 74 * dp * grown.coerceAtMost(1.8f)
 
     private fun levelAt(x: Float) = ((x - first) / (last - first) * 100).roundToInt().coerceIn(0, 100)
 
@@ -151,7 +163,7 @@ internal class LevelBar(context: Context) : View(context) {
         for (i in 0 until count) {
             val at = i / (count - 1f).coerceAtLeast(1f)
             val x = first + i * step
-            val top = bottom - (9 * dp + at * 34 * dp)
+            val top = bottom - (9 * dp + at * 34 * dp) * tall
             val lit = level > 0 && at * 100 <= level
             paint.color = when {
                 !lit -> fade(context.role(R.color.edge), if (known == null) .55f else .9f)
@@ -169,16 +181,18 @@ internal class LevelBar(context: Context) : View(context) {
 
         if (known != null) blade(canvas, first + (last - first) * known.level / 100f, muted)
 
-        title.textSize = sp(14f)
-        title.color = context.role(if (muted) R.color.heat else R.color.ink_soft)
-        val name = context.getString(R.string.volume_title)
-        val words = when {
+        words.textSize = sp(14f) * grown.coerceAtMost(1.4f)
+        words.color = context.role(if (muted) R.color.heat else R.color.ink_soft)
+        val name = title ?: context.getString(R.string.volume_title)
+        val said = when {
             state == VolumeState.Unavailable -> context.getString(R.string.volume_unavailable)
             state == VolumeState.Blocked -> context.getString(R.string.volume_locked, name)
             muted -> context.getString(R.string.volume_muted, name)
             else -> name
         }
-        canvas.drawText(words, first, 10 * dp + title.textSize * .8f, title)
+        val line = android.text.TextUtils.ellipsize(said, android.text.TextPaint(words), last - first,
+            android.text.TextUtils.TruncateAt.END)
+        canvas.drawText(line, 0, line.length, first, 10 * dp + words.textSize * .8f, words)
 
         val right = width - 18 * dp
         if (state == VolumeState.Blocked) {
@@ -186,7 +200,7 @@ internal class LevelBar(context: Context) : View(context) {
             lock.setBounds((right - 28 * dp).toInt(), (height / 2 - 14 * dp).toInt(), right.toInt(), (height / 2 + 14 * dp).toInt())
             lock.draw(canvas)
         } else {
-            number.textSize = sp(28f).coerceAtMost(height * .5f)
+            number.textSize = (sp(28f) * grown.coerceAtMost(2f)).coerceAtMost(height * .5f)
             number.color = context.role(when {
                 known == null -> R.color.ink_faint
                 muted -> R.color.ink_soft
@@ -315,7 +329,9 @@ internal class LevelBar(context: Context) : View(context) {
  * Keeps both pieces and the PC in step. The finger is obeyed at once and only the newest level waits to be sent. An
  * answer never moves a value back that the user has changed since the question.
  */
-internal class VolumeControl(private val views: List<LevelView>, private val remote: RemotePanel) : PcPart {
+internal class VolumeControl(private val remote: RemotePanel) : PcPart {
+    /** The pieces of the screen that show the volume. */
+    private var views = emptyList<LevelView>()
     private val handler = Handler(Looper.getMainLooper())
     private var requests: SmallRequests? = null
     private var state: VolumeState = VolumeState.Offline
@@ -333,13 +349,16 @@ internal class VolumeControl(private val views: List<LevelView>, private val rem
     }
     private val again = Runnable { read() }
 
-    init {
+    fun show(next: List<LevelView>) {
+        views = next
         for (view in views) {
             view.bar.onLevel = ::level
             view.bar.onTap = ::tapped
             view.mute.setOnClickListener { mute() }
             view.mute.onRefused = remote::offline
+            view.show(state)
         }
+        screenChanged()
     }
 
     override fun attach(requests: SmallRequests) {
@@ -452,7 +471,7 @@ internal class VolumeControl(private val views: List<LevelView>, private val rem
     }
 
     private fun explainBlocked() {
-        val context = views.first().context
+        val context = views.firstOrNull()?.context ?: return
         val name = context.getString(R.string.volume_title)
         remote.refused(context.getString(R.string.pc_denied, name), context.getString(R.string.pc_grant, GRANT), GRANT, name)
     }

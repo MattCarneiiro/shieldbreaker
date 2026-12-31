@@ -1,6 +1,5 @@
 package io.github.mattcarneiiro.shieldbreaker
 
-import android.os.Bundle
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -41,7 +40,7 @@ internal fun pcData(cpu: Int? = 34, memoryUsed: Long = 9728, diskFree: Long = 21
     battery?.let { ",\"battery\":$it,\"charging\":$charging" }.orEmpty() + "}"
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [24, 35], qualifiers = "w600dp-h960dp-port-xhdpi")
+@Config(sdk = [24, 35], qualifiers = "w960dp-h600dp-land-xhdpi")
 class PcStatusTest {
     private val small = SmallRequests()
     private lateinit var activity: MainActivity
@@ -64,9 +63,11 @@ class PcStatusTest {
         } while (left > 0)
     }
 
-    private fun use(saved: Bundle? = null, test: (ActivityController<MainActivity>) -> Unit) =
-        Robolectric.buildActivity(MainActivity::class.java).run { if (saved == null) setup() else setup(saved) }.use { controller ->
+    private fun use(vararg pieces: String = arrayOf("live:pc"), test: (ActivityController<MainActivity>) -> Unit) =
+        run { saveScreen(*pieces) }.let { Robolectric.buildActivity(MainActivity::class.java).setup() }.use { controller ->
             activity = controller.get()
+            // The pieces pick their shape when they are laid out, which takes a frame.
+            idle(100)
             test(controller)
         }
 
@@ -76,16 +77,7 @@ class PcStatusTest {
         idle()
     }
 
-    /** A page of the user with the widget, selected. */
-    private fun widgetPage(vararg widgets: DeckWidget) = Bundle().apply {
-        putBundle("pages", DeckPages(null, "Home").apply {
-            create("Work")
-            widgets.forEach(::addWidget)
-        }.save())
-    }
-
-    private val panel get() = cluster(activity.findViewById(R.id.control_groups))!!
-    private val widget get() = cluster(activity.cards)!!
+    private val panel get() = cluster(activity.piece("live:pc"))!!
     private fun PcCluster.gauge(meter: PcMeter) = findViewWithTag<PcGauge>(meter)
     private fun PcCluster.said() = createAccessibilityNodeInfo().contentDescription.toString()
     private fun PcCluster.texts(): List<String> {
@@ -141,38 +133,24 @@ class PcStatusTest {
 
     @Test fun asksEveryThreeSecondsOnlyWhileTheValuesAreOnTheScreen() = use {
         connect()
-        assertFalse("Home has nothing that shows the PC", small.answer())
-        activity.tap(R.id.place_control)
         assertTrue("At once", small.answer())
         idle(2_900)
         assertFalse(small.answer())
         idle(200)
         assertTrue(small.answer())
 
-        activity.tap(R.id.place_home)
+        activity.tap(R.id.open_tools)
         idle(10_000)
         assertFalse(small.answer())
-        activity.tap(R.id.place_control)
+        activity.tap(R.id.back_to_deck)
         assertTrue(small.answer())
         activity.parts.forEach(PcPart::detach)
         idle(10_000)
         assertFalse(small.answer())
     }
 
-    @Test fun panelAndWidgetShareOneReading() = use(widgetPage(DeckWidget.PCLOAD)) {
+    @Test fun aScreenWithoutThePieceAsksNothing() = use("live:clock") {
         connect()
-        assertTrue("The page opens with the widget", small.answer(data = pcData(cpu = 12)))
-        assertEquals(12, widget.gauge(PcMeter.CPU).value)
-        activity.tap(R.id.place_control)
-        assertFalse("The panel uses the same reading", small.answer())
-        assertEquals(12, panel.gauge(PcMeter.CPU).value)
-        idle(3_000)
-        assertTrue(small.answer(data = pcData(cpu = 56)))
-        assertEquals(56, panel.gauge(PcMeter.CPU).value)
-        assertEquals(56, widget.gauge(PcMeter.CPU).value)
-        assertFalse("One question at a time", small.answer())
-        // Add and Projects show neither.
-        activity.tap(R.id.place_add)
         idle(10_000)
         assertFalse(small.answer())
     }
@@ -195,7 +173,6 @@ class PcStatusTest {
     }
 
     @Test fun showsTheNumbersAndSaysThemInOneSentence() = use {
-        activity.tap(R.id.place_control)
         assertEquals("Not connected", panel.said())
         assertEquals(View.GONE, (panel.gauge(PcMeter.BATTERY).parent as View).visibility)
         connect()
@@ -223,7 +200,6 @@ class PcStatusTest {
     }
 
     @Test fun aLoadAboveNinetyPercentSaysSoWithWordsAndHeat() = use {
-        activity.tap(R.id.place_control)
         connect()
         small.answer(data = pcData(cpu = 90, battery = 100))
         for (meter in PcMeter.entries) assertEquals(meter.name, Tone.LIVE, panel.gauge(meter).tone)
@@ -237,7 +213,6 @@ class PcStatusTest {
     }
 
     @Test fun aBlockedReadingShowsALockAndWaitsLonger() = use {
-        activity.tap(R.id.place_control)
         connect()
         small.answer("blocked", null)
 
@@ -260,7 +235,6 @@ class PcStatusTest {
     }
 
     @Test fun theNumberWalksToTheNewValue() = use {
-        activity.tap(R.id.place_control)
         connect()
         small.answer(data = pcData(cpu = 10))
         idle(1_000)
@@ -274,35 +248,12 @@ class PcStatusTest {
         assertEquals(80f, gauge.shown, .001f)
     }
 
-    @Test fun theWidgetCanBeOnAnyPageAndShowsProcessorAndMemory() = use(widgetPage(DeckWidget.CLOCK)) {
-        activity.pick(DeckWidget.PCLOAD)
-        connect()
-        assertEquals(2, activity.cards.childCount)
-        assertNull(widget.gauge(PcMeter.DISK))
-        small.answer(data = pcData(cpu = 95))
-        assertEquals(listOf("PC load", "CPU", "High", "RAM"), widget.texts())
-        assertEquals("PC load, Processor 95 percent, Very busy. Memory 59 percent", widget.said())
-
-        activity.tap(R.id.edit_page)
-        assertTrue(activity.cards.findViewWithTag<View>(WidgetPanel.removeTag(DeckWidget.PCLOAD)).isShown)
-        assertEquals("The last values are there after a rebuild", 95, widget.gauge(PcMeter.CPU).value)
-        idle(3_000)
-        small.answer("blocked", null)
-        assertTrue(widget.gauge(PcMeter.MEMORY).locked)
-        assertEquals("PC load, Blocked on the PC", widget.said())
-        assertTrue(widget.performClick())
-        idle()
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.action_result).visibility)
-    }
-
-    @Test fun theLayoutFileKeepsTheWidget() {
-        val pages = DeckPages(null, "Home").apply {
-            create("Work")
-            DeckWidget.entries.forEach(::addWidget)
+    @Test fun aSmallPieceShowsProcessorAndMemory() =
+        use("live:pc", *Array(8) { "action:${ScreenPieces.actions[it].id}" }) {
+            connect()
+            assertNull(panel.gauge(PcMeter.DISK))
+            small.answer(data = pcData(cpu = 95))
+            assertEquals(listOf("CPU", "High", "RAM"), panel.texts().filter { it != "PC load" })
+            assertEquals("Processor 95 percent, Very busy. Memory 59 percent", panel.said().removePrefix("PC load, "))
         }
-        val bytes = requireNotNull(DeckLayoutFile.encode(pages, DeckTheme.ORIGINAL))
-        assertTrue("\"pcload\"" in bytes.decodeToString())
-        val read = requireNotNull(DeckLayoutFile.decode(bytes, "Home"))
-        assertEquals(DeckWidget.entries.toList(), read.pages.widgetsOn(read.pages.pages[1]))
-    }
 }

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The PC now keeps the screen of the tablet in `screen.json`. Placing a piece allows what it needs, and taking away the last piece that needs a permission blocks it again. The new permission `app.screen` opens only the programs on the screen. Upgrade the Host first (U-012).
+- Changed the tablet to show only the screen that the owner makes on the PC, filling the room with its pieces. The places Home, Control, Projects and Agents, the page editor on the tablet and the layout file are gone. Pages saved on the tablet are no longer shown, but stay on it, and the theme is kept. It needs the Host of the same version (U-013).
 - Made **Sleep** work on a PC with Modern Standby, where Windows refused the request (EP-U).
 - The Windows program now restarts `adb` when Windows sees the tablet on the cable and `adb` lists no device, as happens after the cable was out or the PC slept (EP-U).
 - Added Portuguese of Brazil to the app on the tablet. The app follows the language of Android and stays in English otherwise. Saved pages and the layout file are the same in both, and a page may now have the name that Home has in another language. The Windows program stays in English (U-011).

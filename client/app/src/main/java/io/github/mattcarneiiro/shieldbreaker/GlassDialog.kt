@@ -232,7 +232,7 @@ internal object Look {
         when (view) {
             is ShardButton -> view.applyTheme()
             is ShardPanel -> view.applyTheme()
-            is ControllerView, is PadButton, is DockView -> return
+            is PadButton -> return
             is TextView -> {
                 val role = view.getTag(R.id.color_role) as Int? ?: roles.firstOrNull {
                     view.context.getColor(it) == view.currentTextColor

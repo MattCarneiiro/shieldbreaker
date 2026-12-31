@@ -2,7 +2,7 @@ package io.github.mattcarneiiro.shieldbreaker
 
 import android.content.Context
 
-/** The ids are stored and exported, so they never change. */
+/** The ids are stored, so they never change. */
 internal enum class DeckTheme(val id: String, val label: Int) {
     ORIGINAL("original", R.string.theme_original),
     HIGH_CONTRAST("high_contrast", R.string.theme_high_contrast);
@@ -30,6 +30,29 @@ internal enum class DeckTheme(val id: String, val label: Int) {
         var current = ORIGINAL
 
         fun restore(id: String?) = entries.find { it.id == id } ?: ORIGINAL
+
+        /**
+         * The chosen theme. Older versions kept it with the pages of the tablet, which are read only for this and
+         * otherwise left alone.
+         */
+        fun saved(context: Context): DeckTheme {
+            val own = context.getSharedPreferences(LOOK, Context.MODE_PRIVATE).all[KEY] as? String
+            if (own != null) return restore(own)
+            val old = context.getSharedPreferences("deck_layout", Context.MODE_PRIVATE).all["layout"] as? String
+            return restore(old?.let(::themeIn))
+        }
+
+        private fun themeIn(layout: String): String? = try {
+            org.json.JSONObject(layout).opt("theme") as? String
+        } catch (_: org.json.JSONException) {
+            null
+        }
+
+        fun save(context: Context, theme: DeckTheme) =
+            context.getSharedPreferences(LOOK, Context.MODE_PRIVATE).edit().putString(KEY, theme.id).apply()
+
+        private const val LOOK = "look"
+        private const val KEY = "theme"
     }
 }
 

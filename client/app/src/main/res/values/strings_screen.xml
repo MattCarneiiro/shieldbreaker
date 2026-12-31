@@ -1,0 +1,24 @@
+<resources>
+    <string name="screen_all_programs">All programs</string>
+    <string name="screen_changes">Review code</string>
+    <string name="screen_agents">Agents</string>
+    <string name="screen_project">Project</string>
+    <string name="screen_program">Program</string>
+    <string name="screen_opens">Opens on the PC</string>
+    <string name="screen_gone_hint">Change your screen in ShieldBreaker on the PC.</string>
+    <string name="screen_target">Opens on the PC</string>
+    <string name="screen_script">Script</string>
+    <string name="screen_macro">Macro</string>
+    <string name="screen_project_none">Choose a project</string>
+    <string name="screen_project_line" translatable="false">%1$s · %2$s</string>
+    <string name="screen_agents_hint">What your agents are doing</string>
+    <string name="screen_programs_hint">Everything installed on the PC</string>
+    <string name="screen_input_hint">Use the tablet on the PC</string>
+    <string name="screen_page_empty">This page is empty</string>
+    <string name="screen_empty">Your screen is empty</string>
+    <string name="screen_empty_hint">Put it together in ShieldBreaker on the PC.</string>
+    <string name="screen_unpaired">Pair with your PC</string>
+    <string name="screen_unpaired_hint">Then put your screen together in ShieldBreaker on the PC.</string>
+    <string name="screen_offline">Not connected</string>
+    <string name="screen_offline_hint">Connect to see your screen.</string>
+</resources>

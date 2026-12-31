@@ -97,28 +97,6 @@ A newer client [runs a key for the PC itself](v1/execute_pc.json) with `"feedbac
 
 The permission `media.level` allows two requests about the default output device of the PC. [`audio_state`](v1/audio_state.json) has no other field. [`audio_set`](v1/audio_set.json) has exactly one of `level`, a string from `"0"` to `"100"`, or `muted`, `"true"` or `"false"`. A new level does not end the mute. Both are answered with the level and the mute as they are after the change ([state](v1/audio_state_ack.json), [change](v1/audio_set_ack.json)). `status` is `unavailable` without data when the PC has no sound output, and `blocked` without the permission. An older Host closes the connection on these requests, so upgrade the Host first. See the [state schema](v1/audio_state.schema.json) and the [change schema](v1/audio_set.schema.json).
 
-## Version 1 · Deck layout file
-
-Client 0.26.0 exports and imports its deck layout as one UTF-8 JSON file. The file is never sent over the connection, and the Host doesn't read it. See the [example](v1/deck_layout.json) and the [schema](v1/deck_layout.schema.json).
-
-| Field | Value |
-| --- | --- |
-| `format` | `shieldbreaker-layout` |
-| `version` | The integer token `1` |
-| `theme` | `original` or `high_contrast` |
-| `selectedPage` | The name of a page in the file, or `null` for Home |
-| `pages` | Up to 64 custom pages in order. Each has a `name`, up to 64 `buttons` and its `widgets`. |
-
-Each button has a `name` and an `action` ID. The widgets are `clock`, `connection` and `uptime`, each at most once per page. All fields are required and no others are allowed. Home isn't listed because its shortcuts are fixed.
-
-The file must be at most 256 KB. The client removes one leading byte order mark and trims names. Page names have at most 64 characters and button names at most 24. Both must be nonblank and unique ignoring case, buttons within their page and pages across the deck, including Home. The client also rejects duplicate JSON keys and action IDs it doesn't know. These checks need the client. The schema only checks the shape and the action ID pattern.
-
-A file never contains grants, pairing material, installation or page IDs, addresses, or the PC paths, scripts and steps behind numbered slots.
-
-```powershell
-Test-Json -Path v1/deck_layout.json -SchemaFile v1/deck_layout.schema.json
-```
-
 ## Version 1 · Contextual profiles
 
 Client 0.27.0 requests [contextual state](v1/state_profile.json) by setting `include` to `allowedActionsAndProfile`. The [reply](v1/state_profile_ack.json) adds a required nullable `profile` field alongside `allowedActions`. It contains the Host-configured page label or null. Earlier plain and grants-only state requests keep their original shapes. Update the Host before enabling contextual state.

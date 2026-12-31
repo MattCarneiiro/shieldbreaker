@@ -15,7 +15,7 @@ import android.widget.TextView
  * Main-thread controls for the current socket only. Local pads remain independent.
  *
  * A control answers the finger by itself. Here it also shows the answer of the PC: light around its edge while the PC
- * works, a bright sweep when it is done and an amber flash when it isn't. The bar above the dock says it in words.
+ * works, a bright sweep when it is done and an amber flash when it isn't. The bar at the bottom says it in words.
  */
 internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null) {
     private val result = activity.findViewById<TextView>(R.id.action_result)
@@ -24,13 +24,14 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         activity.findViewById<ShardButton>(R.id.increment_pc) to RemoteAction.INCREMENT,
         activity.findViewById<ShardButton>(R.id.reset_pc_counter) to RemoteAction.RESET
     )
-    private val controllers = listOf<ControllerView>(
-        activity.findViewById(R.id.controller), activity.findViewById(R.id.control_pad))
     private val plate = GlassDrawable(activity, Material.SHELL) { w, h, dp -> Shard.cut(w, h, 12 * dp, 4 * dp) }
     private var current: RemoteActions? = null
     private var feedbackColor = R.color.ink
-    private var fixedControls: List<Pair<View, RemoteAction>> = emptyList()
-    private var customControls: List<Pair<View, RemoteAction>> = emptyList()
+    private var pieces: List<Pair<View, RemoteAction>> = emptyList()
+    /** The actions that the screen of the PC shows as blocked. */
+    var screenBlocked: Set<RemoteAction> = emptySet()
+    /** How the pieces of the screen call their actions. */
+    var nameOf: Map<RemoteAction, CharSequence> = emptyMap()
     private var allowed: Set<RemoteAction>? = null
     private var pending: RemoteAction? = null
     private var source: View? = null
@@ -58,7 +59,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         result.background = plate
         result.setOnClickListener { dismiss() }
         offer.setOnClickListener { offered?.tap?.invoke() }
-        (counters + controllers.flatMap { it.keys }).forEach(::listen)
+        counters.forEach(::listen)
         detach()
     }
 
@@ -75,21 +76,16 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         }
         result.text = content
         tintFeedbackIcon()
-        controllers.forEach { it.applyTheme() }
     }
 
-    /** The buttons of the page on the screen. */
-    fun bindCustom(controls: List<Pair<View, RemoteAction>>) {
-        customControls = controls
+    /** The action pieces of the screen. A rebuilt piece takes over the light of a tap that waits. */
+    fun bind(controls: List<Pair<View, RemoteAction>>) {
+        pieces = controls
         controls.forEach(::listen)
         controls.forEach { (button, action) -> refresh(button, action) }
-    }
-
-    /** The buttons of the Control screen, which stay while the app runs. */
-    fun bindFixed(controls: List<Pair<View, RemoteAction>>) {
-        fixedControls = controls
-        controls.forEach(::listen)
-        controls.forEach { (button, action) -> refresh(button, action) }
+        if (source == null || controls.any { it.first === source }) return
+        source = controls.firstOrNull { it.second == pending }?.first ?: source
+        (source as? ShardButton)?.waiting(pending != null)
     }
 
     private fun listen(control: Pair<View, RemoteAction>) {
@@ -120,7 +116,6 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     }
 
     private fun send(button: View, action: RemoteAction) {
-        (button.parent as? ControllerView)?.ripple()
         val where = whereToFill(ActionLook.of(action).group)
         if (where != null && slots?.missing(action) == true)
             return warn(text(R.string.slot_empty, (button as TextView).text), text(where))
@@ -147,7 +142,6 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         current = actions
         if (uncertain == null) dismiss()
         enable()
-        power(1f)
     }
 
     /** Grants shown on the buttons. The Host still checks every tap, so a stale mark never runs anything. */
@@ -161,7 +155,8 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     /** The PC said what is in its slots, or the tablet can't know it any more. */
     fun slotsChanged() = enable()
 
-    private fun blocked(action: RemoteAction) = current != null && allowed?.contains(action) == false
+    private fun blocked(action: RemoteAction) =
+        current != null && (allowed?.contains(action) == false || action in screenBlocked)
 
     // A blocked button stays tappable because the tap explains how to allow it.
     private fun refresh(view: View, action: RemoteAction) {
@@ -255,27 +250,14 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         (source as? ShardButton)?.waiting(false)
         source = null
         enable()
-        power(0f)
         val open = uncertain
         if (open == null) slide(false) else warn(text(R.string.pc_unknown, label(open)), text(R.string.pc_check))
     }
 
-    private fun power(value: Float) = controllers.forEach { controller ->
-        val from = controller.power
-        val column = generateSequence(controller.parent) { it.parent }.filterIsInstance<CrackedColumn>().firstOrNull()
-        if (from == value && column?.power == value) return@forEach
-        if (!controller.isShown) {
-            controller.power = value
-            column?.power = value
-        } else Motion.run(POWER_MILLIS) {
-            controller.power = from + (value - from) * it
-            column?.power = controller.power
-        }
-    }
-
     private fun text(id: Int, vararg args: Any) = result.context.getString(id, *args)
 
-    private fun label(action: RemoteAction) = slots?.name(action) ?: text(action.feedbackLabel)
+    private fun label(action: RemoteAction) =
+        nameOf[action]?.toString() ?: slots?.name(action) ?: text(action.feedbackLabel)
 
     /** Another screen opened. What was said about the last tap no longer belongs to what is visible. */
     fun leave() {
@@ -318,6 +300,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     fun granted(what: String) {
         val action = RemoteAction.entries.firstOrNull { it.id == what } ?: return
         allowed = allowed?.plus(action)
+        screenBlocked = screenBlocked - action
         enable()
     }
 
@@ -420,8 +403,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     }
 
     private fun enable() {
-        (customControls + fixedControls + counters + controllers.flatMap { it.keys })
-            .forEach { (button, action) -> refresh(button, action) }
+        (pieces + counters).forEach { (button, action) -> refresh(button, action) }
         for ((view, action) in counters) (view as ShardButton).detail = text(when {
             current == null -> R.string.deck_locked
             blocked(action) -> R.string.deck_blocked
@@ -441,6 +423,5 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         const val MAX_QUEUED = 10
         const val REVEAL_MILLIS = 350L
         const val DONE_MILLIS = 2_600L
-        const val POWER_MILLIS = 620L
     }
 }

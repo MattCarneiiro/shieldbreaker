@@ -62,27 +62,12 @@ internal class PcSlots(private val onChange: () -> Unit) : PcPart {
     /** True only when the PC said that nothing is in the slot. */
     fun missing(action: RemoteAction) = action.isSlot && slots?.containsKey(action) == false
 
-    /** A button that still has the name the app gave it is called as the PC calls its slot. */
-    fun label(button: DeckButton, label: String): String =
-        name(button.action)?.takeIf { isDefaultName(button.name, label) } ?: button.name
-
-    /** The name of the PC as far as it fits the name of a button. No character is cut in two. */
-    fun suggestion(action: RemoteAction): String? = name(action)?.let { name ->
-        var end = minOf(name.length, DeckPages.MAX_BUTTON_NAME)
-        if (end < name.length && name[end - 1].isHighSurrogate()) end--
-        name.substring(0, end).trim()
-    }
-
     private fun show(next: Map<RemoteAction, String?>?) {
         if (next == slots) return
         slots = next
         onChange()
     }
 }
-
-/** The label of the action, or the label with the number that keeps two buttons of a page apart. */
-internal fun isDefaultName(name: String, label: String) = name.equals(label, ignoreCase = true) ||
-    (name.startsWith(label, ignoreCase = true) && name.substring(label.length).matches(Regex(" [0-9]+")))
 
 /** The line that says where the owner fills the slots of a group, or null for a group without slots. */
 internal fun whereToFill(group: ActionGroup): Int? = when (group) {
