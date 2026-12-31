@@ -19,6 +19,7 @@ internal sealed record HostDevices
     public Func<VsCodeOpen> VsCode { get; init; } = VsCodeOpen.CreateForWindows;
     public Func<Func<Workspace, GitResult>> Git { get; init; } = () => GitStatus.FromPath().Read;
     public InputDevice Input { get; init; } = InputDevice.Windows;
+    public Func<PcReading?> PcStatus { get; init; } = PcReading.FromWindows;
     public Func<IGitChanges> GitChanges { get; init; } = GitDiff.FromPath;
 
     // Add one adapter per line.
@@ -130,6 +131,7 @@ internal sealed class HostServices : IDisposable
             new GitChangeHandler(gitChanges, listedChanges),
             new WslListRequest(wsl),
             new WslOpenRequest(wsl),
+            new PcStatusRequest(pc.PcStatus, TimeProvider.System),
             new ServersStatusRequest(servers),
             new AgentListHandler(agents),
             new AgentSavedHandler(savedAgents),

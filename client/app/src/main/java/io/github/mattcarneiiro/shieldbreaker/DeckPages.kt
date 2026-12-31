@@ -7,7 +7,9 @@ internal data class DeckPage(val id: String, val name: String)
 internal data class DeckButton(val name: String, val action: RemoteAction)
 
 /** Read-only page items. They display local or already synchronized state and never send requests. */
-internal enum class DeckWidget(val id: String) { CLOCK("clock"), CONNECTION("connection"), UPTIME("uptime") }
+internal enum class DeckWidget(val id: String) {
+    CLOCK("clock"), CONNECTION("connection"), UPTIME("uptime"), PCLOAD("pcload")
+}
 
 internal class DeckPages(saved: Bundle?, homeName: String) {
     val home = DeckPage("home", homeName)

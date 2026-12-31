@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the state of the PC to the tablet: processor, memory, the disk of Windows, battery and uptime, as gauges at the end of **Control** and as the widget **PC load** for any page. It has its own permission, `pc.status`, is read only while it is on the screen, and needs the PC program of the same version (U-010).
 - Added the mouse and the keyboard of the PC to the tablet: a surface that moves, clicks and scrolls, a field that sends text, and pieces for the usual keys. Each has its own permission, `input.mouse` and `input.keyboard`, and neither can use the windows of ShieldBreaker (U-005).
 - Made every answer of the PC arrive about 40 ms sooner. The Host sends it in one piece, and neither side holds small messages back (U-005).
 - Hid the places of the app while the keyboard of the tablet is open, because they overlapped in landscape. Turning the tablet no longer opens the keyboard (U-005).

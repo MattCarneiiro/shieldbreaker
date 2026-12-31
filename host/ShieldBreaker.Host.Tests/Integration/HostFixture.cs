@@ -25,6 +25,7 @@ internal sealed class HostFixture : IAsyncDisposable
     private HostServices? services;
     private Task console = Task.CompletedTask;
     private int sessions;
+    private long looks;
     private bool stopped;
 
     internal HostFixture()
@@ -204,6 +205,12 @@ internal sealed class HostFixture : IAsyncDisposable
                 Did($"input {inputs.Length}");
                 return (uint)inputs.Length;
             }, _ => false, () => false, () => false, () => false),
+            PcStatus = () =>
+            {
+                // The processor was busy a quarter of the time since the reading before.
+                long look = Interlocked.Increment(ref looks);
+                return new(look * 300, look * 400, 6L << 30, 16L << 30, 200L << 30, 931L << 30, 93784, 76, true);
+            },
             Docker = () => new DockerEngine(docker),
             Wsl = () => new WslDistributions(Path.Combine(root, "wsl.exe"),
                 () => new("{a}", [new("{a}", "Ubuntu", 1, 0x8), new("{b}", "Debian", 1, 0)]),

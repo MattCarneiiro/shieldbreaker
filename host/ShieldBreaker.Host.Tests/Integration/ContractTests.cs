@@ -54,6 +54,8 @@ public sealed class ContractTests
         })
             await Match(tablet, name);
 
+        // The first reading has no processor yet.
+        await Match(tablet, "pc_status", ready: reply => reply["data"]!["cpu"] is not null);
         await Tasks(host, tablet);
         await Agents(host, tablet);
 

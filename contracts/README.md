@@ -173,6 +173,10 @@ Three [developer requests](#version-1--developer-requests) act on the PC as its 
 
 The client sends the next input after the reply to the last one and adds up the movements that wait. It never sends an input again.
 
+## Version 1 · State of the PC
+
+[pc_status](v1/pc_status.json) is a [developer request](#version-1--developer-requests) without arguments that needs the `pc.status` grant. [pc_status_ack](v1/pc_status_ack.json) has the status `ok`, `failed` or `blocked`. Only `ok` has `data`, with whole numbers: `cpu` from 0 to 100, `memoryUsed` and `memoryTotal` in MB, `diskFree` and `diskTotal` of the disk of Windows in GB, and the `uptime` of Windows in seconds. A PC with a battery adds `battery` from 0 to 100 and the boolean `charging`. The processor is the difference to an earlier reading, so `cpu` is missing when the Host has none that is between 500 ms and 30 seconds old. The reply names no program, PC or user, and the Host logs no reading. The client asks every 3 seconds while it shows the values, and every 15 seconds while it is blocked. See the [schema](v1/pc_status.schema.json).
+
 ## Version 1 · Authorized tasks
 
 [tasks_list](v1/tasks_list.json) needs no arguments and no grant, because the PC owner's task file is the opt-in. [tasks_list_ack](v1/tasks_list_ack.json) has the status `ok` or `no_project`. A successful `data` object holds the selected `project` name, up to eight `tasks` with a `name` and a `kind`, and `last`. That is null, or the latest run of the Host when it belongs to the selected project: `name`, `kind`, `state`, `exitCode` and whole `seconds`. The state is `running`, `succeeded`, `failed`, `timed_out` or `stopped`. `exitCode` is null unless the process exited by itself. This reply can use frames of up to 4096 bytes. See the [schema](v1/tasks_list.schema.json).
@@ -358,6 +362,8 @@ Test-Json -Path v1/input_text.json -SchemaFile v1/input_text.schema.json
 Test-Json -Path v1/input_text_ack.json -SchemaFile v1/input_text.schema.json
 Test-Json -Path v1/input_key.json -SchemaFile v1/input_key.schema.json
 Test-Json -Path v1/input_key_ack.json -SchemaFile v1/input_key.schema.json
+Test-Json -Path v1/pc_status.json -SchemaFile v1/pc_status.schema.json
+Test-Json -Path v1/pc_status_ack.json -SchemaFile v1/pc_status.schema.json
 Test-Json -Path v1/tasks_list.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_list_ack.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_run.json -SchemaFile v1/tasks_run.schema.json

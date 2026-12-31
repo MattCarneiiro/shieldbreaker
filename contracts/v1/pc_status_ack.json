@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "type": "pc_status_ack",
+  "requestId": "5b8e2f4a-91c7-4d36-a0b5-6e3c7d19f842",
+  "status": "ok",
+  "data": {
+    "cpu": 25,
+    "memoryUsed": 6144,
+    "memoryTotal": 16384,
+    "diskFree": 200,
+    "diskTotal": 931,
+    "uptime": 93784,
+    "battery": 76,
+    "charging": true
+  }
+}

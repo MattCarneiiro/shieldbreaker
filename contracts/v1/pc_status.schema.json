@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 state of the PC",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["pc_status", "pc_status_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": { "enum": ["ok", "failed", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["memoryUsed", "memoryTotal", "diskFree", "diskTotal", "uptime"],
+      "properties": {
+        "cpu": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "memoryUsed": { "type": "integer", "minimum": 0 },
+        "memoryTotal": { "type": "integer", "minimum": 1 },
+        "diskFree": { "type": "integer", "minimum": 0 },
+        "diskTotal": { "type": "integer", "minimum": 1 },
+        "uptime": { "type": "integer", "minimum": 0 },
+        "battery": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "charging": { "type": "boolean" }
+      },
+      "dependentRequired": { "battery": ["charging"], "charging": ["battery"] }
+    }
+  },
+  "if": { "properties": { "type": { "const": "pc_status_ack" } } },
+  "then": {
+    "required": ["status"],
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "properties": { "status": false, "data": false } }
+}

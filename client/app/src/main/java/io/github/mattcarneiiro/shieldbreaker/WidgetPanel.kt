@@ -23,6 +23,10 @@ internal class WidgetPanel(
     private var editable = false
     private var status = LiveStatus(context.getString(R.string.disconnected), R.color.ink_soft)
     private var running = false
+    private var pc: PcState = PcState.Offline
+
+    /** A tap on the load of the PC while it shows no values. */
+    var onExplain: () -> Unit = {}
     private val tick = object : Runnable {
         override fun run() {
             refresh(DeckWidget.CLOCK)
@@ -36,7 +40,7 @@ internal class WidgetPanel(
         container.removeAllViews()
         rows.clear()
         container.visibility = if (widgets.isEmpty()) View.GONE else View.VISIBLE
-        (container as? ShardGrid)?.columns = widgets.size.coerceIn(1, 3)
+        (container as? ShardGrid)?.columns = across(widgets.size)
         for (widget in widgets) container.addView(row(widget, editable))
         widgets.forEach(::refresh)
     }
@@ -47,6 +51,11 @@ internal class WidgetPanel(
         status = next
         refresh(DeckWidget.CONNECTION)
         refresh(DeckWidget.UPTIME)
+    }
+
+    fun load(next: PcState) {
+        pc = next
+        refresh(DeckWidget.PCLOAD)
     }
 
     fun start() {
@@ -70,6 +79,8 @@ internal class WidgetPanel(
 
     private fun refresh(widget: DeckWidget) {
         val (card, value) = rows[widget] ?: return
+        // Its own view speaks for it, without telling a screen reader about each reading.
+        if (card is PcCluster) return card.update(pc)
         val time = Date(now())
         val (text, color) = when (widget) {
             DeckWidget.CLOCK -> "${DateFormat.getTimeFormat(context).format(time)}\n" +
@@ -80,6 +91,7 @@ internal class WidgetPanel(
                 else -> context.getString(R.string.widget_uptime_value,
                     s / 86400, s / 3600 % 24, s / 60 % 60, s % 60) to R.color.ink
             }
+            DeckWidget.PCLOAD -> return
         }
         value.text = if (widget == DeckWidget.CLOCK) twoTone(context, text) else text
         value.setTextColor(context.role(color))
@@ -88,20 +100,27 @@ internal class WidgetPanel(
 
     private fun row(widget: DeckWidget, editable: Boolean): View {
         // Three beside the controller leave little room for a long word.
-        val three = shown.size > 2
+        val across = across(shown.size)
+        val three = across > 2
         val narrow = three && context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val value = Look.text(context, R.color.ink, if (narrow) 15f else if (three) 17f else 20f, facet = true).apply {
             setLineSpacing(0f, 1.1f)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        val card = LinearLayout(context).apply {
+        val heading = Look.text(context, R.color.ink_soft, 13f).apply {
+            setText(title(widget))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val card: LinearLayout = if (widget == DeckWidget.PCLOAD)
+            PcCluster(context, listOf(PcMeter.CPU, PcMeter.MEMORY), compact = true).also { cluster ->
+                cluster.onExplain = { onExplain() }
+                cluster.addView(heading, 0)
+            }
+        else LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             isFocusable = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            addView(Look.text(context, R.color.ink_soft, 13f).apply {
-                setText(title(widget))
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            })
+            addView(heading)
             addView(value)
         }
         val name = context.getString(title(widget))
@@ -110,8 +129,9 @@ internal class WidgetPanel(
             orientation = LinearLayout.VERTICAL
             // The sides between the pieces lean, so the text stays clear of them.
             val lean = if (shown.size == 1) 0 else dp(if (narrow) 6 else 10)
-            val first = widget == shown.first()
-            val last = widget == shown.last()
+            val at = shown.indexOf(widget)
+            val first = at % across == 0
+            val last = at % across == across - 1 || at == shown.lastIndex
             setPadding(dp(if (narrow) 20 else 24) + if (first) 0 else lean, dp(16),
                 dp(12) + if (last) 0 else lean, dp(16))
             addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -129,18 +149,23 @@ internal class WidgetPanel(
     companion object {
         private const val MINUTE = 60_000L
 
+        // Four make two rows of two. Three in a row and one alone would look broken.
+        private fun across(count: Int) = if (count == 4) 2 else count.coerceIn(1, 3)
+
         fun removeTag(widget: DeckWidget) = "remove_${widget.id}"
 
         fun title(widget: DeckWidget) = when (widget) {
             DeckWidget.CLOCK -> R.string.widget_clock
             DeckWidget.CONNECTION -> R.string.widget_connection
             DeckWidget.UPTIME -> R.string.widget_uptime
+            DeckWidget.PCLOAD -> R.string.widget_pcload
         }
 
         fun icon(widget: DeckWidget) = when (widget) {
             DeckWidget.CLOCK -> R.drawable.glyph_clock
             DeckWidget.CONNECTION -> R.drawable.glyph_link
             DeckWidget.UPTIME -> R.drawable.glyph_pc
+            DeckWidget.PCLOAD -> R.drawable.glyph_status
         }
     }
 }
