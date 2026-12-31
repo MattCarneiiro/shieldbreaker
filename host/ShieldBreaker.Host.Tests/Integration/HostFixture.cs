@@ -204,6 +204,11 @@ internal sealed class HostFixture : IAsyncDisposable
                 Did($"input {inputs.Length}");
                 return (uint)inputs.Length;
             }, _ => false, () => false, () => false, () => false),
+            Programs = new(() =>
+            [
+                new("{6D809377-6AF0-444B-8957-A3773F02200E}\\Example\\editor.exe", "Example editor", null),
+                new("Example.Mail_8wekyb3d8bbwe!App", "Mail", null)
+            ], _ => Did("program")),
             Docker = () => new DockerEngine(docker),
             Wsl = () => new WslDistributions(Path.Combine(root, "wsl.exe"),
                 () => new("{a}", [new("{a}", "Ubuntu", 1, 0x8), new("{b}", "Debian", 1, 0)]),

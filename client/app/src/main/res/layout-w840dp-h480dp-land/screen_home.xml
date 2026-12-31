@@ -43,10 +43,17 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:drawableStart="@drawable/glyph_plus" android:text="@string/page_fill" />
     </LinearLayout>
-    <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/open_input"
-        app:form="key"
-        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
-        android:drawableStart="@drawable/glyph_mouse" android:text="@string/input_title" />
+    <io.github.mattcarneiiro.shieldbreaker.ShardGrid android:id="@+id/home_remote" android:columnCount="2"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/open_input"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_mouse" android:text="@string/input_title" />
+        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/open_programs"
+            app:form="key"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/glyph_programs" android:text="@string/programs_title" />
+    </io.github.mattcarneiiro.shieldbreaker.ShardGrid>
     <io.github.mattcarneiiro.shieldbreaker.ShardGrid android:id="@+id/widget_controls"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="6dp" android:visibility="gone" />

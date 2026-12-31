@@ -54,6 +54,9 @@ public sealed class ContractTests
         })
             await Match(tablet, name);
 
+        // The first request starts the reading of the Start menu.
+        await Match(tablet, "programs_list", ready: reply => reply["status"]!.GetValue<string>() != "loading");
+        await Match(tablet, "programs_open");
         await Tasks(host, tablet);
         await Agents(host, tablet);
 

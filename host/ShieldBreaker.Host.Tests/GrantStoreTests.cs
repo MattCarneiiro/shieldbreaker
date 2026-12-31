@@ -402,6 +402,7 @@ public sealed class GrantStoreTests : IDisposable
         StartScript = _ => null,
         MacroConditions = new MacroEnvironment(_ => false, _ => false, () => new TimeOnly(12, 0), () => null),
         Foreground = () => null,
+        Programs = new(() => [], _ => Did("program")),
         Docker = () => new DockerEngine(new FakeDocker()),
         Wsl = () => new WslDistributions(In("wsl.exe"), () => new("", []), (_, _) => new(0, ""u8.ToArray()), _ => Did("wsl")),
         VsCode = () => new VsCodeOpen([], _ => false, _ => Did("vscode")),

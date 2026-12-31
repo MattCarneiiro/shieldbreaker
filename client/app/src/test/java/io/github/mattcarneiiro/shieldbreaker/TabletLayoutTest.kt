@@ -211,6 +211,45 @@ abstract class TabletGallery {
             activity.input.field.setText("Olá! Esta nota foi escrita no tablet.")
             shot("input")
             click(R.id.back_to_deck)
+            val programs = SmallRequests()
+            fun program(number: Int, name: String) = """{"id":"%016x","name":"$name"}""".format(number)
+            val found = listOf("Bloco de Notas", "Calculadora", "Câmera", "Configurações", "Editor de registro",
+                "Ferramenta de Captura", "Fotos", "Gerenciador de Tarefas", "Microsoft Edge", "Painel de Controle",
+                "Prompt de Comando", "Visual Studio Installer - A program with a very long name (2)", "Windows Terminal") +
+                List(60) { "Programa %02d".format(it) }
+            fun listed(status: String, data: String? = null) {
+                val call = requireNotNull(programs.take())
+                val sent = call.encode().decodeToString()
+                fun value(name: String) = Regex("\"$name\":\"([^\"]+)\"").find(sent)!!.groupValues[1]
+                requireNotNull(call.decode(("""{"version":1,"type":"${value("type")}_ack",""" +
+                    """"requestId":"${value("requestId")}","status":"$status"""" +
+                    (if (data == null) "}" else ""","data":$data}""")).toByteArray()))()
+                idle()
+            }
+            activity.getSharedPreferences("programs", android.content.Context.MODE_PRIVATE).edit()
+                .putString("%016x".format(1), "Calculadora").putString("%016x".format(8), "Microsoft Edge")
+                .putString("%016x".format(999), "Old game").apply()
+            activity.programs.attach(programs)
+            click(R.id.control_programs)
+            shot("programs-loading")
+            listed("ok", """{"version":"aaaaaaaaaaaaaaaa","total":${found.size},"from":0,"programs":[""" +
+                found.mapIndexed(::program).joinToString(",") + "]}")
+            shot("programs")
+            activity.programs.field.setText("co")
+            shot("programs-search")
+            activity.programs.field.setText("nothing like this")
+            shot("programs-no-match")
+            activity.programs.field.setText("")
+            click(R.id.back_to_deck)
+            click(R.id.control_programs)
+            listed("blocked")
+            shot("programs-blocked")
+            click(R.id.back_to_deck)
+            shot("control-programs-blocked")
+            activity.programs.detach()
+            click(R.id.control_programs)
+            shot("programs-offline")
+            click(R.id.back_to_deck)
             activity.remote.update(setOf(RemoteAction.MEDIA_PLAY_PAUSE, RemoteAction.OPEN_NOTEPAD, RemoteAction.OPEN_TARGET_1))
             root.findViewById<ControllerView>(R.id.control_pad).keys.last().first.performClick()
             activity.remote.complete(requireNotNull(actions.processNext(0) { ProbeReply(feedback = ActionFeedback(ActionStatus.DENIED)) }))

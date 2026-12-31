@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "type": "programs_list_ack",
+  "requestId": "1b7c2f9e-4a3d-4e51-9c0a-6f2b8d41a7c3",
+  "status": "ok",
+  "data": {
+    "version": "06449b53845bbba4",
+    "total": 2,
+    "from": 0,
+    "programs": [
+      { "id": "a4f86c1991922d8b", "name": "Example editor" },
+      { "id": "b13f21b52dd1787d", "name": "Mail" }
+    ]
+  }
+}
