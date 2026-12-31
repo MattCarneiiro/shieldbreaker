@@ -4,6 +4,7 @@
 
 - Added the mouse and the keyboard of the PC to the tablet: a surface that moves, clicks and scrolls, a field that sends text, and pieces for the usual keys. Each has its own permission, `input.mouse` and `input.keyboard`, and neither can use the windows of ShieldBreaker (U-005).
 - Made every answer of the PC arrive about 40 ms sooner. The Host sends it in one piece, and neither side holds small messages back (U-005).
+- Hid the places of the app while the keyboard of the tablet is open, because they overlapped in landscape. Turning the tablet no longer opens the keyboard (U-005).
 - Gave ShieldBreaker its own look on the tablet and on Windows: a matte shell that breaks open and shows the glass and the light under it, with its own icons and typeface. The app now has the places Home, Control, Projects and Agents, and a **+** button with a catalogue for your pages. Every piece answers a touch at once and shows when it waits for the PC. The Windows program shows the connection, switches for the permissions in groups, and the same look in its settings, messages and icon. Saved pages, permissions and the layout file stay as they were (UI-009).
 - Added a settings window to the Windows program. It pairs and forgets the tablet, edits projects, tasks, slots, servers and agents, and applies the changes without a restart of the program (U-004).
 - Added automatic connection on the tablet: after **Connect**, the app connects over USB or Wi-Fi each time it is on the screen and selects the last project again, until you tap **Disconnect** (U-003).

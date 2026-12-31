@@ -13,9 +13,11 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Build
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import kotlin.math.hypot
@@ -38,6 +40,23 @@ class PlateLayout(context: Context, attrs: AttributeSet) : FrameLayout(context, 
     internal fun applyTheme() {
         plate = null
         invalidate()
+    }
+
+    /** The places give their room to the keyboard of the tablet. In landscape they would not fit above it. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        findViewById<View>(R.id.dock)?.visibility = if (keyboard() > dp(100)) View.GONE else View.VISIBLE
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    // Asked from the window, because old versions of Android make this view smaller without telling it why.
+    @Suppress("DEPRECATION")
+    internal var keyboard: () -> Int = {
+        val insets = rootWindowInsets
+        when {
+            insets == null -> 0
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> insets.getInsets(WindowInsets.Type.ime()).bottom
+            else -> insets.systemWindowInsetBottom - insets.stableInsetBottom
+        }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

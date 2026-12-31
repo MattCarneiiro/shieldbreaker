@@ -1,6 +1,7 @@
 package io.github.mattcarneiiro.shieldbreaker
 
 import android.os.Bundle
+import android.os.Looper
 import android.view.View
 import android.view.WindowInsetsController
 import android.view.WindowManager
@@ -10,6 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
 
@@ -44,6 +46,24 @@ class FullscreenTest {
             assertEquals("Exit fullscreen", toggle.contentDescription)
             assertEquals("Disconnected", activity.findViewById<TextView>(R.id.connection).text)
             assertEquals("Pads tested · 1/4", activity.findViewById<TextView>(R.id.progress_label).text)
+        }
+    }
+
+    @Test
+    fun thePlacesGiveTheirRoomToTheKeyboard() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val dock = activity.findViewById<View>(R.id.dock)
+            val plate = activity.findViewById<PlateLayout>(R.id.plate)
+            fun keyboard(height: Int) {
+                plate.keyboard = { height }
+                plate.requestLayout()
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            keyboard(800)
+            assertEquals(View.GONE, dock.visibility)
+            keyboard(0)
+            assertEquals(View.VISIBLE, dock.visibility)
         }
     }
 
