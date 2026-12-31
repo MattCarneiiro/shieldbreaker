@@ -10,6 +10,7 @@ internal static class GrantRisk
         "task.run" or "test.run" or "build.run" => "Risk: runs code of the project with your rights.",
         "input.mouse" => "Risk: the tablet can click in any program of this PC.",
         "input.keyboard" => "Risk: the tablet can type in any program of this PC.",
+        "app.screen" => "Risk: the tablet can start the programs that are on its screen.",
         "app.open" => "Risk: the tablet can start any program of the Start menu.",
         "pc.screenshot" => "Risk: saves what is on your screen, private things too.",
         "pc.sleep" => "Risk: stops the PC until someone wakes it there.",

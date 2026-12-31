@@ -44,6 +44,7 @@ public sealed class DesignTests
     [InlineData("pc.lock", "This PC")]
     [InlineData("keyboard.find", "Apps and keys")]
     [InlineData("app.notepad", "Apps and keys")]
+    [InlineData("app.screen", "Apps and keys")]
     [InlineData("open.slot1", "Files, scripts and macros")]
     [InlineData("script.slot1", "Files, scripts and macros")]
     [InlineData("macro.slot1", "Files, scripts and macros")]
