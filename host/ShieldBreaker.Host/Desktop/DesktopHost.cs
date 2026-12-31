@@ -115,6 +115,9 @@ internal sealed class DesktopHost : IAsyncDisposable
     /// <summary>Null while the Host does not run.</summary>
     internal HostGrants? Grants => services?.Grants;
 
+    /// <summary>Null while the Host does not run.</summary>
+    internal GrantAsks? Asks => services?.Asks;
+
     /// <summary>The ShieldBreaker folder of the current user, with the configuration files.</summary>
     internal string Folder => environment.Folder;
 
@@ -245,6 +248,7 @@ internal sealed class DesktopHost : IAsyncDisposable
             var started = new HostServices(environment.Folder, log, paired: true, environment.Devices);
             try
             {
+                started.Asks.HasWindow = true;
                 started.ReportConfiguration();
                 // Before any connection opens, so the tablet never sees a state that the owner did not leave.
                 GrantStore.Attach(started.Grants, environment.Folder, pairing.ClientPin, log.WriteLine);

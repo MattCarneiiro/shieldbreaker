@@ -21,7 +21,7 @@ internal sealed interface DevOutcome<out T> {
  * and never resend a request that changes something on the PC.
  */
 internal abstract class DevRequest<T : Any>(
-    private val type: String,
+    val type: String,
     private val arguments: Map<String, String> = emptyMap(),
     val maxReplyBytes: Int = ProbeRequest.MAX_BYTES,
     private val id: UUID = UUID.randomUUID()

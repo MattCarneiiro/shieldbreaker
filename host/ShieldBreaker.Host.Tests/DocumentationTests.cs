@@ -157,6 +157,7 @@ public sealed partial class DocumentationTests : IDisposable
             new InputPointerHandler(input),
             new InputTextHandler(input),
             new InputKeyHandler(input),
+            new GrantAskRequest(() => null!),
             new DockerListRequest(docker, listed),
             new DockerControlRequest(docker, listed, TextWriter.Null),
             new TaskListHandler([], runner),

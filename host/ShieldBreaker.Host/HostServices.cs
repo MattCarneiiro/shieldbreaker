@@ -51,6 +51,7 @@ internal sealed class HostServices : IDisposable
     private readonly AgentHub agents;
     private readonly RemoteInput input;
     private readonly DevRequests dev;
+    private readonly GrantAsks asks;
     // Made with the first paired listener.
     private SharedSession? shared;
 
@@ -110,8 +111,9 @@ internal sealed class HostServices : IDisposable
         var wsl = pc.Wsl();
         var gitChanges = pc.GitChanges();
         var listedChanges = new GitListed();
-        input = new RemoteInput(pc.Input, TimeProvider.System);
+        input = new RemoteInput(pc.Input, TimeProvider.System, () => asks?.Current is not null);
         dev = new DevRequests(
+            new GrantAskRequest(() => asks!),
             new InputPointerHandler(input),
             new InputTextHandler(input),
             new InputKeyHandler(input),
@@ -146,11 +148,15 @@ internal sealed class HostServices : IDisposable
             new AgentApprovalHandler(agents),
             new AgentAnswerHandler(agents));
         Grants = new HostGrants(registry, dev);
+        asks = new GrantAsks(Grants, dev.Types, pc.Input.Locked, TimeProvider.System, output);
     }
 
     internal DevRequests Requests => dev;
 
     internal HostGrants Grants { get; }
+
+    /// <summary>The questions of the tablet that the person at the PC answers.</summary>
+    internal GrantAsks Asks => asks;
 
     /// <summary>Running work that an exit of the Host would end: a task, or an agent in a turn.</summary>
     internal bool HasRunningWork => taskRunner.Latest is { State: RunState.Running } ||
@@ -163,7 +169,7 @@ internal sealed class HostServices : IDisposable
     {
         Func<string?> activeProfile = () => profiles?.Profiles.Resolve(devices.Foreground);
         return new(output, port, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
-            activeProfile: activeProfile, workspaces: workspaces, gitStatus: gitStatus, dev: dev,
+            activeProfile: activeProfile, workspaces: workspaces, gitStatus: gitStatus, dev: dev, sessionClosed: asks.End,
             // The program opens USB and Wi-Fi from two tasks, and both must get the same object.
             session: pairing is null ? null : LazyInitializer.EnsureInitialized(ref shared,
                 () => new SharedSession(new ProbeProtocol(registry, activeProfile, gitStatus, dev))));

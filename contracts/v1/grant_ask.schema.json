@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 question for a permission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["grant_ask", "grant_ask_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "for": { "type": "string", "maxLength": 64, "pattern": "^([a-z][a-z0-9]{0,30}\\.[a-z][a-z0-9]{0,30}|[a-z][a-z0-9_]{1,31})$" },
+    "status": { "enum": ["waiting", "allowed", "declined", "busy", "unknown", "unavailable"] }
+  },
+  "if": { "properties": { "type": { "const": "grant_ask_ack" } } },
+  "then": { "required": ["status"], "maxProperties": 4 },
+  "else": { "required": ["for"], "properties": { "status": false } }
+}

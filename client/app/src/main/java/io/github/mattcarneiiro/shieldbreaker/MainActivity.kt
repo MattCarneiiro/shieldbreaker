@@ -58,6 +58,8 @@ class MainActivity : Activity() {
     internal lateinit var input: InputScreen
     /** What asks the PC by itself. Add a part when its screen is built. */
     internal val parts = mutableListOf<PcPart>()
+    /** A screen calls its ask to have the PC allow something. */
+    internal lateinit var permissions: PermissionAsk
     // Where the mouse and keyboard were opened, because Back leads there.
     private var inputFrom = Screen.DECK
     private lateinit var projectPanels: List<ProjectPanel>
@@ -158,6 +160,11 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.add_target).setOnClickListener { chooseTarget() }
         findViewById<View>(R.id.add_page).setOnClickListener { editPage(false) }
         input = InputScreen(findViewById(R.id.input_screen), remote, wide)
+        permissions = PermissionAsk(remote).also(parts::add)
+        remote.onAsk = permissions::ask
+        devMenu.onAskPc = permissions::ask
+        permissions.onAllowed += remote::granted
+        permissions.onAllowed += input::granted
         for (id in listOf(R.id.open_input, R.id.control_input)) findViewById<View>(id).setOnClickListener {
             inputFrom = screen
             show(Screen.INPUT)

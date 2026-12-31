@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added **Ask the PC** to what the PC blocks: a window there, which never takes the focus, lets its owner allow or refuse with one click. The tablet only asks. While a question is open it moves and types nothing on the PC (U-009).
 - Added the mouse and the keyboard of the PC to the tablet: a surface that moves, clicks and scrolls, a field that sends text, and pieces for the usual keys. Each has its own permission, `input.mouse` and `input.keyboard`, and neither can use the windows of ShieldBreaker (U-005).
 - Made every answer of the PC arrive about 40 ms sooner. The Host sends it in one piece, and neither side holds small messages back (U-005).
 - Hid the places of the app while the keyboard of the tablet is open, because they overlapped in landscape. Turning the tablet no longer opens the keyboard (U-005).

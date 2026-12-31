@@ -49,7 +49,7 @@ public sealed class SessionTests
         var types = host.Services.Requests.Types;
         Assert.All(types.Keys, type => Assert.Contains(type, Contracts.Messages()));
         // These have no grant of their own. A new one must be added here on purpose.
-        Assert.Equal(["agent_notices", "servers_status", "tasks_list"],
+        Assert.Equal(["agent_notices", "grant_ask", "servers_status", "tasks_list"],
             types.Where(entry => entry.Value is null).Select(entry => entry.Key).Order(StringComparer.Ordinal));
 
         var tablet = await host.Open();

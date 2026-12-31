@@ -414,13 +414,27 @@ internal class InputScreen(private val container: LinearLayout, private val remo
         }
         val pointer = kind == InputKind.POINTER
         when {
-            outcome == DevOutcome.Blocked -> remote.caution(context.getString(R.string.input_blocked),
-                context.getString(R.string.pc_grant, context.getString(if (pointer) R.string.input_mouse_grant else R.string.input_keyboard_grant)))
+            outcome == DevOutcome.Blocked -> remote.refused(context.getString(R.string.input_blocked),
+                context.getString(R.string.pc_grant, context.getString(if (pointer) R.string.input_mouse_grant else R.string.input_keyboard_grant)),
+                if (pointer) MOUSE else KEYBOARD, context.getString(if (pointer) R.string.ask_name_mouse else R.string.ask_name_keyboard))
+            // While a question is open the PC takes no input, and the bar says that it waits there.
+            status == InputStatus.PROTECTED && remote.waitingForPc -> remote.leave()
             status == InputStatus.PROTECTED -> remote.caution(context.getString(R.string.input_protected),
                 context.getString(R.string.input_protected_hint))
             else -> remote.caution(context.getString(if (pointer) R.string.input_mouse_failed else R.string.input_keyboard_failed),
                 context.getString(R.string.input_failed_hint))
         }
+    }
+
+    /** The PC just allowed it, so the lock goes before the next touch. */
+    fun granted(what: String) {
+        when (what) {
+            MOUSE -> surface.locked = false
+            KEYBOARD -> lockKeys(false)
+            else -> return
+        }
+        refused = false
+        warned = false
     }
 
     /** The small keys turn dark. Only Send has room for the lock. */
@@ -432,6 +446,8 @@ internal class InputScreen(private val container: LinearLayout, private val remo
     private companion object {
         // Well below the two seconds after which the PC lets the button go.
         const val KEEP_MILLIS = 500L
+        const val MOUSE = "input.mouse"
+        const val KEYBOARD = "input.keyboard"
         val ARROWS = setOf(PcKey.LEFT, PcKey.UP, PcKey.DOWN, PcKey.RIGHT)
     }
 }

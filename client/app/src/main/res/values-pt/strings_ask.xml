@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ask_pc">Pedir ao PC</string>
+    <string name="ask_pc_for">Pedir ao PC para permitir: %1$s</string>
+    <string name="ask_cancel">Cancelar o pedido ao PC</string>
+    <string name="ask_waiting">Responda no PC</string>
+    <string name="ask_waiting_detail">Esperando permissão: %1$s</string>
+    <string name="ask_allowed">Permitido no PC</string>
+    <string name="ask_allowed_detail">Você já pode usar: %1$s</string>
+    <string name="ask_declined">O PC não permitiu</string>
+    <string name="ask_declined_hint">Disseram não ou ninguém respondeu. Você pode pedir de novo em um minuto.</string>
+    <string name="ask_busy">O PC já tem outra pergunta aberta</string>
+    <string name="ask_busy_hint">Responda lá e peça de novo.</string>
+    <string name="ask_unavailable">Não dá para perguntar ao PC agora</string>
+    <string name="ask_unavailable_hint">Permita no ShieldBreaker do PC.</string>
+    <string name="ask_name_mouse">Mouse</string>
+    <string name="ask_name_keyboard">Teclado</string>
+    <string name="ask_name_vscode">Abrir no VS Code</string>
+    <string name="ask_name_docker">Contêineres do Docker</string>
+    <string name="ask_name_docker_control">Iniciar e parar contêineres</string>
+    <string name="ask_name_tasks">Tarefas</string>
+    <string name="ask_name_tests">Testes</string>
+    <string name="ask_name_builds">Builds</string>
+    <string name="ask_name_logs">Saída das execuções</string>
+    <string name="ask_name_wsl">Distribuições do WSL</string>
+    <string name="ask_name_wsl_open">Abrir o WSL</string>
+    <string name="ask_name_git">Mudanças do Git</string>
+    <string name="ask_name_agents">Ver os agentes</string>
+    <string name="ask_name_agent_prompt">Pedidos aos agentes</string>
+    <string name="ask_name_agent_approve">Responder aos agentes</string>
+    <string name="ask_name_agent_cancel">Parar os agentes</string>
+    <string name="ask_name_tool">Esta ferramenta</string>
+</resources>

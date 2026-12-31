@@ -37,6 +37,8 @@ public sealed class ContractTests
         }
         var tablet = await host.Open();
         await Match(tablet, "heartbeat");
+        // Before the grants below, so that the question opens. Allowing its permission ends it.
+        await Match(tablet, "grant_ask");
         foreach (string action in new[]
         {
             "counter.increment", "keyboard.selectall", "app.notepad", "open.slot1", "script.slot1", "macro.slot1",

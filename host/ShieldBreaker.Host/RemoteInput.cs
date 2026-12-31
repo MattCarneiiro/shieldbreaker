@@ -38,7 +38,7 @@ internal sealed record InputDevice(
         }
     }
 
-    private static bool IsOwn(IntPtr window)
+    internal static bool IsOwn(IntPtr window)
     {
         if (window == IntPtr.Zero) return false;
         _ = GetWindowThreadProcessId(window, out uint process);
@@ -81,9 +81,11 @@ internal sealed record InputDevice(
 
 /// <summary>
 /// Moves the pointer, clicks, types and presses keys for the tablet. Nothing reaches the windows of this program, so
-/// the tablet can't give itself a permission. A held button ends by itself, because the connection can end first.
+/// the tablet can't give itself a permission. While a question of the tablet waits for the person at the PC, it moves
+/// and presses nothing at all, so it can't answer the question or move the pointer of that person onto a button.
+/// A held button ends by itself, because the connection can end first.
 /// </summary>
-internal sealed class RemoteInput(InputDevice device, TimeProvider time) : IDisposable
+internal sealed class RemoteInput(InputDevice device, TimeProvider time, Func<bool>? asking = null) : IDisposable
 {
     internal static readonly TimeSpan LongestHold = TimeSpan.FromSeconds(2);
 
@@ -128,6 +130,9 @@ internal sealed class RemoteInput(InputDevice device, TimeProvider time) : IDisp
     {
         lock (gate)
         {
+            // Letting go stays possible. A held button is not kept down, so it ends by itself.
+            if (action != "up" && asking?.Invoke() == true)
+                return action == "move" && x == 0 && y == 0 ? "done" : "protected";
             // Every request of a tablet that is still there keeps the button down.
             hold?.Change(LongestHold, Timeout.InfiniteTimeSpan);
             if (action != "up" && device.Locked()) return "failed";
@@ -187,7 +192,8 @@ internal sealed class RemoteInput(InputDevice device, TimeProvider time) : IDisp
     }
 
     /// <summary>A key that the person at the PC holds would turn the text into shortcuts.</summary>
-    private string? Refusal(bool leaves = false) => device.Locked() ? "failed" : !leaves && device.OwnWindowInFront() ? "protected"
+    private string? Refusal(bool leaves = false) => device.Locked() ? "failed"
+        : asking?.Invoke() == true || !leaves && device.OwnWindowInFront() ? "protected"
         : new[] { Shift, Control, Alt, Windows, RightWindows }.Any(device.IsDown) ? "failed" : null;
 
     private string Sent(Input[] inputs)
