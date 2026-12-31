@@ -131,6 +131,7 @@ internal sealed class HostServices : IDisposable
             new WslListRequest(wsl),
             new WslOpenRequest(wsl),
             new ServersStatusRequest(servers),
+            new SlotsListRequest(registry, targets?.Targets ?? [], scripts?.Scripts ?? [], macros?.Macros ?? []),
             new AgentListHandler(agents),
             new AgentSavedHandler(savedAgents),
             new AgentResumeHandler(savedAgents),

@@ -207,6 +207,14 @@ On `ok`, `data.servers` lists up to 8 servers in the order of the Host's file. E
 
 The reply frame can be up to 2048 bytes. The Host checks all servers in parallel within 1.2 seconds. Upgrade the Host first, because an older Host closes the connection on this type.
 
+## Version 1 · Slot list
+
+[slots_list](v1/slots_list.json) is a [developer request](#version-1--developer-requests) with no arguments and no grant. The PC owner opts in by filling slots on the Host. [slots_list_ack](v1/slots_list_ack.json) has the status `ok`. See the [schema](v1/slots_list.schema.json).
+
+`data.slots` lists up to 12 filled slots. Each has an `id`, which is the action ID of the slot, such as `open.slot1`, `script.slot2` or `macro.slot3`. It also has a `name` only when the owner already allows that action: the file or folder name of a target, the script name without its extension, or the `name` of a macro. A macro without one has no `name`. A name has at most 40 characters without control characters. It is never a path. A slot that is not listed is empty.
+
+The reply frame can be up to 4096 bytes. The tablet asks after it connects and when the allowed actions change. Upgrade the Host first, because an older Host closes the connection on this type.
+
 ## Version 1 · Agent list
 
 [agents_list](v1/agents_list.json) is a [developer request](#version-1--developer-requests) with no arguments that needs the `agent.read` grant. [agents_list_ack](v1/agents_list_ack.json) has the status `ok`, `no_project` or `blocked`. On `ok`, `data` holds the `project` and at most four `agents`. Each has a unique `name`, the `kind` `codex` or `claude_code`, and `available`, which is false when the Host can't start its program. The reply never has a path. See the [schema](v1/agents_list.schema.json).
@@ -400,6 +408,8 @@ Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json
 Test-Json -Path v1/wsl_open_ack.json -SchemaFile v1/wsl_open.schema.json
+Test-Json -Path v1/slots_list.json -SchemaFile v1/slots_list.schema.json
+Test-Json -Path v1/slots_list_ack.json -SchemaFile v1/slots_list.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

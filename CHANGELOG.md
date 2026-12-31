@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Named the numbered slots on the tablet after the file, folder, script or macro of the PC, and hid the empty ones. A name comes only with its permission and stays in the memory of the tablet. A macro can have a `name`, which keeps its grant. Upgrade the Host first (U-008).
 - Added the mouse and the keyboard of the PC to the tablet: a surface that moves, clicks and scrolls, a field that sends text, and pieces for the usual keys. Each has its own permission, `input.mouse` and `input.keyboard`, and neither can use the windows of ShieldBreaker (U-005).
 - Made every answer of the PC arrive about 40 ms sooner. The Host sends it in one piece, and neither side holds small messages back (U-005).
 - Hid the places of the app while the keyboard of the tablet is open, because they overlapped in landscape. Turning the tablet no longer opens the keyboard (U-005).

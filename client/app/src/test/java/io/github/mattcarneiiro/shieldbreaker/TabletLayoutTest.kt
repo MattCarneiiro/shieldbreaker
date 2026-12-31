@@ -159,6 +159,24 @@ abstract class TabletGallery {
             dialog("dialog-pages") { root.findViewById<View>(R.id.pages).performClick() }
             root.findViewById<ViewGroup>(R.id.tabs).getChildAt(2).performClick()
             shot("page-empty")
+            // The PC says what is in its slots.
+            val pc = SmallRequests()
+            val slots = activity.parts.filterIsInstance<PcSlots>().single()
+            slots.attach(pc)
+            fun filled(list: String) {
+                val call = requireNotNull(pc.take())
+                val id = Regex("\"requestId\":\"([^\"]+)\"").find(call.encode().decodeToString())!!.groupValues[1]
+                requireNotNull(call.decode(("""{"version":1,"type":"slots_list_ack","requestId":"$id","status":"ok",""" +
+                    """"data":{"slots":[$list]}}""").toByteArray()))()
+                idle()
+            }
+            filled("""{"id":"open.slot1","name":"Reports"},{"id":"open.slot2","name":"Quarterly report 2026 final.xlsx"},""" +
+                """{"id":"open.slot3"},{"id":"script.slot1","name":"sync_photos_to_external_drive"},""" +
+                """{"id":"script.slot2","name":"backup"},{"id":"macro.slot1","name":"Start the day"},""" +
+                """{"id":"macro.slot2","name":"Modo gravação"}""")
+            click(R.id.place_home)
+            root.findViewById<ViewGroup>(R.id.tabs).getChildAt(1).performClick()
+            dialog("dialog-button-slots") { activity.tiles.getChildAt(2).performLongClick() }
             click(R.id.place_control)
             shot("control")
             click(R.id.control_input)
@@ -179,6 +197,15 @@ abstract class TabletGallery {
             shot("control-done")
             click(R.id.place_add)
             shot("add")
+            slots.ask()
+            filled("")
+            shot("add-empty")
+            click(R.id.place_control)
+            shot("control-empty")
+            click(R.id.place_home)
+            root.findViewById<ViewGroup>(R.id.tabs).getChildAt(1).performClick()
+            activity.tiles.getChildAt(2).performClick()
+            shot("page-empty-slot")
             click(R.id.place_projects)
             shot("projects")
             click(R.id.place_agents)

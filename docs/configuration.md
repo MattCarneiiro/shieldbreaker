@@ -67,6 +67,7 @@ Steps for the **Run PC macro** buttons. At most 16 KB.
   "macros": [
     {
       "slot": 1,
+      "name": "Start the day",
       "steps": [
         { "if": { "running": "notepad" }, "then": [ { "action": "keyboard.selectall" } ], "else": [ { "action": "app.notepad" } ] },
         { "delayMs": 1500 },
@@ -78,6 +79,7 @@ Steps for the **Run PC macro** buttons. At most 16 KB.
 ```
 
 - `slot` is 1 to 4, each used once.
+- `name` is optional, 1 to 32 characters. The tablet shows it on the button of the allowed macro. Changing it keeps the permission.
 - A step is `action`, `delayMs` or a condition. Action IDs are in the [console reference](console.md#action-grants). A macro can't call a macro.
 - `delayMs` is 50 to 10000. All pauses add up to at most 30000.
 - A macro has 1 to 16 steps and at least one action. Steps and pauses in both branches count.
