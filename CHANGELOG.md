@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Made **Sleep** work on a PC with Modern Standby, where Windows refused the request (EP-U).
 - The Windows program now restarts `adb` when Windows sees the tablet on the cable and `adb` lists no device, as happens after the cable was out or the PC slept (EP-U).
 - Added Portuguese of Brazil to the app on the tablet. The app follows the language of Android and stays in English otherwise. Saved pages and the layout file are the same in both, and a page may now have the name that Home has in another language. The Windows program stays in English (U-011).
 - Added **Programs** to the tablet: every program of the Start menu of the PC, with a search and pinned favourites, and one tap opens it on the PC. It needs the new permission `app.open`, which starts blocked. The tablet gets a short id and a name for each program, never a path (U-006).

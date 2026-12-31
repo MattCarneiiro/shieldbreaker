@@ -143,6 +143,22 @@ public sealed class PcKeyTests
     }
 
     [Theory]
+    [InlineData(true, "screen off")]
+    [InlineData(false, "suspend")]
+    public void SleepTurnsTheScreenOffOnlyWithModernStandby(bool modernStandby, string expected)
+    {
+        var done = new List<string>();
+        bool Act(string what)
+        {
+            done.Add(what);
+            return true;
+        }
+
+        Assert.True(PowerDevice.PutToSleep(modernStandby, () => Act("screen off"), () => Act("suspend")));
+        Assert.Equal([expected], done);
+    }
+
+    [Theory]
     [InlineData("pc.screenoff", "screen off")]
     [InlineData("pc.sleep", "sleep")]
     public void TheScreenAndSleepWaitForTheAnswerToLeave(string id, string done)

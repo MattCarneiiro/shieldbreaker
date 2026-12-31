@@ -16,9 +16,31 @@ internal sealed record PowerDevice(Func<bool> Lock, Func<bool> ScreenOff, Func<b
 
     internal static PowerDevice Windows { get; } = new(
         () => OperatingSystem.IsWindows() && LockWorkStation(),
-        // It returns at once, so a window that hangs can't hold the Host.
-        () => OperatingSystem.IsWindows() && SendNotifyMessage(AllWindows, SystemCommand, MonitorPower, Off),
-        () => OperatingSystem.IsWindows() && SetSuspendState(false, false, false));
+        () => OperatingSystem.IsWindows() && TurnScreenOff(),
+        () => OperatingSystem.IsWindows() && PutToSleep(HasModernStandby(), TurnScreenOff,
+            () => SetSuspendState(false, false, false)));
+
+    /// <summary>
+    /// A PC with Modern Standby has no classic sleep, so Windows refuses that request. There, Windows goes to sleep
+    /// when the screen is turned off.
+    /// </summary>
+    internal static bool PutToSleep(bool modernStandby, Func<bool> screenOff, Func<bool> suspend) =>
+        modernStandby ? screenOff() : suspend();
+
+    // It returns at once, so a window that hangs can't hold the Host.
+    private static bool TurnScreenOff() => SendNotifyMessage(AllWindows, SystemCommand, MonitorPower, Off);
+
+    // AoAc of SYSTEM_POWER_CAPABILITIES, which is 76 bytes long.
+    private static bool HasModernStandby()
+    {
+        const int alwaysOnAlwaysConnected = 20;
+        var capabilities = new byte[128];
+        return GetPwrCapabilities(capabilities) && capabilities[alwaysOnAlwaysConnected] != 0;
+    }
+
+    [DllImport("powrprof.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static extern bool GetPwrCapabilities([Out] byte[] capabilities);
 
     [DllImport("user32.dll", ExactSpelling = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
