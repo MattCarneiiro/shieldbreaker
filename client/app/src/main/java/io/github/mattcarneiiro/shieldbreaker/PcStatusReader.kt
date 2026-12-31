@@ -58,6 +58,11 @@ internal class PcStatusReader : PcPart {
         restart()
     }
 
+    /** The PC just allowed it, so the values come now and not after the long wait. */
+    fun granted(what: String) {
+        if (what == GRANT) restart()
+    }
+
     override fun detach() {
         requests = null
         handler.removeCallbacks(tick)
@@ -86,6 +91,7 @@ internal class PcStatusReader : PcPart {
     }
 
     internal companion object {
+        const val GRANT = "pc.status"
         const val MILLIS = 3_000L
         const val BLOCKED_MILLIS = 15_000L
     }

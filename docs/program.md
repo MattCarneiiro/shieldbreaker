@@ -47,6 +47,10 @@ New settings allow nothing by themselves. But a permission such as `task.run` co
 
 The settings are the [configuration files](configuration.md). A file that you wrote yourself still works. If it has an error, the window shows the error and does not change the file.
 
+## Questions from the tablet
+
+When the tablet [asks for a permission](pc-actions.md#ask-from-the-tablet), a small window opens near the clock. It names the permission and its risk, and closes after a minute. It doesn't take the keyboard from the program that you are using. **Allow** turns the same switch on as **What the tablet may do**, so it stays allowed.
+
 ## Permissions stay
 
 What you allow stays allowed after a restart, until you turn the switch off or choose **Block all**. The program keeps it in `grants.json` for the paired tablet only.

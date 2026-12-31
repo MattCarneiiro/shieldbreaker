@@ -54,6 +54,8 @@ class TabletLandscapePortugueseTest : TabletGallery() {
     @Test fun landscapePortuguese() = render(1920, 1200, "landscape-pt", DeckTheme.ORIGINAL)
 }
 
+private val LONG_NAMES = listOf("Quarterly report 2026 final.xlsx", "sync_photos_to_external_drive")
+
 /** Draws every screen in both positions and both themes to build/reports/tablet and checks what can be touched. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -227,8 +229,8 @@ abstract class TabletGallery {
                     """"data":{"slots":[$list]}}""").toByteArray()))()
                 idle()
             }
-            filled("""{"id":"open.slot1","name":"Reports"},{"id":"open.slot2","name":"Quarterly report 2026 final.xlsx"},""" +
-                """{"id":"open.slot3"},{"id":"script.slot1","name":"sync_photos_to_external_drive"},""" +
+            filled("""{"id":"open.slot1","name":"Reports"},{"id":"open.slot2","name":"${LONG_NAMES[0]}"},""" +
+                """{"id":"open.slot3"},{"id":"script.slot1","name":"${LONG_NAMES[1]}"},""" +
                 """{"id":"script.slot2","name":"backup"},{"id":"macro.slot1","name":"Start the day"},""" +
                 """{"id":"macro.slot2","name":"Modo gravação"}""")
             click(R.id.place_home)
@@ -339,9 +341,10 @@ abstract class TabletGallery {
         }
     }
 
-    /** No text ends in an ellipsis and no button of a dialog needs a third line. */
+    /** No text of the app ends in an ellipsis and no button of a dialog needs a third line. */
     private fun whole(state: String, view: View) {
-        if (view.visibility != View.VISIBLE) return
+        // The name of a file of the user can have any length.
+        if (view.visibility != View.VISIBLE || view is TextView && LONG_NAMES.any { it in view.text }) return
         if (view is ShardButton) for (name in listOf("title", "note")) {
             val field = ShardButton::class.java.getDeclaredField(name).apply { isAccessible = true }
             val drawn = field.get(view) as android.text.Layout? ?: continue

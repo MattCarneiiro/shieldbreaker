@@ -51,7 +51,7 @@ class PermissionAskTest {
 
     /** What the waiting question of the tablet asks for. The PC answers with the status. */
     private fun answer(status: String): String? {
-        val call = small.take() ?: return null
+        val call = small.take("grant_ask") ?: return null
         val sent = call.sent()
         assertEquals("grant_ask", value(sent, "type"))
         reply(call, status)
@@ -102,19 +102,64 @@ class PermissionAskTest {
         }
     }
 
+    private fun next(type: String) = requireNotNull(small.take(type)) { "The PC is not asked for $type" }
+
+    @Test fun whatIsBlockedOnAnyScreenOffersToAskAndReadsAfterAYes() = use {
+        activity.tap(R.id.place_control)
+        reply(next("audio_state"), "blocked")
+        val level = activity.findViewById<LevelView>(R.id.control_level)
+        level.mute.performClick()
+        reply(next("audio_state"), "blocked")
+        assertEquals("Blocked · Volume", title)
+        tapOffer()
+        assertEquals("media.level", answer("allowed"))
+        next("audio_state")
+
+        activity.tap(R.id.place_home)
+        activity.tap(R.id.place_control)
+        reply(next("pc_status"), "blocked")
+        cluster(activity.findViewById(R.id.control_groups))!!.performClick()
+        idle()
+        assertEquals("Blocked on the PC", title)
+        tapOffer()
+        assertEquals("pc.status", answer("allowed"))
+        next("pc_status")
+
+        activity.tap(R.id.control_programs)
+        reply(next("programs_list"), "blocked")
+        val ask = activity.findViewById<ShardButton>(R.id.programs_action)
+        assertEquals("Ask the PC", ask.text.toString())
+        assertNotEquals("The screen says it already", View.VISIBLE, bar.visibility)
+        ask.performClick()
+        idle()
+        assertEquals("app.open", answer("allowed"))
+        next("programs_list")
+        assertFalse(activity.findViewById<ShardButton>(R.id.control_programs).blocked)
+    }
+
+    @Test fun aBlockedSleepOffersToAskAndNeverSleeps() = use {
+        activity.remote.update(emptySet())
+        activity.tap(R.id.place_control)
+        activity.findViewById<View>(R.id.control_groups).findViewWithTag<View>(RemoteAction.PC_SLEEP).performClick()
+        idle()
+        tapOffer()
+        assertEquals("pc.sleep", answer("allowed"))
+        assertNull(actions.processNext(0) { error("Slept") })
+    }
+
     @Test fun aRefusedTapOffersToAskAndAYesOnlyTakesTheLockAway() = use {
         val tile = refusedTap()
         assertEquals("Ask the PC", offer.text.toString())
         assertEquals("Ask the PC to allow: ${activity.getString(RemoteAction.OPEN_NOTEPAD.feedbackLabel)}",
             offer.spoken())
         assertTrue(offer.height >= offer.dp(48))
-        assertNull("Nothing is asked without a tap", small.take())
+        assertNull("Nothing is asked without a tap", small.take("grant_ask"))
 
         tapOffer()
         assertEquals("Answer on the PC", title)
         assertEquals("Cancel the question to the PC", offer.spoken())
         assertEquals("app.notepad", answer("waiting"))
-        assertNull(small.take())
+        assertNull(small.take("grant_ask"))
         idle(1000)
         assertEquals("app.notepad", answer("waiting"))
         assertTrue(tile.blocked)
@@ -127,7 +172,7 @@ class PermissionAskTest {
         assertNull("The refused tap is not sent again", actions.processNext(0) { error("Sent again") })
         idle(5000)
         assertEquals(View.GONE, bar.visibility)
-        assertNull(small.take())
+        assertNull(small.take("grant_ask"))
     }
 
     @Test fun everyOtherEndIsSaidAndAsksNoMore() = use {
@@ -138,7 +183,7 @@ class PermissionAskTest {
             assertEquals(status, said, title)
             assertEquals(View.GONE, offer.visibility)
             idle(3000)
-            assertNull(small.take())
+            assertNull(small.take("grant_ask"))
         }
     }
 
@@ -148,15 +193,15 @@ class PermissionAskTest {
         // The second tap of a double tap.
         tapOffer()
         assertEquals("Answer on the PC", title)
-        val late = requireNotNull(small.take())
+        val late = requireNotNull(small.take("grant_ask"))
         cancel()
         assertEquals(View.GONE, bar.visibility)
         reply(late, "allowed")
         assertEquals(View.GONE, bar.visibility)
         // A request that waited for the connection before the cancel may still go. Nothing new follows it.
-        small.take()
+        small.take("grant_ask")
         idle(3000)
-        assertNull(small.take())
+        assertNull(small.take("grant_ask"))
 
         // The PC still holds the question that was left, so another one waits for it.
         activity.permissions.ask("input.keyboard", "Keyboard")
@@ -183,15 +228,15 @@ class PermissionAskTest {
 
     @Test fun aLostConnectionEndsTheQuestion() = use {
         activity.permissions.ask("docker_list", "Docker")
-        requireNotNull(small.take())
+        requireNotNull(small.take("grant_ask"))
         activity.remote.detach()
         activity.parts.forEach { it.detach() }
         idle(3000)
-        assertNull(small.take())
+        assertNull(small.take("grant_ask"))
         assertEquals(View.GONE, bar.visibility)
         activity.permissions.ask("docker_list", "Docker")
         assertEquals("Not connected to the PC", title)
-        assertNull(small.take())
+        assertNull(small.take("grant_ask"))
     }
 
     @Test fun mouseAndKeysAsksAndUnlocksAtOnce() = use {

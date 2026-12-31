@@ -40,3 +40,7 @@ internal fun MainActivity.newButton(): AlertDialog {
 /** What a screen reader says about a control. */
 internal fun View.spoken(): String =
     (contentDescription ?: createAccessibilityNodeInfo().text).toString()
+
+/** The next question of this type. What the other parts of the screen ask is dropped. */
+internal fun SmallRequests.take(type: String): DevCall<*>? =
+    generateSequence { take() }.firstOrNull { "\"type\":\"$type\"" in it.encode().decodeToString() }

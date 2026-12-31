@@ -368,6 +368,11 @@ internal class VolumeControl(private val views: List<LevelView>, private val rem
         handler.postDelayed(again, KEY_MILLIS)
     }
 
+    /** The PC just allowed it, so the level comes before the next touch. */
+    fun granted(what: String) {
+        if (what == GRANT) read()
+    }
+
     /** Another screen is on. A piece that is on it asks at once and then by the clock, while it is there. */
     fun screenChanged() {
         schedule()
@@ -448,11 +453,12 @@ internal class VolumeControl(private val views: List<LevelView>, private val rem
 
     private fun explainBlocked() {
         val context = views.first().context
-        remote.caution(context.getString(R.string.pc_denied, context.getString(R.string.volume_title)),
-            context.getString(R.string.pc_grant, "media.level"))
+        val name = context.getString(R.string.volume_title)
+        remote.refused(context.getString(R.string.pc_denied, name), context.getString(R.string.pc_grant, GRANT), GRANT, name)
     }
 
     private companion object {
+        const val GRANT = "media.level"
         const val EVERY_MILLIS = 5_000L
         const val KEY_MILLIS = 250L
     }

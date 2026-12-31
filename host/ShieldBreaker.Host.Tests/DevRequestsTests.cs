@@ -10,7 +10,8 @@ public class DevRequestsTests
     private sealed class Echo(DevPermission? permission = null, int size = 1) : IDevRequest
     {
         internal int Runs;
-        public string Type => "echo";
+        public string Type { get; init; } = "echo";
+        public bool Repeats { get; init; }
         public DevPermission? Permission => permission;
         public bool IsValid(JsonElement root, int extraFields) =>
             extraFields == 1 && root.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String;
@@ -41,6 +42,28 @@ public class DevRequestsTests
         Assert.Equal("Echoed.", reply.LogMessage);
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(reply.Body), JsonNode.Parse(
             """{"version":1,"type":"echo_ack","requestId":"2bf9f0aa-6f3e-4d1c-9a55-0c6a8b0a4a11","status":"ok","data":{"text":"x","wifi":true}}""")));
+    }
+
+    [Fact]
+    public void ARequestThatTheTabletRepeatsLogsItsRefusalOnceUntilAGrantChanges()
+    {
+        var dev = new DevRequests(new Echo(Grant), new Echo(Grant) { Type = "again", Repeats = true });
+        const string id = "2bf9f0aa-6f3e-4d1c-9a55-0c6a8b0a4a11";
+        Assert.NotEqual("", Log("echo"));
+        Assert.NotEqual("", Log("echo"));
+        Assert.Equal("Tablet again: blocked. Needs dev.allow echo.run.", Log("again"));
+        Assert.Equal("", Log("again"));
+        dev.SetAllowed("echo.run", true);
+        dev.SetAllowed("echo.run", false);
+        Assert.NotEqual("", Log("again"));
+
+        string Log(string type)
+        {
+            using var body = JsonDocument.Parse($$"""{"version":1,"type":"{{type}}","requestId":"{{id}}","text":"hi"}""");
+            var reply = dev.Respond(type, body.RootElement, 4, Guid.Parse(id), new(Projects(), false))!;
+            Assert.Contains("\"status\":\"blocked\"", Encoding.UTF8.GetString(reply.Body));
+            return reply.LogMessage;
+        }
     }
 
     [Fact]

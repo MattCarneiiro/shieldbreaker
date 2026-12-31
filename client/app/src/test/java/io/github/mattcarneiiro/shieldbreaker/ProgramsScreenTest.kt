@@ -224,12 +224,12 @@ class ProgramsScreenTest {
         val doors = listOf(R.id.open_programs, R.id.control_programs).map { view<ShardButton>(it) }
         assertTrue(doors.all { it.blocked })
         assertEquals(text(R.string.programs_blocked), said())
-        assertTrue(bar, bar.contains("app.open"))
         assertEquals(ProgramState.BLOCKED, row("Mail").entry!!.state)
         tap("Mail")
+        assertTrue(bar, bar.contains("app.open"))
         assertNull(queue.take())
 
-        view<View>(R.id.programs_action).performClick()
+        activity.programs.granted("app.open")
         read()
         idle(500)
         assertTrue(doors.none { it.blocked })

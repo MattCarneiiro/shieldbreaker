@@ -84,6 +84,7 @@ The header of the app shows the state of the connection.
 | **Reconnecting…** | The Host is not running, the cable is out, or Wi-Fi can't reach the PC. | Open the [Windows program](program.md) and read its first lines. The app retries by itself and waits at most 30 seconds between tries. |
 | **Check pairing** | The tablet has no pairing, or the two sides no longer match. Retries stop. | Exit the Host, [start the pairing again](#start-the-pairing-again) and tap **Connect**. |
 | **Invalid reply** | The app and the Host do not understand each other. Retries stop. | Build both from the same revision of the code. |
+| It connects and disconnects again and again after an update | The app is newer than the Host. | Exit the Windows program, open the one of the same version and tap **Connect**. |
 | **Disconnected** when you open the app | You tapped **Disconnect** before, so the app does not connect by itself. | Tap **Connect**. |
 | Grants are gone after a restart | In the console, every grant ends when the Host exits. | Allow them again, or use the [Windows program](program.md), which remembers them. |
 | The selected project is gone | The project is no longer in `workspaces.json`, or its folder is gone. | Choose another under **Projects**. |
@@ -113,7 +114,7 @@ ShieldBreaker creates and changes no firewall rule. Windows may ask you about th
 
 ## Blocked on the PC
 
-Everything that acts on the PC starts blocked. The PC owner allows it in the [Windows program](program.md), where it stays allowed, or in the Host console, where it ends when the Host exits.
+Everything that acts on the PC starts blocked. Tap **Ask the PC** on the tablet to [be asked at the PC](pc-actions.md#ask-from-the-tablet). The PC owner allows it in the [Windows program](program.md), where it stays allowed, or in the Host console, where it ends when the Host exits.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
@@ -122,6 +123,8 @@ Everything that acts on the PC starts blocked. The PC owner allows it in the [Wi
 | **Blocked on the PC. Allow the permission of this tool in ShieldBreaker there.** | A developer tool has no grant. | Turn on its switch in the program. In the console, run `dev.list`, then `dev.allow` with the grant. |
 | The log shows `Tablet` and `Needs dev.allow` | The tablet asked for something without its grant. | Allow it only if you want the tablet to do that. |
 | A permission that you allowed is blocked again | Its file, script or macro changed, another tablet was paired, or `grants.json` was damaged. | Read the log, check the slot and allow it again. |
+| **Can't ask the PC now** | The PC is locked, or it said no three times in a row. | Unlock the PC. Or turn the switch on in the program, or start the Host again. |
+| **The PC didn't allow it** | Someone chose **Don't allow**, or nobody answered for a minute. | Ask again after a minute. |
 | An agent's request is declined at once | `agent.approve` is not granted. | See [Approvals](agents.md#approvals). |
 
 All IDs are in [Console commands and permissions](console.md#action-grants).
@@ -134,6 +137,10 @@ All IDs are in [Console commands and permissions](console.md#action-grants).
 | **The PC did not take the mouse** or **the keys** | The PC is locked, or someone holds Ctrl, Shift, Alt or the Windows key there. | Unlock the PC and let go of the keys. |
 | **ShieldBreaker is in the way** | The pointer or the keyboard is on the window of ShieldBreaker, which the tablet can't use. | Tap **Switch**, point at another window, or close that one on the PC. |
 | The mouse and the keyboard do nothing, without a message | The program in front runs as administrator. | Use it at the PC. |
+| **Nothing on the PC for** a slot | The slot has no file, script or macro. | Fill it in [Settings](program.md#settings). |
+| **The PC could not open** a program | Windows refused the start, or the program is gone. | Look at the PC. Tap the program again to read the new list. |
+| **The PC did not do it ·** a key of **This PC** | The PC is locked, a key is held there, or the PC waits for your answer to a question of the tablet. | Unlock the PC, let go of its keys and answer the question. |
+| **No sound output on the PC** | Windows has no output device. | Connect or enable one. |
 | **Media key failed ·** | That media key is held down, or Windows refused it. | Release it and tap again. |
 | **Could not open ·** | Windows refused the start, or the target changed or is gone. | Read the log on the PC and check the slot. |
 | **Could not run ·** for a script | The script is still running, or the file changed since you pinned it. | Wait, or [pin the new hash](pc-actions.md#scripts) and restart the Host. |

@@ -1,5 +1,5 @@
 <resources>
-    <string name="pc_title">This PC</string>
+    <string name="pc_title">State of the PC</string>
     <string name="widget_pcload">PC load</string>
     <string name="pc_cpu">Processor</string>
     <string name="pc_cpu_short">CPU</string>

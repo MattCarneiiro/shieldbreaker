@@ -179,7 +179,8 @@ The tablet shows **PC counter · 1** and **Added 1 on the PC**. The PC did the w
 - Check **Start with Windows** in the window. The program then starts when you sign in.
 - The app connects by itself each time it is on the screen. Tap **Disconnect** to stop that.
 - Set up your projects, tasks and slots in [Settings](program.md#settings).
-- What you allowed stays allowed until you clear its box or choose **Block everything**.
+- What you allowed stays allowed until you turn its switch off or choose **Block all**.
+- When you update, replace the Windows program first and the app after it. A new app can't stay connected to an older Host.
 - **Close** only hides the window. To stop the Host, right-click the icon and choose **Exit**.
 
 [The Windows program](program.md) explains the window, Wi-Fi and what the program remembers.

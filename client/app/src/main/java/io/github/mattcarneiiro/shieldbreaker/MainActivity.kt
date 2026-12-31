@@ -193,7 +193,8 @@ class MainActivity : Activity() {
         remote.onExecuted = { if (it in VOLUME_KEYS) volume.changedOnPc() }
         val explain = {
             if (pcStatus.state == PcState.Blocked)
-                remote.caution(getString(R.string.pc_blocked), getString(R.string.pc_blocked_allow))
+                remote.refused(getString(R.string.pc_blocked), getString(R.string.pc_blocked_allow), PcStatusReader.GRANT,
+                    getString(R.string.widget_pcload))
             else remote.offline()
         }
         pcPanel = PcStatusPanel(findViewById(R.id.control_groups), explain)
@@ -203,6 +204,9 @@ class MainActivity : Activity() {
             widgets.load(it)
         }
         parts += pcStatus
+        permissions.onAllowed += programs::granted
+        permissions.onAllowed += volume::granted
+        permissions.onAllowed += pcStatus::granted
         catalogue = AddScreen(findViewById(R.id.catalogue), wide, ::addAction, ::addWidget)
         ProjectScreen(findViewById(R.id.project_tools), devMenu, wide)
         projectPanels = listOf(R.id.home_project, R.id.project_panel).map {

@@ -20,7 +20,7 @@ import org.robolectric.shadows.ShadowChoreographer
 
 /** Answers the question that waits, as the PC would. False when the tablet asked nothing. */
 internal fun SmallRequests.answer(status: String = "ok", data: String? = pcData()): Boolean {
-    val call = take() ?: return false
+    val call = take("pc_status") ?: return false
     val sent = call.encode().decodeToString()
     check("\"type\":\"pc_status\"" in sent) { sent }
     val id = Regex("\"requestId\":\"([^\"]+)\"").find(sent)!!.groupValues[1]
@@ -30,6 +30,9 @@ internal fun SmallRequests.answer(status: String = "ok", data: String? = pcData(
     shadowOf(Looper.getMainLooper()).idle()
     return true
 }
+
+internal fun cluster(view: View): PcCluster? = view as? PcCluster
+    ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { cluster(group.getChildAt(it)) } }
 
 internal fun pcData(cpu: Int? = 34, memoryUsed: Long = 9728, diskFree: Long = 212, battery: Int? = null,
                     charging: Boolean = false) = "{" +
@@ -83,8 +86,6 @@ class PcStatusTest {
 
     private val panel get() = cluster(activity.findViewById(R.id.control_groups))!!
     private val widget get() = cluster(activity.cards)!!
-    private fun cluster(view: View): PcCluster? = view as? PcCluster
-        ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { cluster(group.getChildAt(it)) } }
     private fun PcCluster.gauge(meter: PcMeter) = findViewWithTag<PcGauge>(meter)
     private fun PcCluster.said() = createAccessibilityNodeInfo().contentDescription.toString()
     private fun PcCluster.texts(): List<String> {

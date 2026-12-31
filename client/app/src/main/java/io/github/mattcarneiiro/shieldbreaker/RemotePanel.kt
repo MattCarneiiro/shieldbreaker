@@ -108,7 +108,8 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     // itself: the PC may have allowed it a moment ago, and a tap must not put it to sleep unasked.
     private fun askSleep(button: View, action: RemoteAction) {
         if (current == null || pending != null || asking != null) return
-        if (blocked(action)) return warn(text(R.string.pc_denied, label(action)), text(R.string.pc_grant, action.id))
+        if (blocked(action)) return refused(text(R.string.pc_denied, label(action)), text(R.string.pc_grant, action.id),
+            action.id, label(action))
         // show() of the builder gives the dialog the look of the app.
         asking = GlassDialog(button.context, Tone.HEAT)
             .setTitle(R.string.pc_sleep_ask)

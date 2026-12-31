@@ -80,6 +80,8 @@ internal sealed class PcStatusRequest(Func<PcReading?> read, TimeProvider time) 
 
     public string Type => "pc_status";
 
+    public bool Repeats => true;
+
     public DevPermission? Permission { get; } = new("pc.status", "See how busy the PC is.");
 
     public DevReply Respond(JsonElement root, DevSession session)

@@ -258,7 +258,8 @@ internal class ProgramsScreen(
 
     private fun listed(from: Int, outcome: DevOutcome<ProgramPage>) {
         val page = (outcome as? DevOutcome.Reply)?.value ?: run {
-            refused()
+            // The screen itself says it, with a button to ask.
+            allow(false)
             return render()
         }
         allow(true)
@@ -291,12 +292,17 @@ internal class ProgramsScreen(
         collected = mutableListOf()
     }
 
-    private fun refused() {
-        allow(false)
-        if (visible) {
-            warned = true
-            remote.caution(context.getString(R.string.programs_blocked), context.getString(R.string.programs_blocked_hint))
-        }
+    private fun explainBlocked() {
+        warned = true
+        remote.refused(context.getString(R.string.programs_blocked), context.getString(R.string.programs_blocked_hint), GRANT,
+            context.getString(R.string.programs_title))
+    }
+
+    /** The PC just allowed it, so the list comes without a tap. */
+    fun granted(what: String) {
+        if (what != GRANT) return
+        allow(true)
+        if (visible) load() else render()
     }
 
     private fun allow(allowed: Boolean) {
@@ -322,7 +328,7 @@ internal class ProgramsScreen(
         fun say(title: Int, hint: Int) = remote.caution(context.getString(title, name), context.getString(hint))
         when {
             queue == null -> remote.offline()
-            blocked -> say(R.string.programs_blocked, R.string.programs_blocked_hint)
+            blocked -> explainBlocked()
             entry.state == ProgramState.GONE -> say(R.string.programs_gone, R.string.programs_gone_hint)
             entry.state == ProgramState.AWAY -> say(R.string.programs_wait, R.string.programs_wait_hint)
             // One program at a time, so that each answer has a name.
@@ -351,7 +357,8 @@ internal class ProgramsScreen(
         fun say(title: Int, hint: Int) = remote.caution(context.getString(title, program.name), context.getString(hint))
         when (status) {
             null -> {
-                refused()
+                allow(false)
+                if (visible) explainBlocked()
                 render()
             }
             ProgramOpenStatus.UNKNOWN -> {
@@ -411,8 +418,10 @@ internal class ProgramsScreen(
 
         when {
             !connected -> say(R.string.not_connected, R.string.programs_offline_hint, R.string.connect, R.drawable.glyph_link, onConnect)
-            blocked -> say(R.string.programs_blocked, R.string.programs_blocked_hint, R.string.programs_retry,
-                R.drawable.glyph_refresh, ::load)
+            // The PC answers at once when it was allowed there meanwhile.
+            blocked -> say(R.string.programs_blocked, R.string.programs_blocked_hint, R.string.ask_pc, R.drawable.glyph_pc) {
+                remote.onAsk?.invoke(GRANT, context.getString(R.string.programs_title))
+            }
             failed -> say(R.string.programs_failed, R.string.programs_failed_hint, R.string.programs_retry,
                 R.drawable.glyph_refresh, ::load)
             all == null -> say(R.string.programs_loading, R.string.programs_loading_hint)
@@ -440,6 +449,7 @@ internal class ProgramsScreen(
     }
 
     private companion object {
+        const val GRANT = "app.open"
         const val POLL_MILLIS = 700L
         // About half a minute.
         const val MOST_POLLS = 40

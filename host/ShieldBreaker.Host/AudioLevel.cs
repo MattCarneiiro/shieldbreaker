@@ -96,6 +96,8 @@ internal static class AudioLevel
 internal sealed class AudioStateRequest(Func<int?, bool?, AudioVolume?> device) : IDevRequest
 {
     public string Type => "audio_state";
+
+    public bool Repeats => true;
     public DevPermission? Permission => AudioLevel.Permission;
 
     public DevReply Respond(JsonElement root, DevSession session) => AudioLevel.Reply(device(null, null));

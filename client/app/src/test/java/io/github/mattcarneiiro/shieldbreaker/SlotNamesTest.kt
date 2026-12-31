@@ -36,7 +36,7 @@ class SlotNamesTest {
 
     /** The PC answers the waiting question about its slots. */
     private fun answer(vararg slots: Pair<RemoteAction, String?>) {
-        val call = requireNotNull(requests.take()) { "The tablet did not ask." }
+        val call = requireNotNull(requests.take("slots_list")) { "The tablet did not ask." }
         val sent = call.encode().decodeToString()
         val id = Regex("\"requestId\":\"([^\"]+)\"").find(sent)!!.groupValues[1]
         val list = slots.joinToString { (action, name) ->
@@ -124,11 +124,11 @@ class SlotNamesTest {
 
     @Test fun asksAgainWhenTheGrantsChange() = use {
         usual()
-        assertNull(requests.take())
+        assertNull(requests.take("slots_list"))
         activity.remote.update(setOf(RemoteAction.OPEN_TARGET_1))
         answer(RemoteAction.OPEN_TARGET_1 to "Reports")
         activity.remote.update(setOf(RemoteAction.OPEN_TARGET_1))
-        assertNull(requests.take())
+        assertNull(requests.take("slots_list"))
     }
 
     @Test fun aButtonShowsTheNameOfThePcAndTheLayoutNeverHoldsIt() = use {

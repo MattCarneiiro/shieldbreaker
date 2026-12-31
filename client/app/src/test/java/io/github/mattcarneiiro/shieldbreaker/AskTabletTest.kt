@@ -88,7 +88,7 @@ abstract class AskGallery {
             }
             val small = SmallRequests()
             fun answer(status: String) {
-                val call = requireNotNull(small.take())
+                val call = requireNotNull(small.take("grant_ask"))
                 val sent = call.encode().decodeToString()
                 fun value(key: String) = Regex("\"$key\":\"([^\"]+)\"").find(sent)!!.groupValues[1]
                 requireNotNull(call.decode(("""{"version":1,"type":"grant_ask_ack",""" +
