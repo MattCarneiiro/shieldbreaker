@@ -1,40 +1,32 @@
 package io.github.mattcarneiiro.shieldbreaker
 
-import android.app.AlertDialog
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowAlertDialog
 
-/** The steps that a user takes to change a page, for the tests that need a page with something on it. */
-internal val MainActivity.tiles: ViewGroup get() = findViewById(R.id.custom_controls)
+/** A screen that the PC put together, for the tests that need something on it. */
+internal fun screenOf(vararg pieces: String, page: String = "Home") =
+    ScreenLayout("0123456789abcdef", listOf(ScreenPage(page, pieces.map { ScreenPiece(it) })))
 
-internal val MainActivity.cards: ViewGroup get() = findViewById(R.id.widget_controls)
+/** What the tablet got the last time, so that it is there when the app opens. */
+internal fun saveScreen(layout: ScreenLayout) =
+    ScreenStore(RuntimeEnvironment.getApplication().noBackupFilesDir).save(layout)
+
+internal fun saveScreen(vararg pieces: String) = saveScreen(screenOf(*pieces))
+
+internal fun MainActivity.piece(id: String): View = requireNotNull(screenView.view(id)) { "$id is not on the screen" }
+
+internal fun MainActivity.tile(id: String) = piece(id) as ShardButton
 
 internal fun MainActivity.tap(id: Int) {
     findViewById<View>(id).performClick()
     shadowOf(Looper.getMainLooper()).idle()
 }
 
-/** Taps a piece of the catalogue and goes back to the page. */
-internal fun MainActivity.pick(piece: Any) {
-    tap(R.id.place_add)
-    check(findViewById<View>(R.id.catalogue).findViewWithTag<View>(piece).performClick())
+internal fun MainActivity.tap(piece: String) {
+    piece(piece).performClick()
     shadowOf(Looper.getMainLooper()).idle()
-    tap(R.id.place_home)
-}
-
-internal fun MainActivity.editTile(index: Int): AlertDialog {
-    check(tiles.findViewWithTag<View>("button_$index").performLongClick())
-    shadowOf(Looper.getMainLooper()).idle()
-    return ShadowAlertDialog.getLatestAlertDialog()
-}
-
-/** A new button with its editor open. */
-internal fun MainActivity.newButton(): AlertDialog {
-    pick(RemoteAction.OPEN_NOTEPAD)
-    return editTile(tiles.childCount - 1)
 }
 
 /** What a screen reader says about a control. */

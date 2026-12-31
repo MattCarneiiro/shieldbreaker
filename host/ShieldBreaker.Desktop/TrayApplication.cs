@@ -1,6 +1,7 @@
 using ShieldBreaker.Desktop.Look;
 using ShieldBreaker.Host;
 using ShieldBreaker.Host.Desktop;
+using ShieldBreaker.Host.Toolkit;
 
 namespace ShieldBreaker.Desktop;
 
@@ -22,6 +23,10 @@ internal sealed class TrayApplication : ApplicationContext
     // The window of the open question, which shows once and only while the question waits.
     private AskWindow? ask;
     private GrantQuestion? asked;
+    private readonly ScreenToolkit toolkit;
+    private readonly ScreenPipe pipe;
+    // True while the balloon on the screen is the one of a change by the toolkit.
+    private bool offersUndo;
 
     internal TrayApplication(DesktopHost host, StartupSwitch startup, LogBuffer log, SingleInstance instance,
         bool showWindow)
@@ -46,6 +51,14 @@ internal sealed class TrayApplication : ApplicationContext
         {
             if (e.Button == MouseButtons.Left) window.Open();
         };
+        // Asked for at each request, because a pairing and new settings put another object in place.
+        toolkit = new ScreenToolkit(() => host.Screen, log.WriteLine);
+        toolkit.ChangedByToolkit += summary =>
+        {
+            if (!window.IsDisposed) window.BeginInvoke(() => OfferUndo(summary));
+        };
+        pipe = new ScreenPipe(ScreenPipe.UserName, toolkit.Answer, log.WriteLine);
+        icon.BalloonTipClicked += (_, _) => UndoToolkit();
         timer.Tick += (_, _) => Render();
         timer.Start();
         instance.OnShow(() =>
@@ -91,7 +104,38 @@ internal sealed class TrayApplication : ApplicationContext
         if (host.Grants is not { } grants) return;
         grants.BlockAll();
         window.Render();
-        icon.ShowBalloonTip(3000, "ShieldBreaker", "All permissions are blocked.", ToolTipIcon.None);
+        Balloon("All permissions are blocked.");
+    }
+
+    private void Balloon(string text, bool undo = false)
+    {
+        offersUndo = undo;
+        // Windows shows at most 255 characters.
+        if (text.Length > 255) text = text[..252] + "...";
+        icon.ShowBalloonTip(undo ? 10000 : 3000, "ShieldBreaker", text, ToolTipIcon.None);
+    }
+
+    private void OfferUndo(string summary)
+    {
+        if (!exiting) Balloon($"Claude changed the screen of the tablet. Click here to undo.\n{summary}", undo: true);
+    }
+
+    private void UndoToolkit()
+    {
+        if (!offersUndo || exiting) return;
+        offersUndo = false;
+        // Away from the window's thread, because what listens to the change can wait for it.
+        Task.Run(() => toolkit.UndoLast("the notification of the toolkit")).ContinueWith(done =>
+        {
+            if (exiting) return;
+            Balloon(!done.IsCompletedSuccessfully ? "The undo did not work. The log says more."
+                : done.Result switch
+                {
+                    ToolkitUndo.Done => "The screen from before is back.",
+                    ToolkitUndo.ChangedSince => "Nothing was undone, because the screen changed again.",
+                    _ => "Nothing was undone. There is no step back after a pairing or new settings."
+                });
+        }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
     private void Exit()
@@ -106,6 +150,7 @@ internal sealed class TrayApplication : ApplicationContext
             return;
         }
         timer.Stop();
+        pipe.Dispose();
         ask?.Dismiss();
         icon.Visible = false;
         window.Hide();
@@ -131,6 +176,7 @@ internal sealed class TrayApplication : ApplicationContext
         if (disposing)
         {
             timer.Dispose();
+            pipe.Dispose();
             ask?.Dispose();
             icon.Dispose();
             menu.Dispose();

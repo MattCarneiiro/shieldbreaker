@@ -8,7 +8,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -203,9 +202,17 @@ internal class PcGauge(context: Context, private val widest: Int, private val st
 
 /**
  * Gauges side by side with one line about them. A screen reader hears them as one sentence when it asks, and is not
- * told about each change. The panel shows all of them, the compact widget only processor and memory.
+ * told about each change. A large piece shows all of them, a small one only processor and memory.
  */
-internal class PcCluster(context: Context, meters: List<PcMeter>, private val compact: Boolean) : LinearLayout(context) {
+internal class PcCluster(
+    context: Context,
+    meters: List<PcMeter>,
+    private val compact: Boolean,
+    widest: Int = if (compact) 68 else 116,
+    /** False for all but the last of gauges in rows, which has the one line about them. */
+    showLine: Boolean = true
+) : LinearLayout(context) {
+    private val showsLine = showLine
     private class Cell(val box: LinearLayout, val gauge: PcGauge, val detail: TextView, val warning: TextView)
 
     private val cells: Map<PcMeter, Cell>
@@ -231,7 +238,7 @@ internal class PcCluster(context: Context, meters: List<PcMeter>, private val co
         // The full names would break in the middle on a narrow screen.
         val short = compact || context.resources.configuration.screenWidthDp < 480
         cells = meters.associateWith { meter ->
-            val gauge = PcGauge(context, if (compact) 68 else 116, steady = compact).apply { tag = meter }
+            val gauge = PcGauge(context, widest, steady = compact).apply { tag = meter }
             val detail = text(R.color.ink_soft, 13f)
             val warning = text(R.color.heat, if (compact) 12f else 13f, facet = true)
             val box = LinearLayout(context).apply {
@@ -294,11 +301,11 @@ internal class PcCluster(context: Context, meters: List<PcMeter>, private val co
             is PcState.Known -> if (compact) "" else uptime(next.load.uptime)
         }
         line.text = message
-        line.visibility = if (message.isEmpty()) GONE else VISIBLE
+        line.visibility = if (message.isEmpty() || !showsLine) GONE else VISIBLE
         // The gauges of the widget hold the lock. Its line has no room for a second one.
         line.setCompoundDrawablesRelative(if (next == PcState.Blocked && !compact) lock else null, null, null, null)
         line.compoundDrawableTintList = ColorStateList.valueOf(context.role(R.color.ink_soft))
-        if (message.isNotEmpty()) sentences += message
+        if (message.isNotEmpty() && showsLine) sentences += message
         spoken = sentences.joinToString(". ")
         isClickable = next == PcState.Blocked || next == PcState.Offline
     }
@@ -320,25 +327,4 @@ internal class PcCluster(context: Context, meters: List<PcMeter>, private val co
         super.onInitializeAccessibilityNodeInfo(info)
         info.contentDescription = if (compact) "${context.getString(R.string.widget_pcload)}, $spoken" else spoken
     }
-}
-
-/** The load of the PC at the end of Control. */
-internal class PcStatusPanel(container: ViewGroup, onExplain: () -> Unit) {
-    internal val cluster = PcCluster(container.context, PcMeter.entries, compact = false)
-
-    init {
-        val context = container.context
-        cluster.onExplain = onExplain
-        container.addView(section(context, R.string.pc_title))
-        container.addView(ShardPanel(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(16), dp(14), dp(14))
-            addView(cluster, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT))
-        })
-    }
-
-    fun update(state: PcState) = cluster.update(state)
-
-    fun applyTheme() = cluster.applyTheme()
 }

@@ -47,6 +47,28 @@ internal sealed class HostGrants
         BlockedAll?.Invoke();
     }
 
+    /// <summary>The grants that a change really turned on and off.</summary>
+    internal sealed record GrantChange(IReadOnlyList<string> Allowed, IReadOnlyList<string> Blocked);
+
+    /// <summary>
+    /// Allows and blocks as one change, and returns what was different before. It raises nothing: the caller calls
+    /// <see cref="Announce"/> once, after it released its own lock.
+    /// </summary>
+    internal GrantChange Change(IReadOnlyCollection<string> allow, IReadOnlyCollection<string> block)
+    {
+        var before = List().ToDictionary(grant => grant.Id, grant => grant.Allowed, StringComparer.Ordinal);
+        string[] allowed = [.. allow.Where(id => before.TryGetValue(id, out bool on) && !on).Distinct()
+            .Order(StringComparer.Ordinal)];
+        string[] blocked = [.. block.Where(id => before.TryGetValue(id, out bool on) && on).Distinct()
+            .Order(StringComparer.Ordinal)];
+        foreach (string id in allowed) Set(id, true);
+        foreach (string id in blocked) Set(id, false);
+        return new(allowed, blocked);
+    }
+
+    /// <summary>Raises Changed after <see cref="Change"/>.</summary>
+    internal void Announce() => Changed?.Invoke();
+
     /// <summary>The console command that allows this grant.</summary>
     internal string AllowCommand(string id) =>
         (dev.Permissions.Any(permission => permission.Id == id) ? "dev.allow " : "action.allow ") + id;

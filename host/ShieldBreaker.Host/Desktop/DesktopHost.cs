@@ -90,6 +90,8 @@ internal sealed class DesktopHost : IAsyncDisposable
     private readonly Lock settings = new();
     private volatile DesktopPreferences preferences;
     private volatile HostServices? services;
+    // Only for the screen, while no tablet is paired. Nothing listens to it.
+    private volatile HostServices? unpaired;
     private volatile IListener? usb;
     private volatile string problem = "Starting.";
     private volatile string usbText = "";
@@ -121,6 +123,12 @@ internal sealed class DesktopHost : IAsyncDisposable
 
     /// <summary>Null while the Host does not run.</summary>
     internal GrantAsks? Asks => services?.Asks;
+
+    /// <summary>
+    /// What the tablet shows. Also there while no tablet is paired, so that the owner can put the screen together
+    /// before. The permissions of that time are not saved. Null while the Host can't run.
+    /// </summary>
+    internal IScreenDesk? Screen => (services ?? unpaired)?.Screen;
 
     /// <summary>The ShieldBreaker folder of the current user, with the configuration files.</summary>
     internal string Folder => environment.Folder;
@@ -233,7 +241,12 @@ internal sealed class DesktopHost : IAsyncDisposable
     private string TryStart()
     {
         if (!environment.IsPaired())
+        {
+            PrepareScreen();
             return "No tablet is paired yet. Choose Settings and pair it over USB.";
+        }
+        // The Host reads the screen file again.
+        DropScreen();
         try
         {
             pairingLock = environment.AcquirePairingLock();
@@ -277,6 +290,25 @@ internal sealed class DesktopHost : IAsyncDisposable
         }
     }
 
+    private void PrepareScreen()
+    {
+        if (unpaired is not null) return;
+        try
+        {
+            unpaired = new HostServices(environment.Folder, log, paired: false, environment.Devices);
+        }
+        catch (Exception error)
+        {
+            log.WriteLine($"The screen of the tablet can't be edited: {error.GetType().Name}.");
+        }
+    }
+
+    private void DropScreen()
+    {
+        unpaired?.Dispose();
+        unpaired = null;
+    }
+
     /// <summary>
     /// Starts the Host again, so that it reads the configuration files. This ends running tasks and agents, and the
     /// tablet connects again by itself. The cable mapping stays.
@@ -286,7 +318,13 @@ internal sealed class DesktopHost : IAsyncDisposable
         await gate.WaitAsync();
         try
         {
-            if (disposed || services is null) return;
+            if (disposed) return;
+            DropScreen();
+            if (services is null)
+            {
+                Wake();
+                return;
+            }
             problem = "Applying the settings.";
             await StopHost();
         }
@@ -400,6 +438,7 @@ internal sealed class DesktopHost : IAsyncDisposable
         // After the listeners, as Program.cs does.
         services?.Dispose();
         services = null;
+        DropScreen();
         Release();
     }
 

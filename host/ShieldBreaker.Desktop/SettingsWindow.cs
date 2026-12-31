@@ -7,7 +7,8 @@ using ShieldBreaker.Host.Desktop;
 namespace ShieldBreaker.Desktop;
 
 /// <summary>
-/// Pairs the tablet and edits the configuration files. Changes wait in memory until Save, and pairing acts at once.
+/// Pairs the tablet, shows the permissions and the log, and edits the configuration files. Changes of the files wait in
+/// memory until Save, and everything else acts at once.
 /// </summary>
 internal sealed class SettingsWindow : ShellForm
 {
@@ -20,7 +21,25 @@ internal sealed class SettingsWindow : ShellForm
     /// <summary>One of the four slots, also while it is empty.</summary>
     private sealed record Slot<T>(int Number, T? Entry) where T : class;
 
+    internal const string TabletPageName = "Tablet";
+    private const string NeverPaired = "Permissions";
+
     private readonly DesktopHost host;
+    private readonly StartupSwitch startup;
+    private readonly LogBuffer log;
+    private readonly PermissionList permissions;
+    private readonly Button block;
+    private readonly ShardSwitch wifi = new("Let the tablet connect over Wi-Fi", "", "");
+    private readonly ShardSwitch atStartup = new("Start ShieldBreaker when you sign in", "", "");
+    private readonly TextBox recent = new()
+    {
+        Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true, MaxLength = 0,
+        AccessibleName = "Recent log"
+    };
+    // Permissions and the log change on their own while the window is open.
+    private readonly System.Windows.Forms.Timer live = new() { Interval = 700 };
+    private long shownLog = -1;
+    private bool updating;
     private readonly SettingsSession session;
     private HostSettings settings;
     private readonly List<Action> lists = [];
@@ -33,9 +52,18 @@ internal sealed class SettingsWindow : ShellForm
     private bool busy;
     private bool saved;
 
-    internal SettingsWindow(DesktopHost host)
+    internal SettingsWindow(DesktopHost host, StartupSwitch startup, LogBuffer log, string? page = null)
     {
         this.host = host;
+        this.startup = startup;
+        this.log = log;
+        permissions = new PermissionList((id, on) => host.Grants?.SetAllowed(id, on));
+        block = new ShardButton("&Block all", "Block every permission", "lock", Tone.Danger);
+        block.Click += (_, _) =>
+        {
+            host.Grants?.BlockAll();
+            Live();
+        };
         session = new SettingsSession(host.Folder);
         settings = session.Saved;
         Text = "ShieldBreaker settings";
@@ -56,15 +84,19 @@ internal sealed class SettingsWindow : ShellForm
             Dock = DockStyle.Fill, BackColor = Color.Transparent, Margin = new(0, 4, 10, 0),
             AccessibleRole = AccessibleRole.PageTabList, AccessibleName = "Settings"
         };
-        AddPage("Tablet", "tablet", TabletPage());
+        AddPage(TabletPageName, "tablet", TabletPage());
+        AddPage("This PC", "pc", PcPage());
+        AddPage(NeverPaired, "lock", PermissionsPage());
         AddPage("Projects", "project", ProjectsPage());
         AddPage("Tasks", "run", TasksPage());
         AddPage("Files and scripts", "script", Ui.Column((TargetsPage(), true), (ScriptsPage(), true)));
         AddPage("Servers and agents", "agent", Ui.Column((ServersPage(), true), (AgentsPage(), true)));
         AddPage("Macros and pages", "macro", FilesPage());
+        AddPage("Claude", "agent", new ClaudeSettings());
         // The last docked control is the first from the top.
         rail.Controls.AddRange([.. Enumerable.Reverse(tabs)]);
-        tabs[host.IsPaired ? 1 : 0].Checked = true;
+        (tabs.FirstOrDefault(tab => tab.Text == page) ??
+            tabs.First(tab => tab.Text == (host.IsPaired ? NeverPaired : TabletPageName))).Checked = true;
         var buttons = Ui.Row(cancel, save);
         buttons.FlowDirection = FlowDirection.RightToLeft;
         (save.TabIndex, cancel.TabIndex) = (0, 1);
@@ -89,12 +121,16 @@ internal sealed class SettingsWindow : ShellForm
             content.Visible = false;
             content.AccessibleName ??= title;
             pages.Controls.Add(content);
-            var tab = new ShardTab(title, glyph) { TabIndex = tabs.Count };
+            var tab = new ShardTab(title, glyph) { TabIndex = tabs.Count, Height = 40 };
             tab.CheckedChanged += (_, _) => content.Visible = tab.Checked;
             tabs.Add(tab);
         }
+        live.Tick += (_, _) => Live();
+        live.Start();
+        Disposed += (_, _) => live.Dispose();
         ResumeLayout(performLayout: true);
         Render();
+        Live();
     }
 
     /// <summary>True while closing would lose something that the owner changed.</summary>
@@ -136,6 +172,93 @@ internal sealed class SettingsWindow : ShellForm
         return list;
     }
 
+    // ---- What changes by itself
+
+    private void Live()
+    {
+        updating = true;
+        try
+        {
+            var grants = host.Grants?.List() ?? [];
+            block.Enabled = permissions.Enabled = grants.Count > 0;
+            permissions.Render(grants);
+            wifi.Checked = host.WifiEnabled;
+            atStartup.Checked = StartsWithWindows();
+            RenderLog();
+        }
+        finally
+        {
+            updating = false;
+        }
+    }
+
+    private Control PermissionsPage()
+    {
+        var note = Ui.Wrapping("Putting a piece on the screen allows what it needs. Here you can block or allow by hand. " +
+            "These switches act at once, without Save.");
+        note.ForeColor = Palette.InkSoft;
+        permissions.Dock = DockStyle.Fill;
+        return Ui.Column((note, false), (permissions, true), (Ui.Row(block), false));
+    }
+
+    private Control PcPage()
+    {
+        wifi.CheckedChanged += (_, _) =>
+        {
+            if (!updating) host.SetWifi(wifi.Checked);
+        };
+        atStartup.CheckedChanged += (_, _) => ChangeStartup();
+        foreach (var choice in new[] { wifi, atStartup })
+        {
+            choice.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            choice.Height = 44;
+        }
+        recent.Font = Typeface.Mono(9);
+        recent.ForeColor = Palette.InkSoft;
+        return Ui.Column((wifi, false), (atStartup, false), (Ui.Title("Recent log", 11), false),
+            (new FieldFrame(recent, fills: true), true));
+    }
+
+    private void RenderLog()
+    {
+        long version = log.Version;
+        // A selection stays while the owner copies from the log.
+        if (version == shownLog || recent.SelectionLength > 0) return;
+        shownLog = version;
+        recent.Text = string.Join(Environment.NewLine, log.Lines());
+        recent.SelectionStart = recent.TextLength;
+        recent.ScrollToCaret();
+    }
+
+    private bool StartsWithWindows()
+    {
+        try
+        {
+            return startup.Enabled;
+        }
+        catch (Exception error) when (IsRegistryError(error))
+        {
+            return false;
+        }
+    }
+
+    private void ChangeStartup()
+    {
+        if (updating) return;
+        try
+        {
+            startup.Set(atStartup.Checked);
+        }
+        catch (Exception error) when (IsRegistryError(error))
+        {
+            Ui.Tell(this, "Windows did not allow the change.");
+            Live();
+        }
+    }
+
+    private static bool IsRegistryError(Exception error) =>
+        error is IOException or UnauthorizedAccessException or System.Security.SecurityException;
+
     // ---- Tablet
 
     private Control TabletPage()
@@ -151,8 +274,10 @@ internal sealed class SettingsWindow : ShellForm
         steps.Font = Typeface.Body(10.25f);
         steps.Margin = new(3, 6, 3, 14);
         note.ForeColor = Palette.InkSoft;
-        return Ui.Column((pairState, false), (steps, false), (Ui.Row(pair, forget), false), (pairResult, false),
-            (note, false), (new Panel(), true));
+        var adb = Ui.Command("Choose &adb.exe...", "Choose where adb.exe is",
+            () => MainWindow.ChooseAdb(this, host));
+        return Ui.Column((pairState, false), (steps, false), (Ui.Row(pair, forget, adb), false),
+            (pairResult, false), (note, false), (new Panel(), true));
     }
 
     private void Pair() => Act("Pairing. This can take some seconds.", () => host.Pair(),

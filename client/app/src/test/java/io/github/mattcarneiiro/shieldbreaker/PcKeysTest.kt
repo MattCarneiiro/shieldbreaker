@@ -22,18 +22,18 @@ class PcKeysTest {
     private val actions = RemoteActions()
     private lateinit var activity: MainActivity
 
-    private fun use(test: () -> Unit) = Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+    private fun use(test: () -> Unit) = run {
+        saveScreen(*listOf("lock", "desktop", "taskview", "screenshot", "sleep").map { "action:pc.$it" }.toTypedArray())
+    }.let { Robolectric.buildActivity(MainActivity::class.java).setup() }.use { controller ->
         activity = controller.get()
         activity.remote.attach(actions)
-        activity.tap(R.id.place_control)
         ShadowAlertDialog.reset()
         test()
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
-    private fun tile(action: RemoteAction) =
-        activity.findViewById<View>(R.id.control_groups).findViewWithTag<ShardButton>(action)
+    private fun tile(action: RemoteAction) = activity.tile("action:${action.id}")
 
     private fun press(action: RemoteAction) {
         tile(action).performClick()
@@ -61,21 +61,9 @@ class PcKeysTest {
         idle()
     }
 
-    @Test fun thisPcIsAGroupOfControlWithTwoFullRows() = use {
-        val grid = tile(RemoteAction.PC_LOCK).parent as ShardGrid
-        assertEquals(3, grid.columns)
-        assertEquals(listOf("Lock", "Desktop", "Task view", "Screenshot", "Sleep"),
-            (0 until grid.childCount).map { (grid.getChildAt(it) as ShardButton).text.toString() })
-        assertTrue(grid.fills)
-        val groups = activity.findViewById<ViewGroup>(R.id.control_groups)
-        val title = (groups.getChildAt(groups.indexOfChild(grid) - 1) as ViewGroup).getChildAt(0) as TextView
-        assertEquals("This PC", title.text.toString())
-    }
-
-    @Test fun theyAreActionsOfTheCatalogueSoAPageCanHaveThem() {
-        val pc = ActionLook.catalogue.getValue(ActionGroup.PC)
-        assertEquals(listOf("pc.lock", "pc.desktop", "pc.taskview", "pc.screenshot", "pc.sleep"),
-            pc.map { it.id })
+    @Test fun theyAreActionsThatAScreenCanHave() {
+        val pc = ScreenPieces.actions.filter { it.id.startsWith("pc.") }
+        assertEquals(listOf("pc.lock", "pc.desktop", "pc.taskview", "pc.screenshot", "pc.sleep"), pc.map { it.id })
         assertTrue(pc.all { it.feedbackKind == ActionFeedbackKind.PC })
     }
 
@@ -92,7 +80,7 @@ class PcKeysTest {
     @Test fun aShortcutThatFailsSaysWhatToDo() = use {
         press(RemoteAction.PC_DESKTOP)
         answer(ActionStatus.FAILED)
-        assertTrue(feedback, feedback.startsWith("The PC did not do it · Show the PC desktop"))
+        assertTrue(feedback, feedback.startsWith("The PC did not do it · Desktop"))
         assertTrue(feedback, "Unlock the PC" in feedback)
     }
 
@@ -126,15 +114,6 @@ class PcKeysTest {
         activity.remote.detach()
         idle()
         assertFalse(dialog.isShowing)
-        assertNull(answer())
-    }
-
-    @Test fun sleepOnAPageOfTheUserAsksToo() = use {
-        activity.pick(RemoteAction.PC_SLEEP)
-        ShadowAlertDialog.reset()
-        activity.tiles.getChildAt(0).performClick()
-        idle()
-        assertTrue(requireNotNull(asked).isShowing)
         assertNull(answer())
     }
 

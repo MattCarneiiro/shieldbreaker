@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "type": "screen_get_ack",
+  "requestId": "5f0c2d7e-8b41-4c96-a3d5-1e7b9f2c6a84",
+  "status": "ok",
+  "data": {
+    "screen": "9c1e4b7a2f60d583",
+    "pages": [
+      {
+        "name": "Code",
+        "pieces": [
+          { "id": "program:3ab91c5de7f20468", "name": "Visual Studio Code" },
+          { "id": "tool:changes" },
+          { "id": "action:pc.sleep", "blocked": true }
+        ]
+      }
+    ]
+  }
+}

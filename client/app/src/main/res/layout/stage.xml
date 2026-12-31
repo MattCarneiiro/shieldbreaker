@@ -3,7 +3,7 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical">
     <LinearLayout android:id="@+id/header"
-        android:layout_width="match_parent" android:layout_height="64dp"
+        android:layout_width="match_parent" android:layout_height="60dp"
         android:gravity="center_vertical"
         android:paddingStart="@dimen/gutter" android:paddingEnd="12dp">
         <ImageView android:id="@+id/brand"
@@ -19,8 +19,8 @@
             android:orientation="vertical">
             <io.github.mattcarneiiro.shieldbreaker.FacetText android:id="@+id/deck_title"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:maxLines="1" android:ellipsize="end"
-                android:text="@string/page_home" android:textSize="20sp" android:textColor="@color/ink" />
+                android:maxLines="1" android:ellipsize="end" android:visibility="gone"
+                android:textSize="20sp" android:textColor="@color/ink" />
             <TextView
                 android:id="@+id/connection" android:accessibilityLiveRegion="polite"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -28,9 +28,6 @@
                 android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end"
                 android:text="@string/disconnected" android:textColor="@color/ink_soft" android:textSize="14sp" />
         </LinearLayout>
-        <TextClock android:id="@+id/clock"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginEnd="14dp" android:textColor="@color/ink_soft" android:textSize="17sp" />
         <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/wifi"
             app:form="chip"
             android:layout_width="wrap_content" android:layout_height="52dp"
@@ -45,18 +42,20 @@
             android:drawableStart="@drawable/glyph_gear" android:contentDescription="@string/settings" />
     </LinearLayout>
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <!-- The screen that the owner put together on the PC. It fills this room and scrolls only by itself. -->
+        <io.github.mattcarneiiro.shieldbreaker.ScreenFrame android:id="@+id/home"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/gutter" android:paddingEnd="@dimen/gutter"
+            android:paddingBottom="10dp" />
         <ScrollView android:id="@+id/panel_scroll"
             android:layout_width="match_parent" android:layout_height="match_parent"
             android:fillViewport="true" android:clipToPadding="false" android:scrollbarStyle="outsideOverlay">
-            <io.github.mattcarneiiro.shieldbreaker.CrackedColumn android:id="@+id/content"
+            <LinearLayout android:id="@+id/content"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:paddingStart="@dimen/gutter" android:paddingEnd="@dimen/gutter"
                 android:paddingTop="6dp" android:paddingBottom="18dp">
-                <include android:id="@+id/deck" layout="@layout/screen_home" />
-                <include android:id="@+id/control_screen" layout="@layout/screen_control" android:visibility="gone" />
-                <include android:id="@+id/add_screen" layout="@layout/screen_add" android:visibility="gone" />
-                <include android:id="@+id/project_screen" layout="@layout/screen_projects" android:visibility="gone" />
                 <LinearLayout android:id="@+id/agent_screen" android:visibility="gone"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:clipChildren="false" />
@@ -68,8 +67,15 @@
                     android:orientation="vertical" android:clipChildren="false" />
                 <include android:id="@+id/tools" layout="@layout/screen_settings" android:visibility="gone" />
                 <include android:id="@+id/test_panel" layout="@layout/test_panel" android:visibility="gone" />
-            </io.github.mattcarneiiro.shieldbreaker.CrackedColumn>
+            </LinearLayout>
         </ScrollView>
+        <!-- The project and the tools keep their state in a button each. The pieces of the screen open them. -->
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone">
+            <Button android:id="@+id/projects"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:stateListAnimator="@null" />
+            <Button android:id="@+id/dev_menu"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:stateListAnimator="@null" />
+        </LinearLayout>
         <FrameLayout android:id="@+id/feedback_container"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom"
             android:paddingTop="20dp"

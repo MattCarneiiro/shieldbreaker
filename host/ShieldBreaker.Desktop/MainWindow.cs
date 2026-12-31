@@ -1,95 +1,72 @@
 using ShieldBreaker.Desktop.Look;
+using ShieldBreaker.Host;
 using ShieldBreaker.Host.Desktop;
 
 namespace ShieldBreaker.Desktop;
 
-/// <summary>Shows the connection, the permissions and the recent log. It only shows and calls.</summary>
+/// <summary>
+/// The screen of the tablet, which the owner puts together here, under a line with the connection. Everything else is
+/// in the settings. The window only shows and calls.
+/// </summary>
 internal sealed class MainWindow : ShellForm
 {
     private readonly DesktopHost host;
     private readonly StartupSwitch startup;
     private readonly LogBuffer log;
-    private readonly Label headline = Ui.Wrapping();
-    private readonly Label usb = Ui.Wrapping();
-    private readonly Label wifi = Ui.Wrapping();
-    private readonly PieceCheck wifiSwitch = new("&Wi-Fi", "Let the tablet connect over Wi-Fi", "wifi", right: false);
-    private readonly PieceCheck startupSwitch = new("&Startup", "Start ShieldBreaker when you sign in", "run", right: true);
-    private readonly PieceButton settings = new("Se&ttings", "Tablet, projects", "Pair the tablet and set up projects, tasks and slots",
-        "gear", right: false);
-    private readonly PieceButton block = new("&Block all", "Stop access", "Block every permission", "lock", right: true, Tone.Danger);
-    private readonly Board board;
+    private readonly Label headline = Line();
+    private readonly Label detail = Line();
     private readonly Button chooseAdb = Ui.Command("Choose &adb.exe...", "Choose where adb.exe is");
-    private readonly Label permissionsTitle = Ui.Title("What the tablet may do", 15);
-    private readonly Label allowed = new() { AutoSize = true, BackColor = Color.Transparent };
-    private readonly PermissionList permissions;
-    private readonly Label logTitle = Ui.Title("Recent &log", 11);
-    private readonly TextBox recent = new()
-    {
-        Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true, MaxLength = 0,
-        AccessibleName = "Recent log"
-    };
-    private readonly FieldFrame logFrame;
+    private readonly Button pair = Ui.Command("&Pair tablet...", "Pair the tablet", glyph: "tablet");
+    private readonly Button settings = Ui.Command("Se&ttings",
+        "Settings: tablet, permissions, Wi-Fi, projects, files and scripts, and the log", glyph: "gear");
+    private readonly ScreenEditor editor;
     private readonly ToolTip tips = new();
+    private Dictionary<string, string> descriptions = [];
     private SettingsWindow? settingsWindow;
-    private long shownLog = -1;
-    // Set while the window changes a control itself, so that no change counts as the owner's.
-    private bool updating;
+    private TabletLink link;
 
-    internal MainWindow(DesktopHost host, StartupSwitch startup, LogBuffer log)
+    /// <summary>The screen is null while the Host does not run.</summary>
+    internal MainWindow(DesktopHost host, StartupSwitch startup, LogBuffer log, Func<IScreenDesk?>? screen = null)
     {
         this.host = host;
         this.startup = startup;
         this.log = log;
         Text = AccessibleName = "ShieldBreaker";
-        ClientSize = new Size(980, 680);
-        MinimumSize = new Size(760, 540);
+        ClientSize = new Size(1120, 740);
+        MinimumSize = new Size(900, 600);
         StartPosition = FormStartPosition.CenterScreen;
         KeyPreview = true;
 
-        board = new Board(wifiSwitch, startupSwitch, settings, block);
-        permissions = new PermissionList((id, on) => host.Grants?.SetAllowed(id, on));
-        recent.Font = Typeface.Mono(9);
-        logFrame = new FieldFrame(recent, fills: true) { Dock = DockStyle.None };
-        headline.Font = Typeface.Facet(15);
-        foreach (var line in new[] { headline, usb, wifi })
+        // Joined to the Host of U-012 with host.Screen.
+        editor = new ScreenEditor(screen ?? (() => host.Screen), id => descriptions.GetValueOrDefault(id)) { TabIndex = 3 };
+        headline.Font = Typeface.Facet(14);
+        detail.Font = Typeface.Body(9.25f);
+        (chooseAdb.TabIndex, pair.TabIndex, settings.TabIndex) = (0, 1, 2);
+        foreach (var control in new Control[] { headline, detail, chooseAdb, pair, settings, editor })
         {
-            line.AutoSize = false;
-            line.Anchor = AnchorStyles.None;
-        }
-        foreach (var (control, order) in new (Control, int)[]
-        {
-            (board, 0), (headline, 1), (usb, 2), (wifi, 3), (chooseAdb, 4), (permissionsTitle, 5), (allowed, 6),
-            (permissions, 7), (logTitle, 8), (logFrame, 9)
-        })
-        {
-            control.TabIndex = order;
             control.Anchor = AnchorStyles.None;
             Controls.Add(control);
         }
-        tips.SetToolTip(startupSwitch, "Start ShieldBreaker with Windows");
-        tips.SetToolTip(block, "Block every permission now");
+        chooseAdb.Visible = false;
+        tips.SetToolTip(settings, "Tablet, permissions, Wi-Fi, projects, files and log");
 
-        wifiSwitch.CheckedChanged += (_, _) =>
-        {
-            if (!updating) host.SetWifi(wifiSwitch.Checked);
-        };
-        startupSwitch.CheckedChanged += (_, _) => ChangeStartup();
-        block.Click += (_, _) =>
-        {
-            host.Grants?.BlockAll();
-            Render();
-        };
-        chooseAdb.Click += (_, _) => ChooseAdb();
-        settings.Click += (_, _) => OpenSettings();
+        chooseAdb.Click += (_, _) => ChooseAdb(this, host);
+        pair.Click += (_, _) => OpenSettings(SettingsWindow.TabletPageName);
+        settings.Click += (_, _) => OpenSettings(null);
         Colors();
         ResumeLayout(performLayout: true);
     }
 
+    private static Label Line() => new()
+    {
+        AutoSize = false, AutoEllipsis = true, BackColor = Color.Transparent, UseMnemonic = false,
+        TextAlign = ContentAlignment.MiddleLeft
+    };
+
     private void Colors()
     {
-        headline.ForeColor = permissionsTitle.ForeColor = logTitle.ForeColor = Palette.Ink;
-        usb.ForeColor = wifi.ForeColor = allowed.ForeColor = Palette.InkSoft;
-        recent.ForeColor = Palette.InkSoft;
+        headline.ForeColor = Palette.Ink;
+        detail.ForeColor = Palette.InkSoft;
     }
 
     protected override void OnSystemColorsChanged(EventArgs e)
@@ -98,39 +75,46 @@ internal sealed class MainWindow : ShellForm
         Colors();
     }
 
-    /// <summary>The tablet on the left with the log below, and what it may do on the right.</summary>
+    private int HeadHeight => Px(68);
+
+    private Rectangle MarkBox => new(Px(16), Px(12), Px(40), Px(40));
+
     protected override void OnLayout(LayoutEventArgs e)
     {
         base.OnLayout(e);
-        if (board is null || ClientSize.Height < 10) return;
-        int edge = Px(18), gap = Px(8), high = ClientSize.Height;
-        int left = Math.Clamp(ClientSize.Width * 36 / 100, Px(280), Px(372)) - edge;
-        // The log keeps a few lines, and the board takes less when the window is low.
-        int texts = Tall(headline, left) + Tall(usb, left) + Tall(wifi, left) + (chooseAdb.Visible ? Px(46) : 0);
-        int free = high - edge * 2 - texts - gap * 3 - Px(30);
-        int tall = Math.Clamp(free - Px(130), Px(250), left * 364 / 352);
-        board.Bounds = new(edge, edge, left, tall);
-        int top = board.Bottom + Px(14);
-        foreach (var line in new[] { headline, usb, wifi })
+        if (editor is null || ClientSize.Height < 10) return;
+        int edge = Px(14), right = ClientSize.Width - edge, top = Px(13);
+        foreach (var button in new[] { settings, pair, chooseAdb })
         {
-            line.Bounds = new(edge, top, left, Tall(line, left));
-            top = line.Bottom + Px(2);
+            if (button == chooseAdb && !adbNeeded) continue;
+            button.Size = button.GetPreferredSize(Size.Empty);
+            right -= button.Width;
+            button.Location = new(right, top);
+            right -= Px(8);
         }
-        if (chooseAdb.Visible)
-        {
-            chooseAdb.Location = new(edge, top + Px(4));
-            top = chooseAdb.Bottom;
-        }
-        logTitle.Location = new(edge, top + Px(4));
-        logFrame.Bounds = new(edge, logTitle.Bottom + Px(2), left, Math.Max(Px(40), high - edge - logTitle.Bottom - Px(2)));
-        int column = edge + left + Px(20), wide = ClientSize.Width - column - edge;
-        permissionsTitle.Location = new(column, edge - Px(4));
-        allowed.Location = new(column + wide - allowed.Width, permissionsTitle.Top + (permissionsTitle.Height - allowed.Height) / 2 + Px(2));
-        permissions.Bounds = new(column, permissionsTitle.Bottom + gap, wide, high - edge - permissionsTitle.Bottom - gap);
+        int left = MarkBox.Right + Px(12), wide = Math.Max(Px(60), right - Px(8) - left);
+        // A long sentence, such as why the Host does not run, takes both lines when there is nothing else to say.
+        bool both = !linked && TextRenderer.MeasureText(headline.Text, headline.Font, Size.Empty,
+            TextFormatFlags.SingleLine).Width > wide;
+        detail.Visible = !both;
+        headline.SetBounds(left, Px(9), wide, both ? Px(52) : Px(27));
+        detail.SetBounds(left, Px(37), wide, Px(20));
+        editor.SetBounds(edge, HeadHeight, ClientSize.Width - edge * 2, ClientSize.Height - HeadHeight - Px(8));
     }
 
-    private static int Tall(Label label, int width) =>
-        label.Text.Length == 0 ? 0 : label.GetPreferredSize(new Size(width, 0)).Height;
+    /// <summary>The mark says how the connection stands: its light goes out without a tablet.</summary>
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        bool connected = link is TabletLink.Usb or TabletLink.Wifi;
+        if (Palette.Contrast) Glyph.DrawMark(e.Graphics, MarkBox, Palette.Ink, Palette.Ink, Palette.Ink);
+        else if (connected) Glyph.DrawMark(e.Graphics, MarkBox, Palette.Core, Palette.Light, Palette.Depth);
+        else
+        {
+            var dim = link == TabletLink.Waiting ? Palette.InkFaint : Palette.Heat;
+            Glyph.DrawMark(e.Graphics, MarkBox, dim, Palette.Blend(dim, Palette.Canvas, .3f), Palette.Edge);
+        }
+    }
 
     /// <summary>Shows the window in front, also from the icon or a second start.</summary>
     internal void Open()
@@ -139,119 +123,78 @@ internal sealed class MainWindow : ShellForm
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Activate();
         Render();
+        editor.Reread();
     }
 
     /// <summary>True while the settings hold changes that nobody saved.</summary>
     internal bool HasUnsavedSettings => settingsWindow?.HasChanges == true;
 
-    private void OpenSettings()
+    private void OpenSettings(string? page)
     {
-        using var opened = settingsWindow = new SettingsWindow(host) { Icon = Icon };
+        using var opened = settingsWindow = new SettingsWindow(host, startup, log, page) { Icon = Icon };
         opened.ShowDialog(this);
         settingsWindow = null;
         Render();
+        editor.Reread();
     }
+
+    private bool adbNeeded, linked;
 
     internal void Render()
     {
         if (!Visible) return;
-        updating = true;
-        try
+        var status = host.Status;
+        bool moved = Set(headline, status.Headline);
+        linked = status.Usb.Length > 0 || status.Wifi.Length > 0;
+        string both = string.Join("     ", new[] { Named("USB", status.Usb), Named("Wi-Fi", status.Wifi) }
+            .Where(text => text.Length > 0));
+        Set(detail, both.Length > 0 ? both : "The screen below is what the tablet shows.");
+        tips.SetToolTip(headline, status.Headline);
+        tips.SetToolTip(detail, both.Replace("     ", Environment.NewLine));
+        if (link != status.Link)
         {
-            var status = host.Status;
-            bool moved = Set(headline, status.Headline) | Set(usb, Line("USB", status.Usb)) | Set(wifi, Line("Wi-Fi", status.Wifi));
-            TellBoard(status.Link);
-            wifiSwitch.Checked = host.WifiEnabled;
-            startupSwitch.Checked = StartsWithWindows();
-            var grants = host.Grants?.List() ?? [];
-            block.Enabled = permissions.Enabled = grants.Count > 0;
-            permissions.Render(grants);
-            moved |= Set(allowed, grants.Count == 0 ? "Nothing yet" : $"{grants.Count(grant => grant.Allowed)} of {grants.Count} allowed");
-            // The button only helps while adb.exe is missing or the cable has a problem.
-            bool adb = status.Link != TabletLink.Usb;
-            if (chooseAdb.Visible != adb)
-            {
-                chooseAdb.Visible = adb;
-                moved = true;
-            }
-            if (moved) PerformLayout();
-            RenderLog();
+            link = status.Link;
+            Invalidate(MarkBox);
         }
-        finally
+        // The button only helps while adb.exe is missing.
+        bool adb = status.Usb == UsbBridge.Describe(UsbState.AdbMissing);
+        if (adbNeeded != adb)
         {
-            updating = false;
+            chooseAdb.Visible = adbNeeded = adb;
+            moved = true;
         }
+        if (Set(pair, host.IsPaired ? "&Pairing..." : "&Pair tablet...")) moved = true;
+        if (moved) PerformLayout();
+        descriptions = (host.Grants?.List() ?? []).ToDictionary(grant => grant.Id, grant => grant.Description);
+        editor.Follow(status.Link == TabletLink.Unavailable ? status.Headline : "",
+            status.Link is TabletLink.Usb or TabletLink.Wifi);
     }
 
-    private static string Line(string transport, string text) => text.Length == 0 ? "" : $"{transport}: {text}";
+    private static string Named(string transport, string text) => text.Length == 0 ? "" : $"{transport}: {text}";
 
-    private void TellBoard(TabletLink link)
-    {
-        var (glyph, title, text, tint) = link switch
-        {
-            TabletLink.Usb => ("link", "USB", "Tablet connected", Palette.Light),
-            TabletLink.Wifi => ("wifi", "Wi-Fi", "Tablet connected", Palette.Light),
-            TabletLink.Waiting => ("tablet", "Waiting", "for the tablet", Palette.InkSoft),
-            _ => ("warn", "Not ready", "See below", Palette.Heat)
-        };
-        board.Tell(glyph, title, text, tint);
-    }
-
-    private void RenderLog()
-    {
-        long version = log.Version;
-        // A selection stays while the owner copies from the log.
-        if (version == shownLog || recent.SelectionLength > 0) return;
-        shownLog = version;
-        recent.Text = string.Join(Environment.NewLine, log.Lines());
-        recent.SelectionStart = recent.TextLength;
-        recent.ScrollToCaret();
-    }
-
-    private bool StartsWithWindows()
-    {
-        try
-        {
-            return startup.Enabled;
-        }
-        catch (Exception error) when (IsRegistryError(error))
-        {
-            return false;
-        }
-    }
-
-    private void ChangeStartup()
-    {
-        if (updating) return;
-        try
-        {
-            startup.Set(startupSwitch.Checked);
-        }
-        catch (Exception error) when (IsRegistryError(error))
-        {
-            Ui.Tell(this, "Windows did not allow the change.");
-            Render();
-        }
-    }
-
-    private static bool IsRegistryError(Exception error) =>
-        error is IOException or UnauthorizedAccessException or System.Security.SecurityException;
-
-    private void ChooseAdb()
+    internal static void ChooseAdb(IWin32Window owner, DesktopHost host)
     {
         using var dialog = new OpenFileDialog
         {
             Title = "Choose adb.exe", Filter = "adb.exe|adb.exe", CheckFileExists = true,
             InitialDirectory = Path.GetDirectoryName(host.AdbPath) ?? ""
         };
-        if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        if (!host.ChooseAdb(dialog.FileName)) Ui.Tell(this, "Choose adb.exe in a folder of this PC.");
+        if (dialog.ShowDialog(owner) != DialogResult.OK) return;
+        if (!host.ChooseAdb(dialog.FileName)) Ui.Tell(owner, "Choose adb.exe in a folder of this PC.");
     }
 
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
         Render();
+    }
+
+    // Ctrl+Z also from the line with the connection. Inside the editor, the editor answers it.
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData != (Keys.Control | Keys.Z) || editor.ContainsFocus) return base.ProcessCmdKey(ref msg, keyData);
+        editor.Undo();
+        return true;
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -275,10 +218,10 @@ internal sealed class MainWindow : ShellForm
         base.Dispose(disposing);
     }
 
-    private static bool Set(Label label, string text)
+    private static bool Set(Control control, string text)
     {
-        if (label.Text == text) return false;
-        label.Text = text;
+        if (control.Text == text) return false;
+        control.Text = text;
         return true;
     }
 }

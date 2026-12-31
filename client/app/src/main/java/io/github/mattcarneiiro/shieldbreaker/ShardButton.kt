@@ -349,7 +349,7 @@ open class ShardButton @JvmOverloads constructor(context: Context, attrs: Attrib
         if (isFocused) glass.drawFocus(canvas)
     }
 
-    /** The same line as under the current place in the dock, so that brightness is not the only sign. */
+    /** A line under the chosen one, so that brightness is not the only sign. */
     private fun underline(canvas: Canvas) {
         val y = height - 6.5f * dp
         line.color = DeckTheme.current.color(context, R.color.light)

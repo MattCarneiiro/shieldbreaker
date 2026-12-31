@@ -65,14 +65,11 @@ internal class PinnedPrograms(private val saved: SharedPreferences) {
 internal class ProgramsScreen(
     private val container: LinearLayout,
     private val remote: RemotePanel,
-    wide: Boolean,
-    /** The pieces that lead here. They show the lock too. */
-    private val doors: List<ShardButton>,
     private val onConnect: () -> Unit
 ) : PcPart {
     private val context: Context = container.context
     private val pins = PinnedPrograms(context.getSharedPreferences("programs", Context.MODE_PRIVATE))
-    private val across = ((context.resources.configuration.screenWidthDp - if (wide) 104 else 0) / 270).coerceIn(1, 4)
+    private val across = (context.resources.configuration.screenWidthDp / 270).coerceIn(1, 4)
 
     private var requests: SmallRequests? = null
     private var visible = false
@@ -309,11 +306,6 @@ internal class ProgramsScreen(
         blocked = !allowed
         if (allowed && warned) remote.leave()
         if (allowed) warned = false
-        for (door in doors) {
-            door.blocked = blocked
-            door.mark = if (blocked) ShardButton.Mark.LOCK else ShardButton.Mark.NONE
-            door.contentDescription = if (blocked) context.getString(R.string.button_blocked, door.text) else null
-        }
     }
 
     private fun pin(entry: ProgramEntry) {

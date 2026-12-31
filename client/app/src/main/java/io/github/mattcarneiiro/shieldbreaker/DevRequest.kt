@@ -24,7 +24,8 @@ internal abstract class DevRequest<T : Any>(
     val type: String,
     private val arguments: Map<String, String> = emptyMap(),
     val maxReplyBytes: Int = ProbeRequest.MAX_BYTES,
-    private val id: UUID = UUID.randomUUID()
+    private val id: UUID = UUID.randomUUID(),
+    private val depth: Int = StrictJson.MAX_DEPTH
 ) {
     /** Validates the status and data. Numbers are Long. Return null for anything the contract does not allow. */
     protected abstract fun read(status: String, data: Map<String, Any?>?): T?
@@ -38,7 +39,7 @@ internal abstract class DevRequest<T : Any>(
 
     fun decode(bytes: ByteArray): DevOutcome<T>? {
         if (bytes.size !in 1..maxReplyBytes) return null
-        val root = StrictJson.parse(bytes) ?: return null
+        val root = StrictJson.parse(bytes, depth) ?: return null
         if (root["version"] != 1L || root["type"] != "${type}_ack" || root["requestId"] != id.toString()) return null
         val status = root["status"] as? String ?: return null
         val hasData = "data" in root
@@ -52,15 +53,15 @@ internal abstract class DevRequest<T : Any>(
 
 /** Reads one JSON object. Rejects duplicate keys, fractions, trailing content and deep nesting. */
 internal object StrictJson {
-    private const val MAX_DEPTH = 5
+    const val MAX_DEPTH = 5
 
-    fun parse(bytes: ByteArray): Map<String, Any?>? = try {
+    fun parse(bytes: ByteArray, most: Int = MAX_DEPTH): Map<String, Any?>? = try {
         val text = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
         if (text.startsWith('\uFEFF')) null
         else JsonReader(StringReader(text)).use { reader ->
             reader.strictness = Strictness.STRICT
             if (reader.peek() != JsonToken.BEGIN_OBJECT) return null
-            val root = readObject(reader, 1)
+            val root = readObject(reader, 1, most)
             if (reader.peek() == JsonToken.END_DOCUMENT) root else null
         }
     } catch (_: IOException) {
@@ -69,26 +70,26 @@ internal object StrictJson {
         null
     }
 
-    private fun readObject(reader: JsonReader, depth: Int): Map<String, Any?> {
-        if (depth > MAX_DEPTH) throw IOException("Too deep")
+    private fun readObject(reader: JsonReader, depth: Int, most: Int): Map<String, Any?> {
+        if (depth > most) throw IOException("Too deep")
         val values = linkedMapOf<String, Any?>()
         reader.beginObject()
         while (reader.hasNext()) {
             val key = reader.nextName()
             if (key in values) throw IOException("Duplicate key")
-            values[key] = readValue(reader, depth)
+            values[key] = readValue(reader, depth, most)
         }
         reader.endObject()
         return values
     }
 
-    private fun readValue(reader: JsonReader, depth: Int): Any? = when (reader.peek()) {
-        JsonToken.BEGIN_OBJECT -> readObject(reader, depth + 1)
+    private fun readValue(reader: JsonReader, depth: Int, most: Int): Any? = when (reader.peek()) {
+        JsonToken.BEGIN_OBJECT -> readObject(reader, depth + 1, most)
         JsonToken.BEGIN_ARRAY -> {
-            if (depth == MAX_DEPTH) throw IOException("Too deep")
+            if (depth == most) throw IOException("Too deep")
             val items = mutableListOf<Any?>()
             reader.beginArray()
-            while (reader.hasNext()) items.add(readValue(reader, depth + 1))
+            while (reader.hasNext()) items.add(readValue(reader, depth + 1, most))
             reader.endArray()
             items
         }

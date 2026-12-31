@@ -32,16 +32,12 @@
     <io.github.mattcarneiiro.shieldbreaker.FacetText android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="18dp" android:paddingBottom="8dp"
         android:text="@string/settings_look" android:textSize="17sp" android:textColor="@color/ink" />
-    <io.github.mattcarneiiro.shieldbreaker.ShardGrid android:columnCount="2"
+    <io.github.mattcarneiiro.shieldbreaker.ShardGrid android:columnCount="1"
         android:layout_width="match_parent" android:layout_height="wrap_content">
         <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/choose_theme"
             app:form="key"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:drawableStart="@drawable/glyph_theme" android:text="@string/theme" />
-        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/layout_file"
-            app:form="key"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:drawableStart="@drawable/glyph_export" android:text="@string/layout_title" />
     </io.github.mattcarneiiro.shieldbreaker.ShardGrid>
     <io.github.mattcarneiiro.shieldbreaker.FacetText android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="18dp" android:paddingBottom="8dp"

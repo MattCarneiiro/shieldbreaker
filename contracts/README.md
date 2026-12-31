@@ -97,28 +97,6 @@ A newer client [runs a key for the PC itself](v1/execute_pc.json) with `"feedbac
 
 The permission `media.level` allows two requests about the default output device of the PC. [`audio_state`](v1/audio_state.json) has no other field. [`audio_set`](v1/audio_set.json) has exactly one of `level`, a string from `"0"` to `"100"`, or `muted`, `"true"` or `"false"`. A new level does not end the mute. Both are answered with the level and the mute as they are after the change ([state](v1/audio_state_ack.json), [change](v1/audio_set_ack.json)). `status` is `unavailable` without data when the PC has no sound output, and `blocked` without the permission. An older Host closes the connection on these requests, so upgrade the Host first. See the [state schema](v1/audio_state.schema.json) and the [change schema](v1/audio_set.schema.json).
 
-## Version 1 · Deck layout file
-
-Client 0.26.0 exports and imports its deck layout as one UTF-8 JSON file. The file is never sent over the connection, and the Host doesn't read it. See the [example](v1/deck_layout.json) and the [schema](v1/deck_layout.schema.json).
-
-| Field | Value |
-| --- | --- |
-| `format` | `shieldbreaker-layout` |
-| `version` | The integer token `1` |
-| `theme` | `original` or `high_contrast` |
-| `selectedPage` | The name of a page in the file, or `null` for Home |
-| `pages` | Up to 64 custom pages in order. Each has a `name`, up to 64 `buttons` and its `widgets`. |
-
-Each button has a `name` and an `action` ID. The widgets are `clock`, `connection` and `uptime`, each at most once per page. All fields are required and no others are allowed. Home isn't listed because its shortcuts are fixed.
-
-The file must be at most 256 KB. The client removes one leading byte order mark and trims names. Page names have at most 64 characters and button names at most 24. Both must be nonblank and unique ignoring case, buttons within their page and pages across the deck, including Home. The client also rejects duplicate JSON keys and action IDs it doesn't know. These checks need the client. The schema only checks the shape and the action ID pattern.
-
-A file never contains grants, pairing material, installation or page IDs, addresses, or the PC paths, scripts and steps behind numbered slots.
-
-```powershell
-Test-Json -Path v1/deck_layout.json -SchemaFile v1/deck_layout.schema.json
-```
-
 ## Version 1 · Contextual profiles
 
 Client 0.27.0 requests [contextual state](v1/state_profile.json) by setting `include` to `allowedActionsAndProfile`. The [reply](v1/state_profile_ack.json) adds a required nullable `profile` field alongside `allowedActions`. It contains the Host-configured page label or null. Earlier plain and grants-only state requests keep their original shapes. Update the Host before enabling contextual state.
@@ -247,6 +225,22 @@ The reply frame can be up to 2048 bytes. The Host checks all servers in parallel
 `data.slots` lists up to 12 filled slots. Each has an `id`, which is the action ID of the slot, such as `open.slot1`, `script.slot2` or `macro.slot3`. It also has a `name` only when the owner already allows that action: the file or folder name of a target, the script name without its extension, or the `name` of a macro. A macro without one has no `name`. A name has at most 40 characters without control characters. It is never a path. A slot that is not listed is empty.
 
 The reply frame can be up to 4096 bytes. The tablet asks after it connects and when the allowed actions change. Upgrade the Host first, because an older Host closes the connection on this type.
+
+## Version 1 · Screen of the tablet
+
+[screen_get](v1/screen_get.json) is a [developer request](#version-1--developer-requests) without a grant. Its argument `known` is the `screen` value of the last answer, or an empty text. [screen_get_ack](v1/screen_get_ack.json) has the status `same` when nothing changed, or `ok`. See the [schema](v1/screen_get.schema.json).
+
+On `ok`, `data.pages` lists up to 8 pages with up to 24 pieces each, in the order of the tablet. No page means that the owner has not made a screen. `data.screen` changes with anything in the answer. A piece has an `id`:
+
+- `action:` with an action ID, which the tablet runs with [execute](v1/execute.json).
+- `program:` with an ID of 16 hexadecimal digits, which it opens with `screen_open`.
+- `tool:` or `live:` with the name of a part of the app.
+
+`name` is there for a program, a filled slot or a piece that the owner named. `blocked` is there and true when the piece needs a grant that is off. The tablet leaves out a piece that it doesn't know. The reply frame can be up to 16 KB. The tablet asks each second.
+
+[screen_open](v1/screen_open.json) needs `app.screen` and has the argument `id`, the digits of a program on the screen. [screen_open_ack](v1/screen_open_ack.json) has the status `opened`, `failed`, `locked`, `blocked`, or `unknown` for a program that is not on the screen. See the [schema](v1/screen_open.schema.json).
+
+Upgrade the Host first, because an older Host closes the connection on these types.
 
 ## Version 1 · Agent list
 
@@ -457,6 +451,10 @@ Test-Json -Path v1/audio_set.json -SchemaFile v1/audio_set.schema.json
 Test-Json -Path v1/audio_set_ack.json -SchemaFile v1/audio_set.schema.json
 Test-Json -Path v1/slots_list.json -SchemaFile v1/slots_list.schema.json
 Test-Json -Path v1/slots_list_ack.json -SchemaFile v1/slots_list.schema.json
+Test-Json -Path v1/screen_get.json -SchemaFile v1/screen_get.schema.json
+Test-Json -Path v1/screen_get_ack.json -SchemaFile v1/screen_get.schema.json
+Test-Json -Path v1/screen_open.json -SchemaFile v1/screen_open.schema.json
+Test-Json -Path v1/screen_open_ack.json -SchemaFile v1/screen_open.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

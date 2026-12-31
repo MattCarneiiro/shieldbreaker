@@ -60,6 +60,9 @@ public sealed class ContractTests
         // The first request starts the reading of the Start menu.
         await Match(tablet, "programs_list", ready: reply => reply["status"]!.GetValue<string>() != "loading");
         await Match(tablet, "programs_open");
+        await Match(tablet, "screen_get");
+        // The example has an ID that no program of the fake PC has, so the one on the screen is sent.
+        await Match(tablet, "screen_open", change: request => request["id"] = Mail);
         // The first reading has no processor yet.
         await Match(tablet, "pc_status", ready: reply => reply["data"]!["cpu"] is not null);
         await Tasks(host, tablet);
@@ -116,9 +119,11 @@ public sealed class ContractTests
     }
 
     /// <summary>Sends one example and compares the reply with its acknowledgement example.</summary>
-    private async Task Match(Tablet tablet, string name, Func<JsonNode, bool>? ready = null, bool compare = true)
+    private async Task Match(Tablet tablet, string name, Func<JsonNode, bool>? ready = null, bool compare = true,
+        Action<JsonNode>? change = null)
     {
         var request = Contracts.Read(name);
+        change?.Invoke(request);
         var expected = Contracts.Read(name + "_ack");
         // The Host runs an action once per request ID, and some examples share one.
         if (!sentIds.Add(request["requestId"]!.GetValue<string>()))
@@ -176,8 +181,27 @@ public sealed class ContractTests
         }
     }
 
+    private static readonly string Mail = ProgramCatalogue.Id("Example.Mail_8wekyb3d8bbwe!App");
+
     private static void Configure(HostFixture host, int web, int api)
     {
+        // The three shapes of a piece in the example: with a name, plain and locked.
+        host.Configure(ScreenDesk.FileName, new
+        {
+            version = 1,
+            pages = new[]
+            {
+                new
+                {
+                    name = "Code",
+                    pieces = new object[]
+                    {
+                        new { id = "program:" + Mail, program = "Mail" }, new { id = "tool:changes" },
+                        new { id = "action:pc.sleep" }
+                    }
+                }
+            }
+        });
         host.RegisterProjects("Notes");
         host.RegisterAgents();
         // Fails at first. With the file "hold", it says so and waits until it is stopped.

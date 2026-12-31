@@ -35,7 +35,7 @@ dev.allow agent.read
 dev.allow agent.prompt
 ```
 
-`agent.read` shows text that can hold private data, such as file names and code. To take a permission back, clear its box in the Windows program, or type `dev.revoke` with its ID in the console.
+`agent.read` shows text that can hold private data, such as file names and code. To take a permission back, turn its switch off in the Windows program, or type `dev.revoke` with its ID in the console.
 
 ## Choose the access of an agent
 
@@ -50,8 +50,8 @@ Your own Claude Code settings can still allow tools without asking. Check them. 
 
 ## Start or continue a session
 
-1. On the tablet, tap **Projects** and choose a project.
-2. Tap **Agents → Work with an agent** and choose an agent.
+1. Put the piece **Agents** on [your screen](deck.md). It allows all four permissions above.
+2. On the tablet, tap it, then **Work with an agent** and choose an agent.
 3. Choose one of these:
 
 | Choice | What happens |

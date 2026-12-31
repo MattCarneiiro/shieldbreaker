@@ -8,7 +8,8 @@ ShieldBreaker turns an NVIDIA SHIELD Tablet K1 into a control panel for a Window
 
 - Pair one tablet with your PC over USB. After that the app connects by itself, over USB or Wi-Fi.
 - Run the Host behind an icon near the clock, start it with Windows and allow or block each permission in a window.
-- Arrange buttons and widgets on your own pages, change the theme, export the layout and let the deck follow the program in front.
+- Choose what the tablet shows. Drag pieces onto it on the PC, and it shows only those: one button or many, on up to eight pages.
+- Ask Claude Code to set the screen up for you.
 - Use the mouse and the keyboard of the PC from the tablet.
 - Open any program of the Start menu, set the real volume, and lock the PC or put it to sleep.
 - See how busy the PC is, and ask the PC for a permission from the tablet.
@@ -18,11 +19,11 @@ ShieldBreaker turns an NVIDIA SHIELD Tablet K1 into a control panel for a Window
 - Watch local servers, control Docker containers and open a WSL terminal.
 - Start Codex and Claude Code agents, follow their sessions and file changes, and answer their approval requests.
 
-Everything that acts on the PC starts blocked. Only the person at the PC can allow it. The [Windows program](docs/program.md) remembers what you allowed until you remove it. [Security](SECURITY.md) explains what ShieldBreaker protects and what it does not.
+Everything that acts on the PC starts blocked. The person at the PC allows it, by placing a piece, with a switch, or through Claude Code if they add the toolkit. The [Windows program](docs/program.md) remembers what you allowed until you remove it. [Security](SECURITY.md) explains what ShieldBreaker protects and what it does not.
 
 ## Documentation
 
-The [user documentation](docs/README.md) covers installation, the deck, PC actions, projects, agents, configuration files, console commands and troubleshooting.
+The [user documentation](docs/README.md) covers installation, your screen, PC actions, projects, agents, configuration files, console commands and troubleshooting.
 
 ## For developers
 
