@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Windows program now opens with the screen of the tablet. The owner drags pieces onto a drawn SHIELD Tablet, or adds, moves, names and removes them with the keyboard, keeps up to eight pages, and each change is saved at once. A new piece allows what it needs, and three starts fill an empty screen. Wi-Fi, permissions, the log and the start with Windows moved to **Settings** (U-014).
 - Made **Sleep** work on a PC with Modern Standby, where Windows refused the request (EP-U).
 - The Windows program now restarts `adb` when Windows sees the tablet on the cable and `adb` lists no device, as happens after the cable was out or the PC slept (EP-U).
 - Added Portuguese of Brazil to the app on the tablet. The app follows the language of Android and stays in English otherwise. Saved pages and the layout file are the same in both, and a page may now have the name that Home has in another language. The Windows program stays in English (U-011).
