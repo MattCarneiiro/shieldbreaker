@@ -248,6 +248,22 @@ The reply frame can be up to 2048 bytes. The Host checks all servers in parallel
 
 The reply frame can be up to 4096 bytes. The tablet asks after it connects and when the allowed actions change. Upgrade the Host first, because an older Host closes the connection on this type.
 
+## Version 1 · Screen of the tablet
+
+[screen_get](v1/screen_get.json) is a [developer request](#version-1--developer-requests) without a grant. Its argument `known` is the `screen` value of the last answer, or an empty text. [screen_get_ack](v1/screen_get_ack.json) has the status `same` when nothing changed, or `ok`. See the [schema](v1/screen_get.schema.json).
+
+On `ok`, `data.pages` lists up to 8 pages with up to 24 pieces each, in the order of the tablet. No page means that the owner has not made a screen. `data.screen` changes with anything in the answer. A piece has an `id`:
+
+- `action:` with an action ID, which the tablet runs with [execute](v1/execute.json).
+- `program:` with an ID of 16 hexadecimal digits, which it opens with `screen_open`.
+- `tool:` or `live:` with the name of a part of the app.
+
+`name` is there for a program, a filled slot or a piece that the owner named. `blocked` is there and true when the piece needs a grant that is off. The tablet leaves out a piece that it doesn't know. The reply frame can be up to 16 KB. The tablet asks each second.
+
+[screen_open](v1/screen_open.json) needs `app.screen` and has the argument `id`, the digits of a program on the screen. [screen_open_ack](v1/screen_open_ack.json) has the status `opened`, `failed`, `locked`, `blocked`, or `unknown` for a program that is not on the screen. See the [schema](v1/screen_open.schema.json).
+
+Upgrade the Host first, because an older Host closes the connection on these types.
+
 ## Version 1 · Agent list
 
 [agents_list](v1/agents_list.json) is a [developer request](#version-1--developer-requests) with no arguments that needs the `agent.read` grant. [agents_list_ack](v1/agents_list_ack.json) has the status `ok`, `no_project` or `blocked`. On `ok`, `data` holds the `project` and at most four `agents`. Each has a unique `name`, the `kind` `codex` or `claude_code`, and `available`, which is false when the Host can't start its program. The reply never has a path. See the [schema](v1/agents_list.schema.json).
@@ -457,6 +473,10 @@ Test-Json -Path v1/audio_set.json -SchemaFile v1/audio_set.schema.json
 Test-Json -Path v1/audio_set_ack.json -SchemaFile v1/audio_set.schema.json
 Test-Json -Path v1/slots_list.json -SchemaFile v1/slots_list.schema.json
 Test-Json -Path v1/slots_list_ack.json -SchemaFile v1/slots_list.schema.json
+Test-Json -Path v1/screen_get.json -SchemaFile v1/screen_get.schema.json
+Test-Json -Path v1/screen_get_ack.json -SchemaFile v1/screen_get.schema.json
+Test-Json -Path v1/screen_open.json -SchemaFile v1/screen_open.schema.json
+Test-Json -Path v1/screen_open_ack.json -SchemaFile v1/screen_open.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue
