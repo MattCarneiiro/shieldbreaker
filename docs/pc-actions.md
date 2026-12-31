@@ -4,7 +4,7 @@ An action is one thing that the PC can do when you tap a button: send a shortcut
 
 ## Allow an action
 
-Every action starts blocked. In the [Windows program](program.md), turn on its switch under **What the tablet may do**. It stays allowed until you turn the switch off.
+Every action starts blocked. In the [Windows program](program.md), [put its piece on the tablet](deck.md), or turn on its switch under **Settings → Permissions**. It stays allowed until you remove the last piece that needs it or turn the switch off.
 
 In the Host console:
 
@@ -18,7 +18,7 @@ action.allow app.notepad
 
 `action.list` shows each action and whether it is allowed. `action.revoke` with the ID blocks it again. `action.test` with the ID runs an allowed action from the console, so you can try it without the tablet. In the console, every permission ends when the Host exits. The tablet can't grant anything. It can only [ask you](#ask-from-the-tablet).
 
-On the tablet, the place **Control** shows every action. You can also put the ones that you use most on [a page of yours](deck.md#buttons). The tablet sends only the name of the action.
+The tablet shows only the actions that you [put on it](deck.md). It sends only the name of the action.
 
 ## Ask from the tablet
 
@@ -61,11 +61,13 @@ A success message means that Windows accepted the request. Check the PC for the 
 
 **Sleep** asks on the tablet first, because the connection ends and the PC must be woken at the PC. A [macro](#macros) with `pc.sleep` does not ask.
 
-The names of the numbered slots come from the PC: the file or folder, the script without its extension, or the `name` of the [macro](configuration.md#macrosjson). The tablet gets only the names of the slots that you allowed. **Control** and the catalogue leave out empty slots and say where to fill them.
+The names of the numbered slots come from the PC: the file or folder, the script without its extension, or the `name` of the [macro](configuration.md#macrosjson). The tablet gets only the names of the slots that you allowed. The list of pieces leaves out empty slots.
 
 ## Programs
 
-Tap **Programs** on **Home** or **Control**. The screen lists the programs of the Start menu, classic ones and those from the Store. It needs the permission `app.open`, which lets the tablet see and open **every** program of that list.
+To open a few programs, put each one on the tablet as a piece. They need only `app.screen`, which opens nothing else.
+
+The piece **All programs** lists the programs of the Start menu, classic ones and those from the Store. It needs the permission `app.open`, which lets the tablet see and open **every** program of that list.
 
 - Type a few letters to search. Accents and capital letters make no difference.
 - Tap a program to open it on the PC.
@@ -75,15 +77,15 @@ Web links, documents, help pages and uninstallers are not in the list. A new pro
 
 ## Volume
 
-The bar below the controller shows the volume of the PC. Slide it to change the level, and tap the icon next to it to mute. It needs the permission `media.level` and follows the output device that Windows uses. A change on the PC shows after about five seconds. The keys **Volume up**, **Volume down** and **Mute** have permissions of their own.
+The piece **Volume** shows the volume of the PC. Slide it to change the level, and tap the icon next to it to mute. It needs the permission `media.level` and follows the output device that Windows uses. A change on the PC shows after about five seconds. The keys **Volume up**, **Volume down** and **Mute** have permissions of their own.
 
 ## State of the PC
 
-The end of **Control** shows how busy the PC is: processor, memory, free space of the disk of Windows and the battery of a laptop, with the time since Windows started. It needs the permission `pc.status`. The widget **PC load** puts processor and memory on [a page](deck.md#widgets).
+The piece **State of the PC** shows how busy the PC is: processor, memory, free space of the disk of Windows and the battery of a laptop, with the time since Windows started. It needs the permission `pc.status`. A small piece shows only the processor and the memory.
 
 ## Mouse and keyboard
 
-Tap **Mouse and keyboard** on **Home** or **Control**. The person at the PC allows two permissions: `input.mouse` and `input.keyboard`. Whoever holds the tablet can then use the PC like the person in front of it, so allow them only while you want that.
+Tap the piece **Mouse and keyboard**. It needs two permissions: `input.mouse` and `input.keyboard`. Whoever holds the tablet can then use the PC like the person in front of it, so allow them only while you want that.
 
 | On the tablet | On the PC |
 | --- | --- |
@@ -118,7 +120,7 @@ The Host pins each script by its SHA-256 hash.
 1. In the Windows program, choose **Settings → Files and scripts**, select a slot and choose **Choose script**. The program computes the hash.
 2. Choose **Save**.
 3. Allow `script.slot1`.
-4. On the tablet, tap **Control → Script 1**, or add it to a page.
+4. Put the piece of the script on the tablet and tap it there.
 
 You can also write [authorized-scripts.json](configuration.md#authorized-scriptsjson) yourself.
 

@@ -128,10 +128,9 @@ internal sealed class TabletView : Control
         int? next = null;
         if (content.Available && RectangleF.Inflate(device, this.Px(12), this.Px(12)).Contains(at))
         {
-            var others = content.Pieces.Where(piece => piece.Id != id).ToArray();
-            int count = Math.Min(others.Length + 1, ScreenLayout.MostPieces);
-            var page = ScreenTiles.Arrange(count, area.Width / Unit, area.Height / Unit, content.Landscape, Gap);
-            next = ScreenTiles.Nearest(page.Tiles, (at.X - area.X) / Unit, (at.Y - area.Y) / Unit);
+            string[] others = [.. content.Pieces.Select(piece => piece.Id).Where(piece => piece != id)];
+            next = ScreenTiles.Place(others, id, dragged == id ? target : null, (at.X - area.X) / Unit,
+                (at.Y - area.Y) / Unit, area.Width / Unit, area.Height / Unit, content.Landscape, Tabs, Gap);
         }
         if (dragged == id && target == next && fromTablet == ownPiece) return next;
         (dragged, target, fromTablet) = (id, next, ownPiece);
@@ -164,9 +163,12 @@ internal sealed class TabletView : Control
         device = new(new((Width - size.Width) / 2, (Height - size.Height) / 2), size);
         screen = Rectangle.Inflate(device, -(int)((content.Landscape ? End : Side) * Unit),
             -(int)((content.Landscape ? Side : End) * Unit));
-        int top = screen.Top + TopLine + (content.Pages.Count > 1 ? PageLine : 0), pad = Math.Max(2, (int)(8 * Unit));
+        int top = screen.Top + TopLine + (Tabs ? PageLine : 0), pad = Math.Max(2, (int)(8 * Unit));
         area = Rectangle.FromLTRB(screen.Left + pad, top + pad / 2, screen.Right - pad, screen.Bottom - pad);
     }
+
+    /// <summary>Several pages take a row of names from the pieces.</summary>
+    private bool Tabs => content.Pages.Count > 1;
 
     private int TopLine => Math.Max(this.Px(24), (int)(48 * Unit));
     private int PageLine => Math.Max(this.Px(22), (int)(44 * Unit));
@@ -191,7 +193,8 @@ internal sealed class TabletView : Control
         Measure();
         animate &= was == device && Visible && IsHandleCreated && Motion.Allowed;
         var order = Order();
-        var page = ScreenTiles.Arrange(order.Count, area.Width / Unit, area.Height / Unit, content.Landscape, Gap);
+        var page = ScreenTiles.Arrange([.. order.Select(piece => piece.Id)], area.Width / Unit, area.Height / Unit,
+            content.Landscape, Tabs, Gap);
         var keep = new HashSet<string>(order.Select(piece => piece.Id), StringComparer.Ordinal);
         foreach (string gone in tiles.Keys.Where(id => !keep.Contains(id) && id != dragged).ToArray())
         {
@@ -201,7 +204,7 @@ internal sealed class TabletView : Control
         for (int i = 0; i < order.Count; i++)
         {
             var piece = order[i];
-            var tile = page.Tiles[i];
+            var tile = page[i];
             var to = new RectangleF(area.X + tile.X * Unit, area.Y + tile.Y * Unit, tile.Width * Unit, tile.Height * Unit);
             if (!tiles.TryGetValue(piece.Id, out var held))
                 tiles[piece.Id] = held = new(new Glass(this, energy: .3f)) { Now = to };
@@ -590,14 +593,14 @@ internal sealed class TabletView : Control
         base.OnKeyDown(e);
         int count = content.Pieces.Count;
         if (count == 0 || !content.Available) return;
-        int at = Math.Max(0, Index(selected)), columns = ScreenTiles.Columns(count, content.Landscape);
+        int at = Math.Max(0, Index(selected));
         string id = content.Pieces[at].Id;
         int step = e.KeyCode switch
         {
             Keys.Left => -1,
             Keys.Right => 1,
-            Keys.Up => -columns,
-            Keys.Down => columns,
+            Keys.Up => Beside(at, down: false) - at,
+            Keys.Down => Beside(at, down: true) - at,
             _ => 0
         };
         if (step != 0 && e.Control) Step?.Invoke(id, step);
@@ -613,6 +616,9 @@ internal sealed class TabletView : Control
         else return;
         e.SuppressKeyPress = true;
     }
+
+    private int Beside(int at, bool down) => ScreenTiles.Beside(ScreenTiles.Arrange(
+        [.. content.Pieces.Select(piece => piece.Id)], Short, Short, content.Landscape, Tabs, 0), at, down);
 
     /// <summary>Lets a screen reader say what a change did.</summary>
     internal void Announce(string text) => AccessibilityObject.RaiseAutomationNotification(

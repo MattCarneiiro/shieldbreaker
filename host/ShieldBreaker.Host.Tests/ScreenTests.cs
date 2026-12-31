@@ -453,6 +453,29 @@ public sealed class ScreenTests : IDisposable
     }
 
     [Fact]
+    public void AMacroAlsoAllowsWhatItsStepsNeed()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        File.WriteAllText(Path.Combine(folder, MacroLaunch.FileName),
+            """{"version":1,"macros":[{"slot":1,"steps":[{"action":"media.next"},{"delayMs":100},{"action":"pc.lock"}]}]}""");
+        var host = Ready();
+        Assert.Equal(["macro.slot1", "media.next", "pc.lock"],
+            host.Screen.Options().Options.Single(option => option.Id == "action:macro.slot1").Permissions);
+
+        host.Screen.Save(Screen("action:macro.slot1", "action:media.next"), "the editor");
+        Assert.Equal(["macro.slot1", "media.next", "pc.lock"], Allowed(host));
+
+        host.Grants.SetAllowed("pc.lock", false);
+        Assert.Equal(["pc.lock"], host.Screen.Blocked("action:macro.slot1"));
+        host.Screen.Allow("action:macro.slot1");
+        Assert.Empty(host.Screen.Blocked("action:macro.slot1"));
+
+        // Another piece still needs one of the steps.
+        host.Screen.Save(Screen("action:media.next"), "the editor");
+        Assert.Equal(["media.next"], Allowed(host));
+    }
+
+    [Fact]
     public void TellsOfAChangeOnce()
     {
         var host = Ready();

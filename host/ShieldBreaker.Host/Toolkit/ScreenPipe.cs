@@ -1,11 +1,13 @@
 using System.IO.Pipes;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Principal;
 
 namespace ShieldBreaker.Host.Toolkit;
 
 /// <summary>
-/// The pipe between the toolkit and the Windows program, which only the same Windows user can open. Each connection
-/// carries one request and one answer, each a line of JSON of up to 64 KB.
+/// The pipe between the toolkit and the Windows program, which only the same Windows user can open, and not over
+/// the network. Each connection carries one request and one answer, each a line of JSON of up to 64 KB.
 /// </summary>
 internal sealed class ScreenPipe : IDisposable
 {
@@ -34,6 +36,26 @@ internal sealed class ScreenPipe : IDisposable
     internal static string UserName { get; } = "ShieldBreaker.Screen." +
         (OperatingSystem.IsWindows() ? WindowsIdentity.GetCurrent().User!.Value : Environment.UserName);
 
+    // CurrentUserOnly alone would also let the same account in from another PC, through the file sharing of Windows.
+    private static NamedPipeServerStream Open(string name) => OperatingSystem.IsWindows()
+        ? NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, Connections, PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous, MostBytes, MostBytes, Security())
+        : new(name, PipeDirection.InOut, Connections, PipeTransmissionMode.Byte, Options, MostBytes, MostBytes);
+
+    [SupportedOSPlatform("windows")]
+    internal static PipeSecurity Security()
+    {
+        var user = WindowsIdentity.GetCurrent().User!;
+        var security = new PipeSecurity();
+        // The client checks the owner, so that nobody else can answer in the place of the program.
+        security.SetOwner(user);
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        security.AddAccessRule(new(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl,
+            AccessControlType.Deny));
+        security.AddAccessRule(new(user, PipeAccessRights.FullControl, AccessControlType.Allow));
+        return security;
+    }
+
     private async Task Listen(CancellationToken cancel)
     {
         bool failed = false;
@@ -45,8 +67,7 @@ internal sealed class ScreenPipe : IDisposable
             {
                 await free.WaitAsync(cancel).ConfigureAwait(false);
                 held = true;
-                server = new(name, PipeDirection.InOut, Connections, PipeTransmissionMode.Byte, Options,
-                    MostBytes, MostBytes);
+                server = Open(name);
                 await server.WaitForConnectionAsync(cancel).ConfigureAwait(false);
                 failed = false;
                 // Away from this loop, and from the thread of a window that made the pipe.

@@ -64,4 +64,37 @@ class ScreenPlanTest {
     }
 
     @Test fun nothingMakesNoRows() = assertEquals(ScreenPlan(emptyList(), false), arrange(emptyList(), 100, 100))
+
+    /**
+     * The pieces in each row for 1 to 24 pieces, and an s where the page scrolls, in the pixels of a SHIELD Tablet K1.
+     * ScreenTilesTests.cs has the same table for the tablet that the Windows program draws.
+     */
+    @Test fun theRowsAreThoseThatTheWindowsProgramDraws() {
+        val mixed = listOf(volume, tile, Need(250, 150), Need(180, 100), tile)
+        fun check(landscape: Boolean, tabs: Boolean, mix: Boolean, rows: String) {
+            val width = (if (landscape) 960 else 600) - 36
+            val height = (if (landscape) 600 else 960) - 70 - if (tabs) 52 else 0
+            assertEquals("landscape $landscape, tabs $tabs, mixed $mix", rows, (1..24).joinToString(" ") { count ->
+                val needs = List(count) { (if (mix) mixed[it % 5] else tile).let { need -> Need(need.width * 2, need.height * 2) } }
+                val plan = arrange(needs, width * 2, height * 2, 2, 224)
+                plan.rows.joinToString("") { it.count.toString() } + if (plan.scrolls) "s" else ""
+            })
+        }
+        check(false, false, false, "1 11 111 112 122 1122 1222 2222 2223 22222 22223 22233 22333 222233 " +
+            "222333 223333 233333 333333 333334 2333333 3333333 3333334 3333344 3333444")
+        check(false, false, true, "1 11 111 112 122 1122 1222 2222 12222 22222 122222 222222 1222222 2222222 " +
+            "22122222s 22222222s 221222222s 222222222s 2212222222s 2222222222s 22122222222s 22222222222s 221222222222s 222222222222s")
+        check(false, true, false, "1 11 111 112 122 222 1222 2222 2223 22222 22223 22233 22333 23333 " +
+            "33333 223333 233333 333333 333334 333344 3333333 3333334 3333344 3333444")
+        check(false, true, true, "1 11 111 112 122 222 1222 2222 12222 22222 122222 222222 2212222 2222222s " +
+            "22122222s 22222222s 221222222s 222222222s 2212222222s 2222222222s 22122222222s 22222222222s 221222222222s 222222222222s")
+        check(true, false, false, "1 2 12 22 23 33 34 233 333 334 344 444 445 455 " +
+            "555 4444 4445 4455 4555 5555 5556 5566 5666 6666")
+        check(true, false, true, "1 2 12 22 23 33 223 233 333 2233 2333 3333 33133s 23333s " +
+            "33333s 331333s 233333s 333333s 3313333s 2333333s 3333333s 33133333s 23333333s 33333333s")
+        check(true, true, false, "1 2 12 22 23 33 34 44 333 334 344 444 445 455 " +
+            "555 556 4445 4455 4555 5555 5556 5566 5666 6666")
+        check(true, true, true, "1 2 12 22 23 33 223 233 333 3313 2333s 3333s 33133s 23333s " +
+            "33333s 331333s 233333s 333333s 3313333s 2333333s 3333333s 33133333s 23333333s 33333333s")
+    }
 }

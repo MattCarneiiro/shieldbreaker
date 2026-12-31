@@ -61,9 +61,12 @@ internal static class ScreenWords
         return "Allows: " + string.Join("; ", words.Select((text, i) => i == 0 ? text : Lower(text))) + ".";
     }
 
-    /// <summary>True when one of the permissions can do damage or show private text.</summary>
+    /// <summary>
+    /// True when one of the permissions can do damage or show private text. A program that the owner puts on the screen
+    /// opens only itself, so it is not marked.
+    /// </summary>
     internal static bool Risky(IReadOnlyList<string> permissions) =>
-        permissions.Any(id => GrantRisk.Warning(id).Length > 0);
+        permissions.Any(id => id != ScreenPieces.OpenPermission.Id && GrantRisk.Warning(id).Length > 0);
 
     private static string Lower(string text) =>
         text.Length > 1 && char.IsUpper(text[0]) && char.IsLower(text[1]) ? char.ToLowerInvariant(text[0]) + text[1..] : text;

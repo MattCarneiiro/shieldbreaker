@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json.Nodes;
 using ShieldBreaker.Host.Toolkit;
@@ -25,6 +27,21 @@ public sealed class ScreenPipeTests
 
         Assert.Equal(Enumerable.Range(0, 30).Select(number => $"got {number}"), together);
         Assert.Empty(log);
+    }
+
+    [Fact]
+    public async Task OnlyThisUserOnThisPcMayOpenIt()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var pipe = Echo();
+        await using var client = await Connect();
+        var security = client.GetAccessControl();
+        var user = WindowsIdentity.GetCurrent().User!;
+
+        Assert.Equal(user, security.GetOwner(typeof(SecurityIdentifier)));
+        // NU is every logon over the network, the same account from another PC too.
+        Assert.Equal($"D:P(D;;0x1f019f;;;NU)(A;;0x1f019f;;;{user.Value})",
+            security.GetSecurityDescriptorSddlForm(AccessControlSections.Access));
     }
 
     [Fact]

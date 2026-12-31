@@ -38,7 +38,7 @@ internal sealed class MainWindow : ShellForm
         KeyPreview = true;
 
         // Joined to the Host of U-012 with host.Screen.
-        editor = new ScreenEditor(screen ?? (() => null), id => descriptions.GetValueOrDefault(id)) { TabIndex = 3 };
+        editor = new ScreenEditor(screen ?? (() => host.Screen), id => descriptions.GetValueOrDefault(id)) { TabIndex = 3 };
         headline.Font = Typeface.Facet(14);
         detail.Font = Typeface.Body(9.25f);
         (chooseAdb.TabIndex, pair.TabIndex, settings.TabIndex) = (0, 1, 2);

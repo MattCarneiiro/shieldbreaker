@@ -52,9 +52,7 @@ internal sealed class TrayApplication : ApplicationContext
             if (e.Button == MouseButtons.Left) window.Open();
         };
         // Asked for at each request, because a pairing and new settings put another object in place.
-        // To join with U-012: () => host.Screen.
-        Func<IScreenDesk?> screen = () => null;
-        toolkit = new ScreenToolkit(screen, log.WriteLine);
+        toolkit = new ScreenToolkit(() => host.Screen, log.WriteLine);
         toolkit.ChangedByToolkit += summary =>
         {
             if (!window.IsDisposed) window.BeginInvoke(() => OfferUndo(summary));

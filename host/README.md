@@ -12,15 +12,15 @@ dotnet run --project host/ShieldBreaker.Desktop
 
 Without a pairing the window says so and starts nothing. **Settings → Tablet → Pair** runs the steps and checks of [Pair-USB.ps1](../scripts/README.md), and the Host then starts by itself. The program and an authenticated console Host use the same lock, so only one of them runs. Exit the program before `--pair` or `--forget` when a pairing already exists.
 
-The window shows the connection, the current Wi-Fi address, every permission with its description and a risk note, and the latest 1,000 log lines. Nothing of the log goes to the disk. `grants.json` keeps the permissions of the paired tablet. The log names a permission by the ID in the list, so no console command is needed.
+The window shows the connection and the screen of the tablet. [ScreenDesk](ShieldBreaker.Host/Screen/ScreenDesk.cs) keeps that screen in `screen.json` and its permissions in step. [ScreenTiles](ShieldBreaker.Host/Desktop/ScreenTiles.cs) lays the pieces out as the app does, and the tests of both sides hold the same table. **Settings** has the Wi-Fi address, every permission with its description and a risk note, and the latest 1,000 log lines. Nothing of the log goes to the disk. `grants.json` keeps the permissions of the paired tablet. The log names a permission by the ID in the list, so no console command is needed.
 
 **Settings** edits the configuration files with the readers and limits of the Host. **Save** replaces only the changed files, all or none, and starts the Host again. A file with an error, or one that changed since the window opened, is not overwritten.
 
 The look is in [Look](ShieldBreaker.Desktop/Look/Glass.cs). It draws the same shapes, colors and typeface as the app, from the files in [design](../design/shapes.json). With a contrast theme of Windows it uses the colors of that theme, and without animations in the Windows settings every state appears at once. [GrantGroup](ShieldBreaker.Host/Desktop/GrantGroup.cs) puts each permission in its group.
 
-Closing the window keeps the Host running. The menu of the icon has **Open**, **Block everything** and **Exit**. **Block everything**, or **Block all** in the window, removes every permission at once. **Exit** asks first while a task or an agent's turn runs. A second start shows the window of the first one.
+Closing the window keeps the Host running. The menu of the icon has **Open**, **Block everything** and **Exit**. **Block everything**, or **Block all** in **Settings → Permissions**, removes every permission at once. **Exit** asks first while a task or an agent's turn runs. A second start shows the window of the first one.
 
-**Startup** starts off. It adds the value `ShieldBreaker` to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, with the quoted path of the program and `--background`, which shows only the icon. It needs no administrator. A start from another folder moves the entry there.
+**Start with Windows** starts off. It adds the value `ShieldBreaker` to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, with the quoted path of the program and `--background`, which shows only the icon. It needs no administrator. A start from another folder moves the entry there.
 
 ### USB
 
@@ -98,7 +98,7 @@ This local command reads the listener's last observed state without sending traf
 
 ## Keyboard shortcuts
 
-Run the Windows Host in your normal desktop session with client 0.19.0 or later. Create a **Ctrl+A** or **Ctrl+F** button on a custom deck page, then connect the paired tablet.
+Run the Windows Host in your normal desktop session with client 0.19.0 or later. Put **Select all** or **Find** on the screen in the Windows program, then connect the paired tablet.
 
 | Shortcut | Grant in the Host console |
 | --- | --- |
@@ -109,7 +109,7 @@ Bring the intended app to the foreground before tapping. The Host sends the fixe
 
 ## Media and volume keys
 
-Use the Windows Host with client 0.24.0 or later and run it in your normal desktop session. On a custom deck page, add a button for a media key, then connect the paired tablet. Each key needs its own grant.
+Use the Windows Host with client 0.24.0 or later and run it in your normal desktop session. Put a media key on the screen in the Windows program, then connect the paired tablet. Each key needs its own grant.
 
 | Button | Grant in the Host console |
 | --- | --- |
@@ -128,7 +128,7 @@ The tablet moves the mouse with `dev.allow input.mouse` and types with `dev.allo
 
 ## Open Windows applications
 
-Use the Windows Host with client 0.20.0 or later. On a custom deck page, add a button for **Open Notepad** or **Open Calculator**. Grant the matching action in the Host console before tapping.
+Use the Windows Host with client 0.20.0 or later. Put **Notepad** or **Calculator** on the screen in the Windows program. Grant the matching action in the Host console before tapping.
 
 | App | Grant in the Host console |
 | --- | --- |
@@ -244,13 +244,13 @@ Each skipped entry prints a warning, and the Host still starts. The Host reads t
 
 ## Select a project from the tablet
 
-Using Android client 0.28.0 or later, connect a paired session and tap **Projects**. The list shows available workspace names in configuration order. The Host rechecks each folder when serving a project request. A folder that disappears drops from the list. If it was selected, the selection clears on the next project request.
+Using Android client 0.28.0 or later, connect a paired session and tap the piece **Project**. The list shows available workspace names in configuration order. The Host rechecks each folder when serving a project request. A folder that disappears drops from the list. If it was selected, the selection clears on the next project request.
 
 The current selection belongs to the authenticated socket. Disconnecting clears it, including before automatic reconnection. The tablet receives names and selection status. Workspace paths remain on the Host, and selection grants no action permissions.
 
 ### Git status for a registered project
 
-Run the Host with Git for Windows available through an absolute directory on the Host's PATH. Register the root of a working tree, including a linked worktree if needed. Select it on client 0.29.0 or later. Open **Projects → Git status** to query the branch and local changes.
+Run the Host with Git for Windows available through an absolute directory on the Host's PATH. Register the root of a working tree, including a linked worktree if needed. Select it on client 0.29.0 or later. Tap **Project → Git status** to query the branch and local changes.
 
 The Host reads Git's machine-oriented status and keeps file names, paths and Git diagnostics on the PC. It disables optional index writes and lazy fetching. The query has a two-second time budget and excludes submodule changes. A repository with configured external clean or process filters reports Git status as unavailable for this query.
 
@@ -260,13 +260,13 @@ The Host reads Git's machine-oriented status and keeps file names, paths and Git
 
 ### Open the selected project in VS Code
 
-Select a project on the tablet and run `dev.allow vscode.open` in the Host console. **Projects → Open in VS Code** then opens that folder on the PC. The tablet sends no path or argument.
+Select a project on the tablet and run `dev.allow vscode.open` in the Host console. The piece **Open in VS Code** then opens that folder on the PC. The tablet sends no path or argument.
 
 The Host rechecks the folder and starts `Code.exe` from `%LOCALAPPDATA%\Programs\Microsoft VS Code` or, if it isn't there, from `%ProgramFiles%\Microsoft VS Code`. It doesn't search `PATH` or use a shell, so VS Code Insiders, portable copies and other locations aren't found. The folder is the only argument, and VS Code's Workspace Trust still applies. `VSCODE_*` and `ELECTRON_RUN_AS_NODE` variables aren't passed on, which matters when the Host runs in a VS Code terminal. `ELECTRON_NO_ATTACH_CONSOLE` is set, so VS Code doesn't write its log lines into the Host console. The Host doesn't wait for VS Code, so success means Windows started it, not that a window appeared.
 
 ## List Docker containers
 
-The tablet's **Projects** can list the containers of the Docker Engine on this PC. Run `dev.allow docker.read` first. The grant lasts until the Host exits, and `dev.revoke docker.read` removes it.
+The piece **Docker containers** can list the containers of the Docker Engine on this PC. Run `dev.allow docker.read` first. The grant lasts until the Host exits, and `dev.revoke docker.read` removes it.
 
 The Host calls the Docker Engine API on the local `docker_engine` named pipe. It doesn't run `docker.exe`, ignores Docker contexts and `DOCKER_HOST`, and never connects to another machine. The Windows user needs the same access to the pipe as for the Docker CLI. The Host sends the short ID, name, image and state of up to 24 containers, running ones first. It reads at most 1 MiB from Docker within 1.5 seconds. `docker_unavailable` means that the pipe is missing or refused, or that the engine answered with a server error. Docker Desktop is never started for you.
 
@@ -299,27 +299,27 @@ The file holds at most 16 tasks, 8 per workspace, in at most 16 KB. Each entry h
 
 The Host reads the file at startup, so restart it after a change. Each skipped entry prints a warning. A `.exe` receives `args` as they are. A `.cmd` or `.bat` runs through `cmd.exe /d /s /c`, so its path and arguments can't contain `%`, `^`, `&`, `|`, `<`, `>`, `!` or quotes. The Host expands no variables and uses no other shell.
 
-Allow runs with `dev.allow task.run`. On the tablet, select the project and open **Projects → Run a task**. The process starts in that project's folder, after the Host checks the folder and the program again. It has no window, its standard input is closed and it inherits the Host's environment. A listed command runs code from the project, as it would in your terminal.
+Allow runs with `dev.allow task.run`. On the tablet, select the project and tap the piece **Run a task**. The process starts in that project's folder, after the Host checks the folder and the program again. It has no window, its standard input is closed and it inherits the Host's environment. A listed command runs code from the project, as it would in your terminal.
 
 Only one run is active at a time for the whole Host. After 30 minutes the Host stops the process and everything it started. `task.stop` and a Host exit do the same. A process that a finished command leaves behind, such as a build server, keeps running. The Host keeps the last 64 KiB of output in memory for `task.output` and never writes it to disk. The tablet can read it only with the [`log.read` grant](#read-the-output-on-the-tablet). Output is read as UTF-8, so accented text from programs that use another code page can show replacement characters.
 
 ### Run tests
 
-Give an entry `"kind": "test"` to list it under **Projects → Run tests** instead, and allow it with `dev.allow test.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
+Give an entry `"kind": "test"` to list it under the piece **Run tests** instead, and allow it with `dev.allow test.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
 
 ### Run builds
 
-Give an entry `"kind": "build"` to list it under **Projects → Run a build** instead, and allow it with `dev.allow build.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
+Give an entry `"kind": "build"` to list it under the piece **Run a build** instead, and allow it with `dev.allow build.run`. It runs under the same rules, limits and console commands as tasks, and only one run of any kind is active at a time. Exit code 0 means passed. The Host reads no reports.
 
 ### Read the output on the tablet
 
-`dev.allow log.read` lets the tablet follow the output of the latest run under **Projects → Run output**, while the project of that run is selected. Output can contain paths, tokens or other private text, so this grant starts blocked and is separate from the grants that start runs. `dev.revoke log.read` ends it at the next request. The console prints one line when the tablet starts to read a run.
+`dev.allow log.read` lets the tablet follow the output of the latest run under the piece **Run output**, while the project of that run is selected. Output can contain paths, tokens or other private text, so this grant starts blocked and is separate from the grants that start runs. `dev.revoke log.read` ends it at the next request. The console prints one line when the tablet starts to read a run.
 
 The Host drops control characters. Color codes from a program can leave text such as `[31m` behind. The tablet starts at most 16 KiB before the end of the output.
 
 ## WSL distributions
 
-In a paired session, tap **Projects → WSL** on the tablet. Listing and opening each need a grant:
+In a paired session, tap the piece **WSL** on the tablet. Listing and opening each need a grant:
 
 | Tablet | Grant in the Host console |
 | --- | --- |
@@ -438,13 +438,19 @@ Create `%LOCALAPPDATA%\ShieldBreaker\profiles.json` on the Windows PC and restar
 {"version":1,"profiles":[{"process":"notepad","profile":"Escrita"}]}
 ```
 
-Use the process name printed by `host.window` without an `.exe` suffix. Match the profile label to a custom page on the tablet. A process gets one rule, with case-insensitive matching and up to 16 rules total. Labels can contain up to 32 letters, digits, spaces, dots, underscores and hyphens, starting with a letter or digit.
+Use the process name printed by `host.window` without an `.exe` suffix. Match the profile label to a page of the screen. A process gets one rule, with case-insensitive matching and up to 16 rules total. Labels can contain up to 32 letters, digits, spaces, dots, underscores and hyphens, starting with a letter or digit.
 
-The Host reads the foreground window only when an authenticated tablet requests contextual state. It returns the configured label or null. The process name and window details stay on the PC. The profile changes the displayed deck page and grants no action permissions.
+The Host reads the foreground window only when an authenticated tablet requests contextual state. It returns the configured label or null. The process name and window details stay on the PC. The profile changes the page that the tablet shows and grants no action permissions.
 
 ## Share Host uptime
 
 After the first paired heartbeat the tablet can read the [Host snapshot](../contracts/README.md). The server takes the transport from the listener and reads the same monotonic runtime as `host.uptime`. It sends a complete sample on demand without calling the console dispatcher. The tablet may display a slightly older sample than a console query. A restart creates a fresh runtime.
+
+## The toolkit for Claude
+
+`ShieldBreaker.Host.exe --toolkit` is a local server of the Model Context Protocol over standard input and output. Its client starts it and ends it. It has four tools: `screen_read`, `screen_options`, `screen_write` and `screen_undo`.
+
+It holds nothing itself. [ScreenPipe](ShieldBreaker.Host/Toolkit/ScreenPipe.cs) carries each request to the running Windows program, through a pipe that only the same Windows user can open and that refuses a logon over the network. The console Host has no pipe. Both sides must run with the same rights, so a program that runs as administrator does not answer a client that does not. While a client keeps the toolkit open, Windows can refuse to replace `ShieldBreaker.Host.exe` in an update.
 
 ## Pairing modes
 

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The PC now keeps the screen of the tablet in `screen.json`. Placing a piece allows what it needs, and taking away the last piece that needs a permission blocks it again. The new permission `app.screen` opens only the programs on the screen. Upgrade the Host first (U-012).
+- The PC now keeps the screen of the tablet in `screen.json`. Placing a piece allows what it needs, a macro with all its steps too, and taking away the last piece that needs a permission blocks it again. The new permission `app.screen` opens only the programs on the screen. Upgrade the Host first (U-012).
 - Changed the tablet to show only the screen that the owner makes on the PC, filling the room with its pieces. The places Home, Control, Projects and Agents, the page editor on the tablet and the layout file are gone. Pages saved on the tablet are no longer shown, but stay on it, and the theme is kept. It needs the Host of the same version (U-013).
 - The Windows program now opens with the screen of the tablet. The owner drags pieces onto a drawn SHIELD Tablet, or adds, moves, names and removes them with the keyboard, keeps up to eight pages, and each change is saved at once. A new piece allows what it needs, and three starts fill an empty screen. Wi-Fi, permissions, the log and the start with Windows moved to **Settings** (U-014).
 - Added a toolkit that lets Claude set up the screen of the tablet. `ShieldBreaker.Host.exe --toolkit` is a local server of the Model Context Protocol, which talks to the running Windows program through a pipe of the current user and opens no network port. A change allows what its pieces need, and the program shows a notification that undoes it (U-015).

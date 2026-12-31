@@ -92,6 +92,7 @@ internal sealed class SettingsWindow : ShellForm
         AddPage("Files and scripts", "script", Ui.Column((TargetsPage(), true), (ScriptsPage(), true)));
         AddPage("Servers and agents", "agent", Ui.Column((ServersPage(), true), (AgentsPage(), true)));
         AddPage("Macros and pages", "macro", FilesPage());
+        AddPage("Claude", "agent", new ClaudeSettings());
         // The last docked control is the first from the top.
         rail.Controls.AddRange([.. Enumerable.Reverse(tabs)]);
         (tabs.FirstOrDefault(tab => tab.Text == page) ??

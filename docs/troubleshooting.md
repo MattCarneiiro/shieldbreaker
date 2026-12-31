@@ -25,7 +25,7 @@ Find the message that you see, then read its cause and what to do. App messages 
 | `adb devices` shows `unauthorized` | The tablet has not accepted this PC. | Unlock the tablet and accept **Allow USB debugging**. |
 | `adb devices` shows nothing | A charge-only cable, or USB debugging is off. | Use a data cable and check **Developer options**. |
 | `adb devices` shows nothing after the tablet restarted | The running `adb` server missed its return. | Unplug the cable and plug it in again. If that does not help, close other programs that use `adb`, run `adb kill-server` and try again. |
-| The install reports an incompatible update | The installed app was signed on another PC. | Export your [layout](deck.md#export-and-import-the-layout), then uninstall the app. This deletes its pairing and pages, so [pair again](#start-the-pairing-again). |
+| The install reports an incompatible update | The installed app was signed on another PC. | Uninstall the app. This deletes its pairing, so [pair again](#start-the-pairing-again). Your screen is on the PC and comes back. |
 
 ## Pairing is refused
 
@@ -87,12 +87,12 @@ The header of the app shows the state of the connection.
 | It connects and disconnects again and again after an update | The app is newer than the Host. | Exit the Windows program, open the one of the same version and tap **Connect**. |
 | **Disconnected** when you open the app | You tapped **Disconnect** before, so the app does not connect by itself. | Tap **Connect**. |
 | Grants are gone after a restart | In the console, every grant ends when the Host exits. | Allow them again, or use the [Windows program](program.md), which remembers them. |
-| The selected project is gone | The project is no longer in `workspaces.json`, or its folder is gone. | Choose another under **Projects**. |
+| The selected project is gone | The project is no longer in `workspaces.json`, or its folder is gone. | Choose another with the piece **Project**. |
 | **Disconnect before running a USB check or changing pairing.** | These checks need the connection to be free. | Tap **Disconnect** first. |
 
 ## Wi-Fi does not connect
 
-Wi-Fi needs a pairing that you made over USB. Check **Wi-Fi** in the [Windows program](program.md#wi-fi), or start a console Host with `.\scripts\Start-WifiTest.ps1`.
+Wi-Fi needs a pairing that you made over USB. Check **Settings → This PC → Wi-Fi** in the [Windows program](program.md#wi-fi), or start a console Host with `.\scripts\Start-WifiTest.ps1`.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ All IDs are in [Console commands and permissions](console.md#action-grants).
 
 | What you see | What to do |
 | --- | --- |
-| **Select an available project first.** or **Choose a project under Projects first.** | Choose one under **Projects**. |
+| **Select an available project first.** or **Choose a project under Projects first.** | Choose one with the piece **Project**. |
 | **The selected folder is not a Git working tree root.** | Register the folder that holds `.git`. |
 | **Could not read the changes on the Windows Host.** | Git needs an answer within two seconds. Try again. A repository with a clean or process filter in its settings can't be read. |
 | **Git is unavailable on the Windows Host.** | Install Git, put it on the `PATH` and restart the Host. |

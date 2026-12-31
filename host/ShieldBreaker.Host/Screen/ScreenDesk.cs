@@ -45,15 +45,20 @@ internal sealed class ScreenDesk : IScreenDesk
     private readonly DevRequests dev;
     private readonly StartPrograms programs;
     private readonly IReadOnlyDictionary<string, string?> slots;
+    private readonly IReadOnlyDictionary<string, IReadOnlyList<string>> steps;
     private readonly Action<string> log;
     private readonly Lock writing = new();
     private readonly Lock gate = new();
     private State state = Nothing;
     private Step? undo;
 
-    /// <summary><paramref name="slots"/> has the name of each filled slot, by the ID of its action.</summary>
+    /// <summary>
+    /// <paramref name="slots"/> has the name of each filled slot, by the ID of its action. <paramref name="steps"/> has
+    /// the actions that a macro runs, by the ID of the macro. A macro runs only while all of them are allowed too.
+    /// </summary>
     internal ScreenDesk(string folder, HostGrants grants, ActionRegistry actions, DevRequests dev,
-        StartPrograms programs, IReadOnlyDictionary<string, string?> slots, Action<string> log)
+        StartPrograms programs, IReadOnlyDictionary<string, string?> slots,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> steps, Action<string> log)
     {
         path = Path.Combine(folder, FileName);
         this.grants = grants;
@@ -61,6 +66,7 @@ internal sealed class ScreenDesk : IScreenDesk
         this.dev = dev;
         this.programs = programs;
         this.slots = slots;
+        this.steps = steps;
         this.log = log;
         state = Load();
         grants.Changed += () => Changed?.Invoke();
@@ -100,7 +106,7 @@ internal sealed class ScreenDesk : IScreenDesk
         options.AddRange(actions.List().Where(action => IsOffered(action.Id))
             .OrderBy(action => action.Id, StringComparer.Ordinal)
             .Select(action => new ScreenOption(ScreenPieces.Action + action.Id, ActionName(action.Id),
-                ActionGroup(action.Id), [action.Id])));
+                ActionGroup(action.Id), Permissions(ScreenPieces.Action + action.Id))));
         options.AddRange((list?.Programs ?? []).Select(program => new ScreenOption(
             ScreenPieces.Program + program.Id, program.Name, "Programs", [ScreenPieces.OpenPermission.Id])));
         return new(options, status == ProgramsState.Ready);
@@ -228,12 +234,14 @@ internal sealed class ScreenDesk : IScreenDesk
         lock (gate) return state;
     }
 
-    private static IReadOnlyList<string> Permissions(string pieceId) =>
+    private IReadOnlyList<string> Permissions(string pieceId) =>
         ProgramId(pieceId) is not null ? [ScreenPieces.OpenPermission.Id]
-        : pieceId.StartsWith(ScreenPieces.Action, StringComparison.Ordinal) ? [pieceId[ScreenPieces.Action.Length..]]
+        : pieceId.StartsWith(ScreenPieces.Action, StringComparison.Ordinal) &&
+            pieceId[ScreenPieces.Action.Length..] is var action
+            ? [action, .. steps.GetValueOrDefault(action) ?? []]
         : ScreenPieces.Fixed.FirstOrDefault(option => option.Id == pieceId)?.Permissions ?? [];
 
-    private static HashSet<string> Needed(ScreenLayout layout) =>
+    private HashSet<string> Needed(ScreenLayout layout) =>
         Ids(layout).SelectMany(Permissions).ToHashSet(StringComparer.Ordinal);
 
     private static HashSet<string> Ids(ScreenLayout layout) =>

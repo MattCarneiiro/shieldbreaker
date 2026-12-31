@@ -171,7 +171,10 @@ internal sealed class HostServices : IDisposable
         foreach (var script in scripts?.Scripts ?? []) slotNames[ScriptLaunch.Id(script.Slot)] = SlotNames.Of(script);
         foreach (var macro in macros?.Macros ?? []) slotNames[MacroLaunch.Id(macro.Slot)] = SlotNames.Of(macro);
         // Reading the screen changes no grant. The program loads the saved grants after this.
-        screen = new ScreenDesk(folder, Grants, registry, dev, programs, slotNames, line => output.WriteLine(line));
+        screen = new ScreenDesk(folder, Grants, registry, dev, programs, slotNames,
+            (macros?.Macros ?? []).ToDictionary(macro => MacroLaunch.Id(macro.Slot),
+                macro => (IReadOnlyList<string>)[.. macro.Actions.Distinct(StringComparer.Ordinal)]),
+            line => output.WriteLine(line));
     }
 
     internal DevRequests Requests => dev;

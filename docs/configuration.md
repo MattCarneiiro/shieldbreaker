@@ -170,7 +170,7 @@ Agent programs. At most 4 entries and 16 KB.
 
 ## profiles.json
 
-Pages that **Follow PC context** shows for a program. At most 16 rules and 8 KB. The Host reads it only in paired modes, over USB or Wi-Fi.
+Pages that the tablet shows [while a program is in front](deck.md#pages-that-follow-a-program). At most 16 rules and 8 KB. The Host reads it only in paired modes, over USB or Wi-Fi.
 
 ```json
 {
@@ -182,7 +182,7 @@ Pages that **Follow PC context** shows for a program. At most 16 rules and 8 KB.
 ```
 
 - `process` is the name that `host.window` prints, without `.exe`. Each process has one rule. Case is ignored.
-- `profile` is the name of a page on the tablet, up to 32 letters, digits, spaces, dots, underscores or hyphens. It starts with a letter or digit.
+- `profile` is the name of a page of your screen, up to 32 letters, digits, spaces, dots, underscores or hyphens. It starts with a letter or digit.
 
 ## Files the Host writes
 
@@ -193,6 +193,7 @@ Don't edit these.
 | `claude-sessions.json` | ID, project folder and time of up to 10 Claude Code conversations per project and 80 in total. No text. Delete it to empty the list. | When the tablet lists saved sessions, and when it saves or removes one. |
 | `desktop.json` | Whether Wi-Fi is on in the Windows program, and the path of `adb.exe`. | When the Windows program starts. |
 | `grants.json` | The permissions that you allowed in the Windows program, for the paired tablet, with a fingerprint of each slot. Delete it while the program is closed to block everything. | When the Windows program starts the Host. |
+| `screen.json` | The screen of the tablet: pages, pieces and names. A file that is not valid is kept as `screen.json.invalid`, and the screen is empty. | When the Host starts. |
 | `USB\pairing.json` | The Host's public certificate and the tablet's fingerprint. The private key stays in Windows. | When a paired mode starts, and during pairing. |
 | `USB\pairing.lock` | Stops two Host processes from using the pairing at once. | When a paired mode, `--pair` or `--forget` starts. |
 

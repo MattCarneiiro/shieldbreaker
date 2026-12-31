@@ -152,7 +152,7 @@ Pairing gives the PC and the tablet each other's identity. You do it once.
 1. On the tablet, open **ShieldBreaker**.
 2. Tap **Settings**, then **Pair with the PC**, then **Prepare**. Wait for **Ready to pair**.
 3. On the PC, choose **Settings** in the window. The **Tablet** tab opens.
-4. Choose **Pair**. If it says that **adb.exe was not found**, close the settings, choose **Choose adb.exe...** and select it in your Platform-Tools folder. Then try again.
+4. Choose **Pair**. If it says that **adb.exe was not found**, choose **Choose adb.exe...** and select it in your Platform-Tools folder. Then try again.
 
 The tab says **The tablet is paired.** If it says something else, see [Pairing is refused](troubleshooting.md#pairing-is-refused).
 
@@ -170,14 +170,15 @@ The header shows **USB · Connected**.
 
 ## Run your first action
 
-Every action starts blocked. On the tablet, open **Settings**. **PC counter +1**, below **Checks**, shows **Blocked on the PC**. To allow it, turn on the switch of **counter.increment** in the window on the PC, in the group **Tests of the connection**. Wait a few seconds for the button to unlock. Then tap **PC counter +1** on the tablet.
+Every action starts blocked. On the tablet, open **Settings**. **PC counter +1**, below **Checks**, shows **Blocked on the PC**. To allow it, open **Settings → Permissions** on the PC and turn on the switch of **counter.increment**, in the group **Tests of the connection**. Wait a few seconds for the button to unlock. Then tap **PC counter +1** on the tablet.
 
 The tablet shows **PC counter · 1** and **Added 1 on the PC**. The PC did the work and sent the new value back. That is the whole idea: you allow something on the PC, then you use it from the tablet.
 
 ## Every day
 
-- Check **Start with Windows** in the window. The program then starts when you sign in.
-- The app connects by itself each time it is on the screen. Tap **Disconnect** to stop that.
+- Drag what you want to see [onto the tablet](deck.md) in the Windows program. The tablet shows only that.
+- Turn on **Settings → This PC → Start with Windows**. The program then starts when you sign in.
+- The app connects by itself each time it is on the screen. Tap **Settings → Disconnect** to stop that.
 - Set up your projects, tasks and slots in [Settings](program.md#settings).
 - What you allowed stays allowed until you turn its switch off or choose **Block all**.
 - When you update, replace the Windows program first and the app after it. A new app can't stay connected to an older Host.
@@ -201,6 +202,6 @@ Wait for **Authenticated USB ready on 127.0.0.1:38471.** or **Authenticated Wi-F
 
 ## Next
 
-- [Arrange your deck](deck.md)
+- [Choose what the tablet shows](deck.md)
 - [Let the tablet act on the PC](pc-actions.md)
 - [Documentation index](README.md)
