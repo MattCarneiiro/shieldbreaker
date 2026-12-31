@@ -5,8 +5,9 @@ namespace ShieldBreaker.Host.Tests.Security;
 /// <summary>The list of everything the tablet can ask for, and what each one needs.</summary>
 public sealed class SecurityPermissionTests
 {
-    // A new request type must be added here with its grant. Only these three need none: two report names from the
-    // owner's own files, and agent_notices checks agent.read itself and then reports nothing.
+    // A new request type must be added here with its grant. The ones without one report names from the
+    // owner's own files or the screen that the owner made, or only ask. agent_notices checks agent.read itself and then
+    // reports nothing.
     private static readonly Dictionary<string, string?> Expected = new()
     {
         ["agent_answer"] = "agent.approve",
@@ -38,6 +39,8 @@ public sealed class SecurityPermissionTests
         ["programs_list"] = "app.open",
         ["programs_open"] = "app.open",
         ["pc_status"] = "pc.status",
+        ["screen_get"] = null,
+        ["screen_open"] = "app.screen",
         ["servers_status"] = null,
         ["slots_list"] = null,
         ["tasks_list"] = null,
@@ -74,6 +77,8 @@ public sealed class SecurityPermissionTests
             new ProgramsListHandler(programs),
             new ProgramsOpenHandler(programs, () => false),
             new GrantAskRequest(() => null!),
+            new ScreenGetHandler(() => throw new InvalidOperationException()),
+            new ScreenOpenHandler(() => throw new InvalidOperationException(), programs, () => false),
             new SlotsListRequest(new ActionRegistry(), [], [], []),
             new DockerListRequest(docker, listed),
             new DockerControlRequest(docker, listed, TextWriter.Null),
