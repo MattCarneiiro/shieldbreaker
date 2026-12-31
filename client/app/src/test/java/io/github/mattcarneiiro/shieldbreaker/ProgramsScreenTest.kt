@@ -242,6 +242,19 @@ class ProgramsScreenTest {
         assertEquals(ProgramState.BLOCKED, row("Mail").entry!!.state)
     }
 
+    @Test fun backStillLeadsToControlAfterTheTabletTurned() {
+        for (door in listOf(R.id.control_programs, R.id.control_input)) {
+            Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+                controller.get().tap(R.id.place_control)
+                controller.get().tap(door)
+                controller.recreate()
+                activity = controller.get()
+                activity.tap(R.id.back_to_deck)
+                assertTrue(view<View>(R.id.control_screen).isShown)
+            }
+        }
+    }
+
     @Test fun withoutAConnectionOnlyThePinnedShow() {
         saved().edit().putString(id("Mail"), "Mail").apply()
         use(connected = false) {

@@ -63,9 +63,8 @@ class MainActivity : Activity() {
     private lateinit var slots: PcSlots
     /** A screen calls its ask to have the PC allow something. */
     internal lateinit var permissions: PermissionAsk
-    // Where the mouse and keyboard were opened, because Back leads there.
-    private var inputFrom = Screen.DECK
-    private var programsFrom = Screen.DECK
+    // Where the mouse and keyboard or the programs were opened, because Back leads there.
+    private var openedFrom = Screen.DECK
     private lateinit var projectPanels: List<ProjectPanel>
     private lateinit var agentPanel: AgentPanel
     // One reading of the PC for the panel of Control and the widget.
@@ -141,6 +140,7 @@ class MainActivity : Activity() {
             findViewById<PadButton>(pad.viewId).apply { bind(pad, ::activatePad) }
         }
         render()
+        if (savedInstanceState?.getString(STATE_OPENED_FROM) == Screen.CONTROL.name) openedFrom = Screen.CONTROL
         val savedScreen = savedInstanceState?.getString(STATE_SCREEN)
         show(Screen.entries.firstOrNull { it.name == savedScreen } ?: Screen.DECK)
         applyTheme(palette)
@@ -173,14 +173,14 @@ class MainActivity : Activity() {
         permissions.onAllowed += remote::granted
         permissions.onAllowed += input::granted
         for (id in listOf(R.id.open_input, R.id.control_input)) findViewById<View>(id).setOnClickListener {
-            inputFrom = screen
+            openedFrom = screen
             show(Screen.INPUT)
         }
         val doors = listOf<ShardButton>(findViewById(R.id.open_programs), findViewById(R.id.control_programs))
         programs = ProgramsScreen(findViewById(R.id.programs_screen), remote, wide, doors, ::openConnection)
         parts.add(programs)
         for (door in doors) door.setOnClickListener {
-            programsFrom = screen
+            openedFrom = screen
             show(Screen.PROGRAMS)
         }
         slots = PcSlots(::showSlots)
@@ -258,8 +258,7 @@ class MainActivity : Activity() {
 
     private fun back() = show(when (screen) {
         Screen.TOUCH -> Screen.TOOLS
-        Screen.INPUT -> inputFrom
-        Screen.PROGRAMS -> programsFrom
+        Screen.INPUT, Screen.PROGRAMS -> openedFrom
         else -> Screen.DECK
     })
 
@@ -350,8 +349,7 @@ class MainActivity : Activity() {
             Screen.CONTROL -> dock.control
             Screen.PROJECTS -> dock.projects
             Screen.AGENTS -> dock.agents
-            Screen.INPUT -> if (inputFrom == Screen.CONTROL) dock.control else dock.home
-            Screen.PROGRAMS -> if (programsFrom == Screen.CONTROL) dock.control else dock.home
+            Screen.INPUT, Screen.PROGRAMS -> if (openedFrom == Screen.CONTROL) dock.control else dock.home
             else -> null
         }, screen == Screen.ADD, previous != screen)
         when (screen) {
@@ -1020,6 +1018,7 @@ class MainActivity : Activity() {
         outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
         outState.putString(STATE_UNRESOLVED, remote.unresolvedAction?.id)
         outState.putString(STATE_SCREEN, screen.name)
+        outState.putString(STATE_OPENED_FROM, openedFrom.name)
         outState.putBoolean(STATE_AUTOMATIC_PROFILES, automaticProfiles)
         super.onSaveInstanceState(outState)
     }
@@ -1028,6 +1027,7 @@ class MainActivity : Activity() {
         const val STATE_FULLSCREEN = "fullscreen"
         const val STATE_UNRESOLVED = "unresolved_action"
         const val STATE_SCREEN = "screen"
+        const val STATE_OPENED_FROM = "opened_from"
         const val STATE_AUTOMATIC_PROFILES = "automatic_profiles"
         const val ADD_TAG = "add_button"
         val VOLUME_KEYS = setOf(RemoteAction.MEDIA_MUTE, RemoteAction.MEDIA_VOLUME_UP, RemoteAction.MEDIA_VOLUME_DOWN)
