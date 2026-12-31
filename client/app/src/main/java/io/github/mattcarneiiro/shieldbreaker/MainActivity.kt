@@ -41,7 +41,7 @@ class MainActivity : Activity() {
     private var lastAddress = ""
     private lateinit var choice: ConnectionChoice
     internal var link = PcLink { probe, wifi, events -> pairedLink(probe, wifi, events) }
-    private enum class Screen { DECK, TOUCH, TOOLS, CONTROL, ADD, PROJECTS, AGENTS, INPUT }
+    private enum class Screen { DECK, TOUCH, TOOLS, CONTROL, ADD, PROJECTS, AGENTS, INPUT, PROGRAMS }
     private var screen = Screen.DECK
     private lateinit var pages: DeckPages
     // The connection worker reads the opt-in before each state request.
@@ -56,10 +56,12 @@ class MainActivity : Activity() {
     private lateinit var catalogue: AddScreen
     private lateinit var agents: AgentScreen
     internal lateinit var input: InputScreen
+    internal lateinit var programs: ProgramsScreen
     /** What asks the PC by itself. Add a part when its screen is built. */
     internal val parts = mutableListOf<PcPart>()
     // Where the mouse and keyboard were opened, because Back leads there.
     private var inputFrom = Screen.DECK
+    private var programsFrom = Screen.DECK
     private lateinit var projectPanels: List<ProjectPanel>
     private lateinit var agentPanel: AgentPanel
     private var wide = false
@@ -162,6 +164,13 @@ class MainActivity : Activity() {
             inputFrom = screen
             show(Screen.INPUT)
         }
+        val doors = listOf<ShardButton>(findViewById(R.id.open_programs), findViewById(R.id.control_programs))
+        programs = ProgramsScreen(findViewById(R.id.programs_screen), remote, wide, doors, ::openConnection)
+        parts.add(programs)
+        for (door in doors) door.setOnClickListener {
+            programsFrom = screen
+            show(Screen.PROGRAMS)
+        }
         control = ControlScreen(findViewById(R.id.control_groups), remote, wide)
         catalogue = AddScreen(findViewById(R.id.catalogue), wide, ::addAction, ::addWidget)
         ProjectScreen(findViewById(R.id.project_tools), devMenu, wide)
@@ -205,6 +214,7 @@ class MainActivity : Activity() {
     private fun back() = show(when (screen) {
         Screen.TOUCH -> Screen.TOOLS
         Screen.INPUT -> inputFrom
+        Screen.PROGRAMS -> programsFrom
         else -> Screen.DECK
     })
 
@@ -264,6 +274,7 @@ class MainActivity : Activity() {
         remote.applyTheme()
         widgets.applyTheme()
         input.applyTheme()
+        programs.applyTheme()
         renderCustomButtons()
     }
 
@@ -284,7 +295,7 @@ class MainActivity : Activity() {
         if (!onDeck) editing = false
         val panels = mapOf(Screen.DECK to R.id.deck, Screen.CONTROL to R.id.control_screen, Screen.ADD to R.id.add_screen,
             Screen.PROJECTS to R.id.project_screen, Screen.AGENTS to R.id.agent_screen, Screen.TOOLS to R.id.tools,
-            Screen.TOUCH to R.id.test_panel, Screen.INPUT to R.id.input_screen)
+            Screen.TOUCH to R.id.test_panel, Screen.INPUT to R.id.input_screen, Screen.PROGRAMS to R.id.programs_screen)
         for ((where, id) in panels) findViewById<View>(id).visibility = if (where == screen) View.VISIBLE else View.GONE
         dock.choose(when (screen) {
             Screen.DECK -> dock.home
@@ -292,6 +303,7 @@ class MainActivity : Activity() {
             Screen.PROJECTS -> dock.projects
             Screen.AGENTS -> dock.agents
             Screen.INPUT -> if (inputFrom == Screen.CONTROL) dock.control else dock.home
+            Screen.PROGRAMS -> if (programsFrom == Screen.CONTROL) dock.control else dock.home
             else -> null
         }, screen == Screen.ADD, previous != screen)
         when (screen) {
@@ -301,6 +313,7 @@ class MainActivity : Activity() {
             Screen.PROJECTS -> projects.glance()
             Screen.AGENTS -> agents.load()
             Screen.INPUT -> input.opened()
+            Screen.PROGRAMS -> programs.opened()
             else -> Unit
         }
         findViewById<TextView>(R.id.deck_title).text = when (screen) {
@@ -312,14 +325,16 @@ class MainActivity : Activity() {
             Screen.TOOLS -> getString(R.string.settings)
             Screen.TOUCH -> getString(R.string.title)
             Screen.INPUT -> getString(R.string.input_short)
+            Screen.PROGRAMS -> getString(R.string.programs_title)
         }
-        val below = screen == Screen.TOOLS || screen == Screen.TOUCH || screen == Screen.INPUT
+        val below = screen == Screen.TOOLS || screen == Screen.TOUCH || screen == Screen.INPUT || screen == Screen.PROGRAMS
         findViewById<View>(R.id.back_to_deck).visibility = if (below) View.VISIBLE else View.GONE
         findViewById<View>(R.id.brand).visibility = if (below) View.GONE else View.VISIBLE
         findViewById<CrackedColumn>(R.id.content).invalidate()
         if (previous == screen) return
         remote.leave()
         if (previous == Screen.INPUT) leaveInput()
+        if (previous == Screen.PROGRAMS) programs.closed()
         findViewById<View>(R.id.panel_scroll).scrollTo(0, 0)
         enter(findViewById(panels.getValue(screen)))
         when {
@@ -340,7 +355,7 @@ class MainActivity : Activity() {
     private fun renderPage() {
         val page = displayedPage()
         val own = page != pages.home
-        findViewById<View>(R.id.open_input).visibility = if (own) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.home_remote).visibility = if (own) View.GONE else View.VISIBLE
         val editable = own && page == pages.selected
         if (!editable) editing = false
         tabs.show(pages.pages, page)

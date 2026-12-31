@@ -19,6 +19,7 @@ internal sealed record HostDevices
     public Func<VsCodeOpen> VsCode { get; init; } = VsCodeOpen.CreateForWindows;
     public Func<Func<Workspace, GitResult>> Git { get; init; } = () => GitStatus.FromPath().Read;
     public InputDevice Input { get; init; } = InputDevice.Windows;
+    public ProgramDevice Programs { get; init; } = ProgramDevice.Windows;
     public Func<IGitChanges> GitChanges { get; init; } = GitDiff.FromPath;
 
     // Add one adapter per line.
@@ -111,10 +112,14 @@ internal sealed class HostServices : IDisposable
         var gitChanges = pc.GitChanges();
         var listedChanges = new GitListed();
         input = new RemoteInput(pc.Input, TimeProvider.System);
+        var programs = new StartPrograms(pc.Programs, TimeProvider.System, line => output.WriteLine(line),
+            Environment.ProcessPath);
         dev = new DevRequests(
             new InputPointerHandler(input),
             new InputTextHandler(input),
             new InputKeyHandler(input),
+            new ProgramsListHandler(programs),
+            new ProgramsOpenHandler(programs, pc.Input.Locked),
             pc.VsCode(),
             new DockerListRequest(docker, listedContainers),
             new DockerControlRequest(docker, listedContainers, output),

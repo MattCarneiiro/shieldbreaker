@@ -7,9 +7,16 @@
         android:layout_marginTop="8dp" android:layout_marginEnd="22dp" />
     <LinearLayout android:id="@+id/control_groups"
         android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="52" android:orientation="vertical">
-        <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/control_input"
-            app:form="key"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
-            android:drawableStart="@drawable/glyph_mouse" android:text="@string/input_title" />
+        <io.github.mattcarneiiro.shieldbreaker.ShardGrid android:id="@+id/control_remote" android:columnCount="2"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
+            <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/control_input"
+                app:form="key"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:drawableStart="@drawable/glyph_mouse" android:text="@string/input_title" />
+            <io.github.mattcarneiiro.shieldbreaker.ShardButton android:id="@+id/control_programs"
+                app:form="key"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:drawableStart="@drawable/glyph_programs" android:text="@string/programs_title" />
+        </io.github.mattcarneiiro.shieldbreaker.ShardGrid>
     </LinearLayout>
 </LinearLayout>

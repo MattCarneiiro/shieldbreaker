@@ -68,6 +68,7 @@ Use `dev.allow <id>`.
 | `vscode.open` | Open the selected project in VS Code. |
 | `input.mouse` | Move the mouse, click and scroll in any program. |
 | `input.keyboard` | Type text and press keys in any program. |
+| `app.open` | See the programs of the Start menu and open them. |
 | `docker.read` | List local Docker containers and their images. |
 | `docker.control` | Start, stop and restart those containers. |
 | `task.run` | Run a task of the selected project. |

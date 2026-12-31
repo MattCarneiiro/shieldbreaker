@@ -173,6 +173,12 @@ Three [developer requests](#version-1--developer-requests) act on the PC as its 
 
 The client sends the next input after the reply to the last one and adds up the movements that wait. It never sends an input again.
 
+## Version 1 · Programs of the PC
+
+[programs_list](v1/programs_list.json) needs the `app.open` grant. Its `from` is a position in the list, as a decimal string from 0 to 2000. [programs_list_ack](v1/programs_list_ack.json) has the status `ok`, `loading`, `failed` or `blocked`. `loading` means that the Host still reads the Start menu, so the client asks again. An `ok` `data` object holds the `version` of the list, its `total`, the requested `from` and up to 200 `programs` with an `id` and a `name`. A name has up to 64 characters and no control characters. No path or command line leaves the PC. The client asks for the next position until it has `total` programs, and starts again when the `version` changes. This reply can use frames of up to 16384 bytes. See the [schema](v1/programs_list.schema.json).
+
+[programs_open](v1/programs_open.json) needs the same grant and names one `id` of the current list. [programs_open_ack](v1/programs_open_ack.json) has no data and one of `opened`, `unknown`, `failed`, `locked` or `blocked`. `opened` means that Windows accepted the program, not that its window is there. `locked` means that the person at the PC locked it, so nothing was started. The client never sends it again. See the [schema](v1/programs_open.schema.json).
+
 ## Version 1 · Authorized tasks
 
 [tasks_list](v1/tasks_list.json) needs no arguments and no grant, because the PC owner's task file is the opt-in. [tasks_list_ack](v1/tasks_list_ack.json) has the status `ok` or `no_project`. A successful `data` object holds the selected `project` name, up to eight `tasks` with a `name` and a `kind`, and `last`. That is null, or the latest run of the Host when it belongs to the selected project: `name`, `kind`, `state`, `exitCode` and whole `seconds`. The state is `running`, `succeeded`, `failed`, `timed_out` or `stopped`. `exitCode` is null unless the process exited by itself. This reply can use frames of up to 4096 bytes. See the [schema](v1/tasks_list.schema.json).
@@ -358,6 +364,10 @@ Test-Json -Path v1/input_text.json -SchemaFile v1/input_text.schema.json
 Test-Json -Path v1/input_text_ack.json -SchemaFile v1/input_text.schema.json
 Test-Json -Path v1/input_key.json -SchemaFile v1/input_key.schema.json
 Test-Json -Path v1/input_key_ack.json -SchemaFile v1/input_key.schema.json
+Test-Json -Path v1/programs_list.json -SchemaFile v1/programs_list.schema.json
+Test-Json -Path v1/programs_list_ack.json -SchemaFile v1/programs_list.schema.json
+Test-Json -Path v1/programs_open.json -SchemaFile v1/programs_open.schema.json
+Test-Json -Path v1/programs_open_ack.json -SchemaFile v1/programs_open.schema.json
 Test-Json -Path v1/tasks_list.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_list_ack.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_run.json -SchemaFile v1/tasks_run.schema.json

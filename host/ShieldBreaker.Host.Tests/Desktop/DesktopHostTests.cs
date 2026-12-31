@@ -448,6 +448,7 @@ public sealed class DesktopHostTests : IAsyncDisposable
         OpenTarget = _ => true,
         StartScript = _ => Task.FromResult(0),
         Foreground = () => "notepad",
+        Programs = new(() => [], _ => true),
         Git = () => _ => new GitResult("not_repository"),
         GitChanges = () => new FakeGitChanges { Changes = [] },
         Agents = () => []

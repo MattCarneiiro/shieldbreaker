@@ -32,6 +32,8 @@ public sealed class SecurityPermissionTests
         ["input_pointer"] = "input.mouse",
         ["input_text"] = "input.keyboard",
         ["logs_read"] = "log.read",
+        ["programs_list"] = "app.open",
+        ["programs_open"] = "app.open",
         ["servers_status"] = null,
         ["tasks_list"] = null,
         ["tasks_run"] = "task.run",
@@ -54,12 +56,16 @@ public sealed class SecurityPermissionTests
         var input = new RemoteInput(new(_ => 0, _ => false, () => false, () => false, () => false), TimeProvider.System);
         var wsl = new WslDistributions(null, () => throw new InvalidOperationException(),
             (_, _) => throw new InvalidOperationException(), _ => throw new InvalidOperationException());
+        var programs = new StartPrograms(new(() => throw new InvalidOperationException(),
+            _ => throw new InvalidOperationException()), TimeProvider.System, _ => { });
         IDevRequest[] requests =
         [
             new VsCodeOpen([], _ => false, _ => throw new InvalidOperationException()),
             new InputPointerHandler(input),
             new InputTextHandler(input),
             new InputKeyHandler(input),
+            new ProgramsListHandler(programs),
+            new ProgramsOpenHandler(programs, () => false),
             new DockerListRequest(docker, listed),
             new DockerControlRequest(docker, listed, TextWriter.Null),
             new TaskListHandler([], runner),

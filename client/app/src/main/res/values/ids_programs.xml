@@ -1,0 +1,8 @@
+<resources>
+    <item type="id" name="programs_search" />
+    <item type="id" name="programs_clear" />
+    <item type="id" name="programs_message" />
+    <item type="id" name="programs_action" />
+    <item type="id" name="programs_list" />
+    <item type="id" name="programs_pin_action" />
+</resources>
