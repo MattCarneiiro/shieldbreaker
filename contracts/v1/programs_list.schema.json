@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShieldBreaker v1 programs of the Start menu",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "requestId"],
+  "properties": {
+    "version": { "const": 1 },
+    "type": { "enum": ["programs_list", "programs_list_ack"] },
+    "requestId": {
+      "type": "string", "minLength": 36, "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "from": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,3})$" },
+    "status": { "enum": ["ok", "loading", "failed", "blocked"] },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "total", "from", "programs"],
+      "properties": {
+        "version": { "$ref": "#/$defs/id" },
+        "total": { "type": "integer", "minimum": 0, "maximum": 2000 },
+        "from": { "type": "integer", "minimum": 0, "maximum": 2000 },
+        "programs": {
+          "type": "array", "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": { "id": { "type": "string", "pattern": "^[0-9a-f]{16}$" } },
+  "if": { "properties": { "type": { "const": "programs_list_ack" } } },
+  "then": {
+    "required": ["status"],
+    "properties": { "from": false },
+    "if": { "properties": { "status": { "const": "ok" } } },
+    "then": { "required": ["data"] },
+    "else": { "properties": { "data": false } }
+  },
+  "else": { "required": ["from"], "properties": { "status": false, "data": false } }
+}

@@ -46,6 +46,11 @@ Use `action.allow <id>`. A numbered slot exists only when its file has a valid e
 | `media.mute` | Toggle mute. |
 | `media.volumeup` | Turn the volume up one step. |
 | `media.volumedown` | Turn the volume down one step. |
+| `pc.lock` | Lock this PC. |
+| `pc.desktop` | Show the desktop with Win+D. |
+| `pc.taskview` | Show all windows with Win+Tab. |
+| `pc.screenshot` | Save a picture of the screen with Win+PrintScreen. |
+| `pc.sleep` | Put this PC to sleep. The PC has to be woken at the PC. |
 | `open.slot1` | Open the file or folder in slot 1. |
 | `open.slot2` | Open the file or folder in slot 2. |
 | `open.slot3` | Open the file or folder in slot 3. |
@@ -68,6 +73,9 @@ Use `dev.allow <id>`.
 | `vscode.open` | Open the selected project in VS Code. |
 | `input.mouse` | Move the mouse, click and scroll in any program. |
 | `input.keyboard` | Type text and press keys in any program. |
+| `app.open` | See the programs of the Start menu and open them. |
+| `media.level` | See and set the volume of the PC. |
+| `pc.status` | See how busy the PC is: processor, memory, the disk of Windows, battery and uptime. |
 | `docker.read` | List local Docker containers and their images. |
 | `docker.control` | Start, stop and restart those containers. |
 | `task.run` | Run a task of the selected project. |

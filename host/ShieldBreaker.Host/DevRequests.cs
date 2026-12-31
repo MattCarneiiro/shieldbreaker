@@ -23,6 +23,9 @@ internal interface IDevRequest
     /// <summary>The grant this request needs, or null when the owner's configuration is the opt-in.</summary>
     DevPermission? Permission => null;
 
+    /// <summary>The tablet repeats this request by itself, so only its first refusal is logged.</summary>
+    bool Repeats => false;
+
     /// <summary>Largest reply frame. The client request must allow the same size.</summary>
     int MaxReplyBytes => ProbeProtocol.MaxBytes;
 
@@ -40,6 +43,8 @@ internal sealed class DevRequests
     private readonly Dictionary<string, IDevRequest> handlers = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, DevPermission> permissions = new(StringComparer.Ordinal);
     private readonly HashSet<string> allowed = new(StringComparer.Ordinal);
+    // Requests that repeat and were refused since the last change of a grant.
+    private readonly HashSet<string> refused = new(StringComparer.Ordinal);
     private readonly Lock gate = new();
 
     internal DevRequests(params IDevRequest[] requests)
@@ -72,7 +77,11 @@ internal sealed class DevRequests
     internal bool SetAllowed(string id, bool enabled)
     {
         if (!permissions.ContainsKey(id)) return false;
-        lock (gate) _ = enabled ? allowed.Add(id) : allowed.Remove(id);
+        lock (gate)
+        {
+            _ = enabled ? allowed.Add(id) : allowed.Remove(id);
+            refused.Clear();
+        }
         return true;
     }
 
@@ -86,7 +95,8 @@ internal sealed class DevRequests
         // Order revocation and execution together, as the action registry does.
         lock (gate)
             reply = handler.Permission is { } permission && !allowed.Contains(permission.Id)
-                ? new DevReply("blocked", Log: $"Tablet {type}: blocked. Needs dev.allow {permission.Id}.")
+                ? new DevReply("blocked", Log: handler.Repeats && !refused.Add(type) ? ""
+                    : $"Tablet {type}: blocked. Needs dev.allow {permission.Id}.")
                 : handler.Respond(root, session);
         byte[] body = Serialize(type, requestId, reply);
         return body.Length <= handler.MaxReplyBytes ? new ProbeProtocol.Reply(body, reply.Log, KeepOpen: true)

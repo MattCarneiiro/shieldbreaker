@@ -34,7 +34,7 @@
           "widgets": {
             "type": "array",
             "uniqueItems": true,
-            "items": { "enum": ["clock", "connection", "uptime"] }
+            "items": { "enum": ["clock", "connection", "uptime", "pcload"] }
           }
         }
       }

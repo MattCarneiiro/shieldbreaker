@@ -41,7 +41,7 @@ class MainActivity : Activity() {
     private var lastAddress = ""
     private lateinit var choice: ConnectionChoice
     internal var link = PcLink { probe, wifi, events -> pairedLink(probe, wifi, events) }
-    private enum class Screen { DECK, TOUCH, TOOLS, CONTROL, ADD, PROJECTS, AGENTS, INPUT }
+    private enum class Screen { DECK, TOUCH, TOOLS, CONTROL, ADD, PROJECTS, AGENTS, INPUT, PROGRAMS }
     private var screen = Screen.DECK
     private lateinit var pages: DeckPages
     // The connection worker reads the opt-in before each state request.
@@ -56,10 +56,20 @@ class MainActivity : Activity() {
     private lateinit var catalogue: AddScreen
     private lateinit var agents: AgentScreen
     internal lateinit var input: InputScreen
-    // Where the mouse and keyboard were opened, because Back leads there.
-    private var inputFrom = Screen.DECK
+    internal lateinit var programs: ProgramsScreen
+    /** What asks the PC by itself. Add a part when its screen is built. */
+    internal val parts = mutableListOf<PcPart>()
+    internal lateinit var volume: VolumeControl
+    private lateinit var slots: PcSlots
+    /** A screen calls its ask to have the PC allow something. */
+    internal lateinit var permissions: PermissionAsk
+    // Where the mouse and keyboard or the programs were opened, because Back leads there.
+    private var openedFrom = Screen.DECK
     private lateinit var projectPanels: List<ProjectPanel>
     private lateinit var agentPanel: AgentPanel
+    // One reading of the PC for the panel of Control and the widget.
+    private val pcStatus = PcStatusReader()
+    private lateinit var pcPanel: PcStatusPanel
     private var wide = false
 
     // A tap on a button of the page changes it instead of using it.
@@ -130,6 +140,7 @@ class MainActivity : Activity() {
             findViewById<PadButton>(pad.viewId).apply { bind(pad, ::activatePad) }
         }
         render()
+        if (savedInstanceState?.getString(STATE_OPENED_FROM) == Screen.CONTROL.name) openedFrom = Screen.CONTROL
         val savedScreen = savedInstanceState?.getString(STATE_SCREEN)
         show(Screen.entries.firstOrNull { it.name == savedScreen } ?: Screen.DECK)
         applyTheme(palette)
@@ -156,11 +167,46 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.add_target).setOnClickListener { chooseTarget() }
         findViewById<View>(R.id.add_page).setOnClickListener { editPage(false) }
         input = InputScreen(findViewById(R.id.input_screen), remote, wide)
+        permissions = PermissionAsk(remote).also(parts::add)
+        remote.onAsk = permissions::ask
+        devMenu.onAskPc = permissions::ask
+        permissions.onAllowed += remote::granted
+        permissions.onAllowed += input::granted
         for (id in listOf(R.id.open_input, R.id.control_input)) findViewById<View>(id).setOnClickListener {
-            inputFrom = screen
+            openedFrom = screen
             show(Screen.INPUT)
         }
+        val doors = listOf<ShardButton>(findViewById(R.id.open_programs), findViewById(R.id.control_programs))
+        programs = ProgramsScreen(findViewById(R.id.programs_screen), remote, wide, doors, ::openConnection)
+        parts.add(programs)
+        for (door in doors) door.setOnClickListener {
+            openedFrom = screen
+            show(Screen.PROGRAMS)
+        }
+        slots = PcSlots(::showSlots)
+        parts.add(slots)
+        remote.slots = slots
+        remote.onGrants = slots::ask
         control = ControlScreen(findViewById(R.id.control_groups), remote, wide)
+        volume = VolumeControl(listOf(findViewById(R.id.level), findViewById(R.id.control_level)), remote)
+        parts += volume
+        remote.onExecuted = { if (it in VOLUME_KEYS) volume.changedOnPc() }
+        val explain = {
+            if (pcStatus.state == PcState.Blocked)
+                remote.refused(getString(R.string.pc_blocked), getString(R.string.pc_blocked_allow), PcStatusReader.GRANT,
+                    getString(R.string.widget_pcload))
+            else remote.offline()
+        }
+        pcPanel = PcStatusPanel(findViewById(R.id.control_groups), explain)
+        widgets.onExplain = explain
+        pcStatus.onChange = {
+            pcPanel.update(it)
+            widgets.load(it)
+        }
+        parts += pcStatus
+        permissions.onAllowed += programs::granted
+        permissions.onAllowed += volume::granted
+        permissions.onAllowed += pcStatus::granted
         catalogue = AddScreen(findViewById(R.id.catalogue), wide, ::addAction, ::addWidget)
         ProjectScreen(findViewById(R.id.project_tools), devMenu, wide)
         projectPanels = listOf(R.id.home_project, R.id.project_panel).map {
@@ -174,6 +220,16 @@ class MainActivity : Activity() {
         devMenu.onConnection = {
             agentPanel.update()
             agents.connection()
+        }
+    }
+
+    private fun showSlots() {
+        remote.slotsChanged()
+        control.name(pages, slots)
+        when (screen) {
+            Screen.DECK -> renderCustomButtons()
+            Screen.ADD -> renderCatalogue()
+            else -> Unit
         }
     }
 
@@ -202,7 +258,7 @@ class MainActivity : Activity() {
 
     private fun back() = show(when (screen) {
         Screen.TOUCH -> Screen.TOOLS
-        Screen.INPUT -> inputFrom
+        Screen.INPUT, Screen.PROGRAMS -> openedFrom
         else -> Screen.DECK
     })
 
@@ -261,7 +317,10 @@ class MainActivity : Activity() {
         notices.applyTheme()
         remote.applyTheme()
         widgets.applyTheme()
+        pcPanel.applyTheme()
         input.applyTheme()
+        programs.applyTheme()
+        volume.applyTheme()
         renderCustomButtons()
     }
 
@@ -282,25 +341,29 @@ class MainActivity : Activity() {
         if (!onDeck) editing = false
         val panels = mapOf(Screen.DECK to R.id.deck, Screen.CONTROL to R.id.control_screen, Screen.ADD to R.id.add_screen,
             Screen.PROJECTS to R.id.project_screen, Screen.AGENTS to R.id.agent_screen, Screen.TOOLS to R.id.tools,
-            Screen.TOUCH to R.id.test_panel, Screen.INPUT to R.id.input_screen)
+            Screen.TOUCH to R.id.test_panel, Screen.INPUT to R.id.input_screen, Screen.PROGRAMS to R.id.programs_screen)
         for ((where, id) in panels) findViewById<View>(id).visibility = if (where == screen) View.VISIBLE else View.GONE
+        volume.screenChanged()
         dock.choose(when (screen) {
             Screen.DECK -> dock.home
             Screen.CONTROL -> dock.control
             Screen.PROJECTS -> dock.projects
             Screen.AGENTS -> dock.agents
-            Screen.INPUT -> if (inputFrom == Screen.CONTROL) dock.control else dock.home
+            Screen.INPUT, Screen.PROGRAMS -> if (openedFrom == Screen.CONTROL) dock.control else dock.home
             else -> null
         }, screen == Screen.ADD, previous != screen)
         when (screen) {
             Screen.DECK -> renderPage()
-            Screen.CONTROL -> control.name(pages)
+            Screen.CONTROL -> control.name(pages, slots)
             Screen.ADD -> renderCatalogue()
             Screen.PROJECTS -> projects.glance()
             Screen.AGENTS -> agents.load()
             Screen.INPUT -> input.opened()
+            Screen.PROGRAMS -> programs.opened()
             else -> Unit
         }
+        pcStatus.wanted = screen == Screen.CONTROL ||
+            screen == Screen.DECK && DeckWidget.PCLOAD in pages.widgetsOn(displayedPage())
         findViewById<TextView>(R.id.deck_title).text = when (screen) {
             Screen.DECK -> displayedPage().name
             Screen.CONTROL -> getString(R.string.place_control)
@@ -310,14 +373,16 @@ class MainActivity : Activity() {
             Screen.TOOLS -> getString(R.string.settings)
             Screen.TOUCH -> getString(R.string.title)
             Screen.INPUT -> getString(R.string.input_short)
+            Screen.PROGRAMS -> getString(R.string.programs_title)
         }
-        val below = screen == Screen.TOOLS || screen == Screen.TOUCH || screen == Screen.INPUT
+        val below = screen == Screen.TOOLS || screen == Screen.TOUCH || screen == Screen.INPUT || screen == Screen.PROGRAMS
         findViewById<View>(R.id.back_to_deck).visibility = if (below) View.VISIBLE else View.GONE
         findViewById<View>(R.id.brand).visibility = if (below) View.GONE else View.VISIBLE
         findViewById<CrackedColumn>(R.id.content).invalidate()
         if (previous == screen) return
         remote.leave()
         if (previous == Screen.INPUT) leaveInput()
+        if (previous == Screen.PROGRAMS) programs.closed()
         findViewById<View>(R.id.panel_scroll).scrollTo(0, 0)
         enter(findViewById(panels.getValue(screen)))
         when {
@@ -338,7 +403,7 @@ class MainActivity : Activity() {
     private fun renderPage() {
         val page = displayedPage()
         val own = page != pages.home
-        findViewById<View>(R.id.open_input).visibility = if (own) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.home_remote).visibility = if (own) View.GONE else View.VISIBLE
         val editable = own && page == pages.selected
         if (!editable) editing = false
         tabs.show(pages.pages, page)
@@ -371,17 +436,18 @@ class MainActivity : Activity() {
         for ((index, config) in entries.withIndex()) {
             val look = ActionLook.of(config.action)
             val label = getString(look.label)
+            val name = slots.label(config, label)
             val tile = ShardButton(this).apply {
                 tag = buttonTag(index)
                 icon = look.icon
-                text = config.name
+                text = name
                 glass.energy = .55f
-                if (!config.name.equals(label, ignoreCase = true)) detail = label
+                if (!name.equals(label, ignoreCase = true)) detail = label
             }
             grid.addView(tile)
             if (editing) {
                 tile.mark = ShardButton.Mark.EDIT
-                tile.contentDescription = getString(R.string.edit_named_button, config.name)
+                tile.contentDescription = getString(R.string.edit_named_button, name)
                 tile.setOnClickListener { editButton(index) }
             } else {
                 controls.add(tile to config.action)
@@ -419,7 +485,7 @@ class MainActivity : Activity() {
             detail = getString(R.string.add_target_change)
             isEnabled = own || pages.pages.size > 1
         }
-        catalogue.mark(pages)
+        catalogue.mark(pages, slots)
     }
 
     private fun chooseTarget() {
@@ -448,10 +514,18 @@ class MainActivity : Activity() {
         ensurePage()
         val there = pages.buttons.indexOfFirst { it.action == action }
         if (there >= 0) return editButton(there)
+        val name = defaultName(action)
+        // The button keeps the name of the app and shows the one of the PC, which never goes to the disk.
+        if (pages.saveButton(null, name, action))
+            added(slots.name(action) ?: name, findViewById<View>(R.id.catalogue).findViewWithTag(action))
+    }
+
+    /** The label of the action, with a number when another button of the page has it. */
+    private fun defaultName(action: RemoteAction, except: Int? = null): String {
         val label = getString(ActionLook.of(action).label)
-        val name = generateSequence(1) { it + 1 }.map { if (it == 1) label else "$label $it" }
-            .first { name -> pages.buttons.none { it.name.equals(name, ignoreCase = true) } }
-        if (pages.saveButton(null, name, action)) added(name, findViewById<View>(R.id.catalogue).findViewWithTag(action))
+        return generateSequence(1) { it + 1 }.map { if (it == 1) label else "$label $it" }.first { name ->
+            pages.buttons.withIndex().none { (index, button) -> index != except && button.name.equals(name, ignoreCase = true) }
+        }
     }
 
     private fun addWidget(widget: DeckWidget) {
@@ -487,22 +561,43 @@ class MainActivity : Activity() {
 
     private fun editButton(index: Int) {
         val config = pages.buttons[index]
+        val label = getString(ActionLook.of(config.action).label)
+        val shown = slots.label(config, label)
+        // What the PC called its slots when the editor opened. A lost connection must not turn an offer into a name.
+        val offers = RemoteAction.entries.associateWith(slots::suggestion)
+        // The name of the PC is offered while the button has no name of the user.
+        val offered = offers[config.action]?.takeIf { isDefaultName(config.name, label) }
         val name = EditText(this).apply {
             id = R.id.button_input
             setSingleLine()
             filters = arrayOf(InputFilter.LengthFilter(DeckPages.MAX_BUTTON_NAME))
             hint = getString(R.string.button_name)
-            setText(config.name)
+            setText(offered ?: config.name)
         }
         val choices = RadioGroup(this)
         for (action in RemoteAction.entries) {
+            if (action != config.action && slots.missing(action)) continue
             val option = RadioButton(this).apply {
                 id = View.generateViewId()
                 tag = action
-                setText(action.optionLabel)
+                val generic = getString(action.optionLabel)
+                text = slots.name(action)?.let { getString(R.string.slot_option, generic, it) } ?: generic
             }
             choices.addView(option)
             if (action == config.action) choices.check(option.id)
+        }
+        // A name that only follows the action changes with it.
+        var chosen = config.action
+        choices.setOnCheckedChangeListener { _, id ->
+            val next = choices.findViewById<RadioButton>(id).tag as RemoteAction
+            val before = offers[chosen]
+            val after = offers[next]
+            val text = name.text.toString()
+            val follows = if (before != null) text == before
+                else isDefaultName(text, getString(ActionLook.of(chosen).label))
+            if (follows && (before != null || after != null))
+                name.setText(after ?: getString(ActionLook.of(next).label))
+            chosen = next
         }
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -512,11 +607,11 @@ class MainActivity : Activity() {
         }
         val scroll = ScrollView(this).apply { addView(form) }
         val builder = GlassDialog(this)
-            .setTitle(getString(R.string.edit_named_button, config.name))
+            .setTitle(getString(R.string.edit_named_button, shown))
             .setView(scroll).setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, null)
         builder.setNeutralButton(R.string.remove_button) { _, _ ->
-            GlassDialog(this).setMessage(getString(R.string.remove_named_button, config.name))
+            GlassDialog(this).setMessage(getString(R.string.remove_named_button, shown))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.remove_button) { _, _ ->
                     pages.removeButton(index)
@@ -528,7 +623,10 @@ class MainActivity : Activity() {
         scroll.post { scroll.scrollTo(0, (choices.findViewById<View>(choices.checkedRadioButtonId).top - scroll.height / 3).coerceAtLeast(0)) }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val action = choices.findViewById<RadioButton>(choices.checkedRadioButtonId).tag as RemoteAction
-            if (pages.saveButton(index, name.text.toString(), action)) {
+            val typed = name.text.toString()
+            // Keeping the offered name means to follow the PC.
+            val kept = if (typed.trim() == offers[action]) defaultName(action, index) else typed
+            if (pages.saveButton(index, kept, action)) {
                 dialog.dismiss()
                 showChange(index)
             } else name.error = getString(R.string.button_invalid, DeckPages.MAX_BUTTON_NAME)
@@ -681,6 +779,7 @@ class MainActivity : Activity() {
                         devMenu.detach()
                         notices.detach()
                         input.detach()
+                        parts.forEach(PcPart::detach)
                         updateContextProfile(null)
                     }
                     if (state == ReconnectSession.State.REJECTED || state == ReconnectSession.State.INVALID_REPLY)
@@ -721,6 +820,7 @@ class MainActivity : Activity() {
             devReply = { deliver -> onScreen(deliver) },
             notices = { queue -> onScreen { notices.attach(queue) } },
             input = { queue -> onScreen { input.attach(queue) } },
+            small = { requests -> onScreen { parts.forEach { it.attach(requests) } } },
             snapshot = { snapshot ->
                 onScreen {
                     indicator.snapshot(snapshot)
@@ -742,7 +842,8 @@ class MainActivity : Activity() {
             onActions = events.actions, onResult = events.result, includeProfile = events.includeProfile,
             onProjectsReady = events.projects, onProjectReply = events.projectReply,
             onGitStatus = events.gitStatus, onDevReady = events.devQueue, onDevReply = events.devReply,
-            onNoticesReady = events.notices, onInputReady = events.input, onSnapshot = events.snapshot)
+            onNoticesReady = events.notices, onInputReady = events.input,
+            onSmallReady = events.small, onSnapshot = events.snapshot)
     }
 
     private fun selectLastProject() {
@@ -764,6 +865,7 @@ class MainActivity : Activity() {
         devMenu.detach()
         notices.release()
         input.detach()
+        parts.forEach(PcPart::detach)
         updateContextProfile(null)
         previous?.close()
         findViewById<TextView>(R.id.tools_hint).setText(R.string.tools_hint)
@@ -885,11 +987,13 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         widgets.start()
+        pcStatus.start()
         if (choice.automatic == true) startSession()
     }
 
     override fun onStop() {
         widgets.stop()
+        pcStatus.stop()
         val running = activeProbe
         activeProbe = null
         running?.close()
@@ -914,6 +1018,7 @@ class MainActivity : Activity() {
         outState.putBoolean(STATE_FULLSCREEN, fullscreen.enabled)
         outState.putString(STATE_UNRESOLVED, remote.unresolvedAction?.id)
         outState.putString(STATE_SCREEN, screen.name)
+        outState.putString(STATE_OPENED_FROM, openedFrom.name)
         outState.putBoolean(STATE_AUTOMATIC_PROFILES, automaticProfiles)
         super.onSaveInstanceState(outState)
     }
@@ -922,7 +1027,9 @@ class MainActivity : Activity() {
         const val STATE_FULLSCREEN = "fullscreen"
         const val STATE_UNRESOLVED = "unresolved_action"
         const val STATE_SCREEN = "screen"
+        const val STATE_OPENED_FROM = "opened_from"
         const val STATE_AUTOMATIC_PROFILES = "automatic_profiles"
         const val ADD_TAG = "add_button"
+        val VOLUME_KEYS = setOf(RemoteAction.MEDIA_MUTE, RemoteAction.MEDIA_VOLUME_UP, RemoteAction.MEDIA_VOLUME_DOWN)
     }
 }

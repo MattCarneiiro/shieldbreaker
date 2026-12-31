@@ -19,6 +19,10 @@ internal sealed record HostDevices
     public Func<VsCodeOpen> VsCode { get; init; } = VsCodeOpen.CreateForWindows;
     public Func<Func<Workspace, GitResult>> Git { get; init; } = () => GitStatus.FromPath().Read;
     public InputDevice Input { get; init; } = InputDevice.Windows;
+    public ProgramDevice Programs { get; init; } = ProgramDevice.Windows;
+    public PowerDevice Power { get; init; } = PowerDevice.Windows;
+    public Func<int?, bool?, AudioVolume?> Audio { get; init; } = CoreAudio.Apply;
+    public Func<PcReading?> PcStatus { get; init; } = PcReading.FromWindows;
     public Func<IGitChanges> GitChanges { get; init; } = GitDiff.FromPath;
 
     // Add one adapter per line.
@@ -50,7 +54,9 @@ internal sealed class HostServices : IDisposable
     private readonly LocalServers servers;
     private readonly AgentHub agents;
     private readonly RemoteInput input;
+    private readonly PcKeys pcKeys;
     private readonly DevRequests dev;
+    private readonly GrantAsks asks;
     // Made with the first paired listener.
     private SharedSession? shared;
 
@@ -67,6 +73,8 @@ internal sealed class HostServices : IDisposable
         var scriptRunner = windows
             ? new ScriptRunner(Environment.SystemDirectory, pc.StartScript, line => output.WriteLine(line))
             : null;
+        input = new RemoteInput(pc.Input, TimeProvider.System, () => asks?.Current is not null);
+        pcKeys = new PcKeys(pc.Power, input, TimeProvider.System, line => output.WriteLine(line));
         targets = windows ? TargetLaunch.Load(File(TargetLaunch.FileName), TargetLaunch.Probe,
             Environment.GetEnvironmentVariable("PATHEXT")) : null;
         registry = ActionRegistry.CreateDemo(windows ? pc.SendShortcut : null,
@@ -74,7 +82,7 @@ internal sealed class HostServices : IDisposable
             scripts?.Scripts, scriptRunner is null ? null : scriptRunner.Run,
             macros?.Macros, macros is null ? null
                 : new MacroRunner(span => Task.Delay(span), line => output.WriteLine(line), pc.MacroConditions),
-            macroWarnings, sendMediaKey: windows ? pc.SendMediaKey : null);
+            macroWarnings, sendMediaKey: windows ? pc.SendMediaKey : null, runPcKey: windows ? pcKeys.Run : null);
         profiles = paired ? ContextualProfiles.Load(File(ContextualProfiles.FileName)) : null;
         foreach (var warning in profiles?.Warnings ?? []) output.WriteLine(warning);
         if (profiles is { Profiles.Count: > 0 })
@@ -110,11 +118,17 @@ internal sealed class HostServices : IDisposable
         var wsl = pc.Wsl();
         var gitChanges = pc.GitChanges();
         var listedChanges = new GitListed();
-        input = new RemoteInput(pc.Input, TimeProvider.System);
+        var programs = new StartPrograms(pc.Programs, TimeProvider.System, line => output.WriteLine(line),
+            Environment.ProcessPath);
         dev = new DevRequests(
+            new AudioStateRequest(pc.Audio),
+            new AudioSetRequest(pc.Audio),
+            new GrantAskRequest(() => asks!),
             new InputPointerHandler(input),
             new InputTextHandler(input),
             new InputKeyHandler(input),
+            new ProgramsListHandler(programs),
+            new ProgramsOpenHandler(programs, pc.Input.Locked),
             pc.VsCode(),
             new DockerListRequest(docker, listedContainers),
             new DockerControlRequest(docker, listedContainers, output),
@@ -130,7 +144,9 @@ internal sealed class HostServices : IDisposable
             new GitChangeHandler(gitChanges, listedChanges),
             new WslListRequest(wsl),
             new WslOpenRequest(wsl),
+            new PcStatusRequest(pc.PcStatus, TimeProvider.System),
             new ServersStatusRequest(servers),
+            new SlotsListRequest(registry, targets?.Targets ?? [], scripts?.Scripts ?? [], macros?.Macros ?? []),
             new AgentListHandler(agents),
             new AgentSavedHandler(savedAgents),
             new AgentResumeHandler(savedAgents),
@@ -146,11 +162,15 @@ internal sealed class HostServices : IDisposable
             new AgentApprovalHandler(agents),
             new AgentAnswerHandler(agents));
         Grants = new HostGrants(registry, dev);
+        asks = new GrantAsks(Grants, dev.Types, pc.Input.Locked, TimeProvider.System, output);
     }
 
     internal DevRequests Requests => dev;
 
     internal HostGrants Grants { get; }
+
+    /// <summary>The questions of the tablet that the person at the PC answers.</summary>
+    internal GrantAsks Asks => asks;
 
     /// <summary>Running work that an exit of the Host would end: a task, or an agent in a turn.</summary>
     internal bool HasRunningWork => taskRunner.Latest is { State: RunState.Running } ||
@@ -163,7 +183,7 @@ internal sealed class HostServices : IDisposable
     {
         Func<string?> activeProfile = () => profiles?.Profiles.Resolve(devices.Foreground);
         return new(output, port, pairing: pairing, wifiAddress: wifi, runtime: runtime, actions: registry,
-            activeProfile: activeProfile, workspaces: workspaces, gitStatus: gitStatus, dev: dev,
+            activeProfile: activeProfile, workspaces: workspaces, gitStatus: gitStatus, dev: dev, sessionClosed: asks.End,
             // The program opens USB and Wi-Fi from two tasks, and both must get the same object.
             session: pairing is null ? null : LazyInitializer.EnsureInitialized(ref shared,
                 () => new SharedSession(new ProbeProtocol(registry, activeProfile, gitStatus, dev))));
@@ -201,6 +221,7 @@ internal sealed class HostServices : IDisposable
 
     public void Dispose()
     {
+        pcKeys.Dispose();
         input.Dispose();
         try
         {

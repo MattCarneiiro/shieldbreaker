@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "type": "slots_list_ack",
+  "requestId": "b4d8f1a6-3c29-4e57-9a10-6f2e8c5b7d31",
+  "status": "ok",
+  "data": {
+    "slots": [
+      { "id": "macro.slot1" },
+      { "id": "open.slot1", "name": "Reports" },
+      { "id": "open.slot2" },
+      { "id": "script.slot1", "name": "nightly-backup" }
+    ]
+  }
+}

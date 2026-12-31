@@ -15,6 +15,7 @@ internal class LinkEvents(
     val devReply: (() -> Unit) -> Unit,
     val notices: (DevQueue) -> Unit,
     val input: (InputQueue) -> Unit,
+    val small: (SmallRequests) -> Unit,
     val snapshot: (HostSnapshot) -> Unit,
     val includeProfile: () -> Boolean
 )

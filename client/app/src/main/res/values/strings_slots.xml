@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slots_none_files">Nothing here yet. Add it on the PC: Settings → Files and scripts.</string>
+    <string name="slots_none_macros">Nothing here yet. Add it on the PC: Settings → Macros and pages.</string>
+    <string name="slot_empty">Nothing on the PC for %1$s</string>
+    <string name="slot_empty_spoken">%1$s, nothing on the PC</string>
+    <string name="slot_option" translatable="false">%1$s · %2$s</string>
+</resources>

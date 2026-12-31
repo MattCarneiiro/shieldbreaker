@@ -23,6 +23,8 @@ internal sealed record DesktopEnvironment
     public Func<string?> PathVariable { get; init; } = () => Environment.GetEnvironmentVariable("PATH");
     public Func<string, bool> FileExists { get; init; } = File.Exists;
     public Func<string, IAdb> Adb { get; init; } = path => new AdbProcess(path);
+    /// <summary>Whether Windows sees a device with USB debugging, also when adb does not.</summary>
+    public Func<bool> TabletOnCable { get; init; } = () => false;
     public Func<HostServices, HostRuntime, Pairing, IListener> ListenUsb { get; init; } =
         (services, runtime, pairing) => services.CreateServer(runtime, pairing, wifi: null);
     public Func<HostServices, HostRuntime, Pairing, IPAddress, IListener> ListenWifi { get; init; } =
@@ -38,6 +40,7 @@ internal sealed record DesktopEnvironment
         return new DesktopEnvironment
         {
             Folder = folder,
+            TabletOnCable = UsbDebugging.IsThere,
             IsPaired = () => File.Exists(Path.Combine(usb, "pairing.json")),
             AcquirePairingLock = () =>
             {
@@ -102,7 +105,8 @@ internal sealed class DesktopHost : IAsyncDisposable
         store = new PreferencesStore(Path.Combine(environment.Folder, PreferencesStore.FileName));
         (preferences, var warning) = store.Load();
         if (warning is not null) log.WriteLine(warning);
-        usbBridge = new UsbBridge(() => AdbPath is { } path ? environment.Adb(path) : null);
+        usbBridge = new UsbBridge(() => AdbPath is { } path ? environment.Adb(path) : null, environment.TabletOnCable,
+            log.WriteLine);
         wifiBridge = new WifiBridge(environment.Adapters,
             address => environment.ListenWifi(services!, runtime, pairing!, address));
     }
@@ -114,6 +118,9 @@ internal sealed class DesktopHost : IAsyncDisposable
 
     /// <summary>Null while the Host does not run.</summary>
     internal HostGrants? Grants => services?.Grants;
+
+    /// <summary>Null while the Host does not run.</summary>
+    internal GrantAsks? Asks => services?.Asks;
 
     /// <summary>The ShieldBreaker folder of the current user, with the configuration files.</summary>
     internal string Folder => environment.Folder;
@@ -245,6 +252,7 @@ internal sealed class DesktopHost : IAsyncDisposable
             var started = new HostServices(environment.Folder, log, paired: true, environment.Devices);
             try
             {
+                started.Asks.HasWindow = true;
                 started.ReportConfiguration();
                 // Before any connection opens, so the tablet never sees a state that the owner did not leave.
                 GrantStore.Attach(started.Grants, environment.Folder, pairing.ClientPin, log.WriteLine);

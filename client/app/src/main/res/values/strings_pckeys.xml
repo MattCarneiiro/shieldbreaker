@@ -1,0 +1,31 @@
+<resources>
+    <string name="pc_keys_group">This PC</string>
+
+    <string name="pc_lock">Lock the PC</string>
+    <string name="pc_lock_short">Lock</string>
+    <string name="pc_desktop">Show the PC desktop</string>
+    <string name="pc_desktop_short">Desktop</string>
+    <string name="pc_taskview">PC task view</string>
+    <string name="pc_taskview_short">Task view</string>
+    <string name="pc_screenshot">Screenshot of the PC</string>
+    <string name="pc_screenshot_short">Screenshot</string>
+    <string name="pc_sleep">Put the PC to sleep</string>
+    <string name="pc_sleep_short">Sleep</string>
+
+    <string name="pc_sleep_ask">Put the PC to sleep?</string>
+    <string name="pc_sleep_warning">The connection drops and the PC has to be woken at the PC itself.</string>
+
+    <string name="pc_locking">The PC is locked</string>
+    <string name="pc_locking_hint">Unlock it at the PC.</string>
+    <string name="pc_desktop_sent">Desktop shortcut sent</string>
+    <string name="pc_desktop_sent_hint">The same key brings the windows back.</string>
+    <string name="pc_taskview_sent">Task view shortcut sent</string>
+    <string name="pc_taskview_sent_hint">Choose the window on the PC.</string>
+    <string name="pc_screenshot_sent">Screenshot shortcut sent</string>
+    <string name="pc_screenshot_sent_hint">Windows saves it in Pictures, in Screenshots.</string>
+    <string name="pc_sleeping">The PC is going to sleep</string>
+    <string name="pc_sleeping_hint">The connection ends. Wake the PC at the PC itself.</string>
+
+    <string name="pc_key_failed">The PC did not do it · %1$s</string>
+    <string name="pc_shortcut_locked">Unlock the PC and let go of its keys, then try again.</string>
+</resources>

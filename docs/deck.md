@@ -4,7 +4,7 @@ The app has four places in its bar, and a button to add things. The bar is below
 
 | Place | What it holds |
 | --- | --- |
-| **Home** | The page that you chose, or the fixed page with the media controls, your project and your agents. |
+| **Home** | The page that you chose, or the fixed page with the media controls, the volume, your project and your agents. |
 | **Control** | Everything that the tablet can ask the PC to do, in groups. You don't have to add anything first. |
 | **Add** (the button with **+**) | The catalogue of buttons and widgets for your pages. |
 | **Projects** | Your [projects](projects.md) and the developer tools. |
@@ -15,6 +15,10 @@ The top line shows the connection, **Connect** and **Settings**. **Settings** pa
 A piece answers your finger at once: it lights up where you touch it. Then it waits for the PC and shows its answer. Pieces that need the PC stay dark until the tablet is connected. A lock means that the PC [blocks the action](pc-actions.md#allow-an-action).
 
 The icon at the upper right shows or hides the Android system bars.
+
+## Language
+
+The app is in Portuguese on a tablet that is set to Portuguese, and in English otherwise. Change the language in the settings of Android. The name of the page **Home** changes with it. Buttons that you already added keep their names. The Windows program is in English.
 
 ## Pages
 
@@ -33,6 +37,8 @@ The app saves every change on the tablet at once. Nothing is stored on the PC.
 3. Tap a piece that is on the page to change its name or action, or to **Remove** it.
 4. Tap **Done**.
 
+The app suggests the name that the PC gives a [slot](pc-actions.md#choose-an-action). A name that you typed stays.
+
 A name has at most 24 characters and is unique on its page. You can also hold a button on the page to change it.
 
 A button only asks the PC to do an action. The PC must [allow that action](pc-actions.md#allow-an-action) first. A button that is not allowed shows a lock. The app checks the permissions again about every five seconds.
@@ -45,6 +51,7 @@ The group **Live** of the catalogue holds the widgets. They put information on a
 | --- | --- |
 | **Clock** | The time on the tablet. |
 | **Connection** | The state of the connection. |
+| **PC load** | The processor and the memory of the PC. It needs the permission [`pc.status`](pc-actions.md#state-of-the-pc). |
 | **Host uptime** | How long the Host has been running, or **Not connected**. |
 
 Widgets only show information. They never ask the PC to do anything.

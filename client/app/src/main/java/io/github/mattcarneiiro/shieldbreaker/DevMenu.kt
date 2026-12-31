@@ -24,6 +24,9 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
     // A tap on a tile while another question is on its way. It opens right after it.
     private var wanted: DevTool? = null
 
+    /** Asks the PC for the grant of a request that it blocked. */
+    var onAskPc: ((String, CharSequence) -> Unit)? = null
+
     /** Called when the connection for the tools comes or goes. */
     var onConnection: () -> Unit = {}
 
@@ -88,8 +91,7 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
                 pending = null
                 updateButton()
                 when (outcome) {
-                    DevOutcome.Blocked -> if (onBlocked != null) onBlocked() else show(GlassDialog(context).setTitle(R.string.dev_menu_title)
-                        .setMessage(R.string.dev_blocked).setPositiveButton(android.R.string.ok, null))
+                    DevOutcome.Blocked -> if (onBlocked != null) onBlocked() else explainBlocked(request.type)
                     is DevOutcome.Reply -> onReply(outcome.value)
                 }
                 val tool = wanted
@@ -124,6 +126,33 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
         // A tap must not pass through a window of another app to a button that acts on the PC.
         shown.window!!.decorView.filterTouchesWhenObscured = true
         return shown.also { dialog = it }
+    }
+
+    private fun explainBlocked(type: String) {
+        val message = GlassDialog(context).setTitle(R.string.dev_menu_title).setMessage(R.string.dev_blocked)
+            .setPositiveButton(android.R.string.ok, null)
+        onAskPc?.let { ask ->
+            message.setNeutralButton(R.string.ask_pc) { _, _ -> ask(type, context.getString(askName(type))) }
+        }
+        show(message)
+    }
+
+    /** How the bar calls what the PC blocks for this request. */
+    private fun askName(type: String) = when (type) {
+        "vscode_open" -> R.string.ask_name_vscode
+        "docker_list" -> R.string.ask_name_docker
+        "docker_control" -> R.string.ask_name_docker_control
+        "tasks_run" -> R.string.ask_name_tasks
+        "tests_run" -> R.string.ask_name_tests
+        "builds_run" -> R.string.ask_name_builds
+        "logs_read" -> R.string.ask_name_logs
+        "wsl_list" -> R.string.ask_name_wsl
+        "wsl_open" -> R.string.ask_name_wsl_open
+        "git_changes", "git_change" -> R.string.ask_name_git
+        "agent_prompt", "agent_resume" -> R.string.ask_name_agent_prompt
+        "agent_answer" -> R.string.ask_name_agent_approve
+        "agent_cancel", "agent_close" -> R.string.ask_name_agent_cancel
+        else -> if (type.startsWith("agent")) R.string.ask_name_agents else R.string.ask_name_tool
     }
 
     private fun choose() {

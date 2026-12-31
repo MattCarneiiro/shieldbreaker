@@ -60,6 +60,17 @@ class DeckPagesTest {
         assertEquals(DeckPage(id, "Media"), pages.selected)
     }
 
+    @Test fun aChangeOfLanguageKeepsAPageWithTheNewNameOfHome() {
+        val pages = DeckPages(null, "Home")
+        assertTrue(pages.create("Início"))
+        val restored = DeckPages(pages.save(), "Início")
+        assertEquals(listOf("Início", "Início"), restored.pages.map { it.name })
+        assertEquals(pages.selected, restored.selected)
+        // The page keeps its name in the editor, and the rules for new names stay.
+        assertTrue(restored.rename("Início"))
+        assertFalse(restored.create("início"))
+    }
+
     @Test fun restoreSelectionAndDeleteOnlyTheSelectedPage() {
         val pages = DeckPages(null, "Home")
         pages.create("Work")

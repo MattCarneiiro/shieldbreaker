@@ -14,7 +14,9 @@ Include the affected revision, impact and minimal reproduction using synthetic d
 
 - A paired session needs TLS 1.2 with the pinned certificates of both sides. A peer on the network or a program on the PC without the tablet key gets no session. Wi-Fi listens only on one private IPv4 address.
 - The paired tablet can do only what you allow. Everything that acts, or reads logs, output, file changes or agent text, needs a grant that you give on the PC. Every grant starts blocked. In the console it ends when the Host exits. The Windows program remembers it for the paired tablet until you remove it. A slot grant ends when its file, script or macro changes.
-- Without a grant, the paired tablet still sees project names, the Git summary of the selected project, task and server names, server states and which actions are allowed.
+- The tablet can ask for a grant, but it can't answer. Only the person at the PC allows it, in a window or in the console. While a question is open, the Host refuses the mouse and the keyboard of the tablet. A no holds for a minute, and three in a row stop the questions until the Host starts again.
+- The tablet opens programs by a short ID from the list of the Host. It never gets or sends a path or a command.
+- Without a grant, the paired tablet still sees which numbered slots are filled, project names, the Git summary of the selected project, task and server names, server states and which actions are allowed.
 - The tablet names entries from your own files. It sends no path, program or argument.
 - Task output, logs, agent text and changed files reach the screen without control characters. Marks that reverse the order of text show as `\uXXXX`.
 - Another app on the tablet can only open the ShieldBreaker screen. Developer dialogs ignore a tap on a spot that another window covers.
@@ -25,6 +27,8 @@ Include the affected revision, impact and minimal reproduction using synthetic d
 - Someone with root on the tablet. They can use the tablet key.
 - A lost tablet that you did not revoke. It keeps its key and can use whatever a running Host allows.
 - What the mouse and the keyboard do while you allow them. `input.mouse` and `input.keyboard` let the tablet use every program like the person at the PC. The Host refuses its own windows, except for the two keys that leave them, but not a terminal, so with the console Host the tablet could type commands there. Use them with the Windows program, and turn them off when you do not need them.
+- What a program does after the tablet opened it. `app.open` covers every program of the Start menu, terminals too, also one that you install later.
+- What is on your screen when the tablet takes a screenshot. The picture stays on the PC, in a folder that other programs can read and that may be synchronized.
 - Code that runs because you allowed it. Scripts, tasks and agents run with your rights and use the settings of the project folder.
 - A program that keeps opening connections quickly, from the PC or from several addresses, can still delay the tablet.
 - Deck buttons don't check for a covering window. On Android, a window that covers only another part of a dialog is not detected.

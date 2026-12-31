@@ -151,12 +151,18 @@ public sealed partial class DocumentationTests : IDisposable
         var git = new GitDiff(null);
         var changes = new GitListed();
         var input = new RemoteInput(new(_ => 0, _ => false, () => false, () => false, () => false), TimeProvider.System);
+        var programs = new StartPrograms(new(() => [], _ => false), TimeProvider.System, _ => { });
         IDevRequest[] requests =
         [
+            new AudioStateRequest((_, _) => null),
+            new AudioSetRequest((_, _) => null),
             VsCodeOpen.CreateForWindows(),
             new InputPointerHandler(input),
             new InputTextHandler(input),
             new InputKeyHandler(input),
+            new ProgramsListHandler(programs),
+            new ProgramsOpenHandler(programs, () => false),
+            new GrantAskRequest(() => null!),
             new DockerListRequest(docker, listed),
             new DockerControlRequest(docker, listed, TextWriter.Null),
             new TaskListHandler([], runner),
@@ -171,7 +177,9 @@ public sealed partial class DocumentationTests : IDisposable
             new GitChangeHandler(git, changes),
             new WslListRequest(wsl),
             new WslOpenRequest(wsl),
+            new PcStatusRequest(() => null, TimeProvider.System),
             new ServersStatusRequest(LocalServers.Empty),
+            new SlotsListRequest(new ActionRegistry(), [], [], []),
             new AgentListHandler(agents),
             new AgentSavedHandler(saved),
             new AgentResumeHandler(saved),
@@ -205,7 +213,8 @@ public sealed partial class DocumentationTests : IDisposable
             macros: macros,
             macroRunner: new MacroRunner(_ => Task.CompletedTask, _ => { }),
             warnings: warnings,
-            sendMediaKey: _ => true);
+            sendMediaKey: _ => true,
+            runPcKey: _ => new ActionOutcome("Not run."));
 
     private static void AssertCoversEvery<T>(IEnumerable<T> instances) where T : class =>
         Assert.Empty(typeof(DevRequests).Assembly.GetTypes()

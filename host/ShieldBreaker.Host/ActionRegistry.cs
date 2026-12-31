@@ -82,7 +82,7 @@ internal sealed class ActionRegistry
         IReadOnlyList<LaunchTarget>? targets = null, Func<LaunchTarget, bool>? openTarget = null,
         IReadOnlyList<AuthorizedScript>? scripts = null, Func<AuthorizedScript, ActionOutcome>? runScript = null,
         IReadOnlyList<Macro>? macros = null, MacroRunner? macroRunner = null, ICollection<string>? warnings = null,
-        Func<MediaKey, bool>? sendMediaKey = null)
+        Func<MediaKey, bool>? sendMediaKey = null, Func<PcCommand, ActionOutcome>? runPcKey = null)
     {
         long count = 0;
         var definitions = new List<ActionDefinition>
@@ -116,6 +116,12 @@ internal sealed class ActionRegistry
                     () => sendMediaKey(media.Key)
                         ? new ActionOutcome($"Sent {media.Label}.")
                         : new ActionOutcome($"Could not send {media.Label}.", Succeeded: false)));
+        }
+        if (runPcKey is not null)
+        {
+            // Defined before macros, so a macro may use them.
+            foreach (var key in PcKeys.Catalog)
+                definitions.Add(new ActionDefinition(key.Id, key.Description, () => runPcKey(key.Command)));
         }
         if (openTarget is not null)
         {

@@ -41,6 +41,88 @@ public class UsbBridgeTests
     }
 
     [Fact]
+    public async Task RestartsAdbWhenOnlyWindowsSeesTheTablet()
+    {
+        var log = new List<string>();
+        var bridge = new UsbBridge(() => adb, () => true, log.Add);
+        adb.Unplug();
+        adb.Killed = () => adb.Serial = "TABLET01";
+
+        Assert.Equal(UsbState.NoTablet, await bridge.Check(CancellationToken.None));
+        Assert.Empty(log);
+        Assert.Equal(UsbState.NoTablet, await bridge.Check(CancellationToken.None));
+        Assert.Equal(UsbState.Ready, await bridge.Check(CancellationToken.None));
+
+        Assert.Equal("USB: adb lost the tablet on the cable. Restarting adb.", Assert.Single(log));
+        Assert.Single(adb.Calls, call => call == "kill-server");
+    }
+
+    [Fact]
+    public async Task RestartsAdbAgainWhenItsRestartLeftTheTabletNotAllowed()
+    {
+        var bridge = new UsbBridge(() => adb, () => true);
+        adb.Unplug();
+        adb.Killed = () =>
+        {
+            adb.Refusal = "error: device unauthorized.";
+            adb.OtherDevices = "TABLET01\tunauthorized";
+            adb.Killed = () =>
+            {
+                adb.Refusal = null;
+                adb.Serial = "TABLET01";
+            };
+        };
+
+        for (int i = 0; i < 2; i++) await bridge.Check(CancellationToken.None);
+        Assert.Equal(UsbState.NotAllowed, await bridge.Check(CancellationToken.None));
+        await bridge.Check(CancellationToken.None);
+
+        Assert.Equal(UsbState.Ready, await bridge.Check(CancellationToken.None));
+        Assert.Equal(2, adb.Calls.Count(call => call == "kill-server"));
+    }
+
+    [Fact]
+    public async Task StopsRestartingAdbAfterThreeTimesUntilTheCableWasOut()
+    {
+        bool cable = true;
+        var bridge = new UsbBridge(() => adb, () => cable);
+        adb.Unplug();
+        int Restarts() => adb.Calls.Count(call => call == "kill-server");
+
+        for (int i = 0; i < 20; i++) await bridge.Check(CancellationToken.None);
+        Assert.Equal(3, Restarts());
+
+        cable = false;
+        await bridge.Check(CancellationToken.None);
+        cable = true;
+        for (int i = 0; i < 2; i++) await bridge.Check(CancellationToken.None);
+        Assert.Equal(4, Restarts());
+    }
+
+    [Theory]
+    [InlineData(false, "", null)]
+    [InlineData(true, "emulator-5554\tdevice\r\n", null)]
+    [InlineData(true, "TABLET01\tunauthorized\r\n", "error: device unauthorized.")]
+    public async Task LeavesAdbAloneWithoutACableOrWithAnotherDevice(bool cable, string others, string? error)
+    {
+        var bridge = new UsbBridge(() => adb, () => cable);
+        adb.Unplug();
+        adb.OtherDevices = others;
+        adb.Refusal = error;
+
+        for (int i = 0; i < 6; i++) await bridge.Check(CancellationToken.None);
+
+        Assert.DoesNotContain("kill-server", adb.Calls);
+    }
+
+    [Fact]
+    public void ANoteOfAdbIsNoDevice()
+    {
+        Assert.Equal(0, UsbBridge.Devices("* daemon started successfully\r\nList of devices attached\r\n\r\n"));
+        Assert.Equal(1, UsbBridge.Devices("List of devices attached\r\nTABLET01\tunauthorized\r\n"));
+    }
+
+    [Fact]
     public async Task NeverRemovesAMappingThatItDidNotMake()
     {
         adb.Mappings("TABLET01")[Port] = Port;

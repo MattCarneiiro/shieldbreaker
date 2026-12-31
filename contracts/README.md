@@ -89,6 +89,14 @@ Client 0.23.0 [runs a Host macro](v1/execute_macro.json) with a slot action ID, 
 
 Client 0.24.0 [sends a media key](v1/execute_media.json) with `"feedback": "media"` and a fixed action ID: `media.playpause`, `media.next`, `media.previous`, `media.mute`, `media.volumeup` or `media.volumedown`. The request never carries a key code or a volume level. The [acknowledgement](v1/execute_media_ack.json) has no counter value. `executed` means Windows accepted the key press and release. It does not report what is playing, the volume or the mute state. `failed` means the Host could not submit the complete press. The existing authentication, grants and request ID rules apply. Upgrade the Host before using these actions.
 
+## Version 1 · Keys for the PC
+
+A newer client [runs a key for the PC itself](v1/execute_pc.json) with `"feedback": "pc"` and a fixed action ID: `pc.lock`, `pc.desktop`, `pc.taskview`, `pc.screenshot` or `pc.sleep`. The [acknowledgement](v1/execute_pc_ack.json) has no counter value. For sleep, `executed` means the Host accepted the request: it answers first and acts about one second later. There is no action that shuts down or restarts. The desktop, task view and screenshot shortcuts fail while the PC is locked or someone holds one of their keys on it. The existing authentication, grants and request ID rules apply. Upgrade the Host before using these actions.
+
+## Version 1 · Volume of the PC
+
+The permission `media.level` allows two requests about the default output device of the PC. [`audio_state`](v1/audio_state.json) has no other field. [`audio_set`](v1/audio_set.json) has exactly one of `level`, a string from `"0"` to `"100"`, or `muted`, `"true"` or `"false"`. A new level does not end the mute. Both are answered with the level and the mute as they are after the change ([state](v1/audio_state_ack.json), [change](v1/audio_set_ack.json)). `status` is `unavailable` without data when the PC has no sound output, and `blocked` without the permission. An older Host closes the connection on these requests, so upgrade the Host first. See the [state schema](v1/audio_state.schema.json) and the [change schema](v1/audio_set.schema.json).
+
 ## Version 1 · Deck layout file
 
 Client 0.26.0 exports and imports its deck layout as one UTF-8 JSON file. The file is never sent over the connection, and the Host doesn't read it. See the [example](v1/deck_layout.json) and the [schema](v1/deck_layout.schema.json).
@@ -161,7 +169,7 @@ Three [developer requests](#version-1--developer-requests) act on the PC as its 
 | Status | Meaning |
 | --- | --- |
 | `done` | Windows accepted the input. It doesn't tell when a program that runs as administrator ignored it. |
-| `protected` | The input was for a window of ShieldBreaker, which the tablet can't use. The keys `switch` and `start` still work there, to leave it. |
+| `protected` | The input was for a window of ShieldBreaker, which the tablet can't use. The keys `switch` and `start` still work there, to leave it. Also every input while a [question for a permission](#version-1--ask-for-a-permission) is open. |
 | `failed` | The PC is locked, Windows refused it, or the person at the PC holds a key that would change it. |
 | `blocked` | The grant is missing. |
 
@@ -172,6 +180,31 @@ Three [developer requests](#version-1--developer-requests) act on the PC as its 
 [input_key](v1/input_key.json) needs the same grant. Its `key` is `enter`, `backspace`, `delete`, `tab`, `escape`, `left`, `up`, `right`, `down`, `start` for the Windows key, `switch` for Alt+Tab, or `copy`, `cut`, `paste`, `undo` or `save` for the usual chord with Ctrl. See the [schema](v1/input_key.schema.json).
 
 The client sends the next input after the reply to the last one and adds up the movements that wait. It never sends an input again.
+
+## Version 1 · Programs of the PC
+
+[programs_list](v1/programs_list.json) needs the `app.open` grant. Its `from` is a position in the list, as a decimal string from 0 to 2000. [programs_list_ack](v1/programs_list_ack.json) has the status `ok`, `loading`, `failed` or `blocked`. `loading` means that the Host still reads the Start menu, so the client asks again. An `ok` `data` object holds the `version` of the list, its `total`, the requested `from` and up to 200 `programs` with an `id` and a `name`. A name has up to 64 characters and no control characters. No path or command line leaves the PC. The client asks for the next position until it has `total` programs, and starts again when the `version` changes. This reply can use frames of up to 16384 bytes. See the [schema](v1/programs_list.schema.json).
+
+[programs_open](v1/programs_open.json) needs the same grant and names one `id` of the current list. [programs_open_ack](v1/programs_open_ack.json) has no data and one of `opened`, `unknown`, `failed`, `locked` or `blocked`. `opened` means that Windows accepted the program, not that its window is there. `locked` means that the person at the PC locked it, so nothing was started. The client never sends it again. See the [schema](v1/programs_open.schema.json).
+
+## Version 1 · State of the PC
+
+[pc_status](v1/pc_status.json) is a [developer request](#version-1--developer-requests) without arguments that needs the `pc.status` grant. [pc_status_ack](v1/pc_status_ack.json) has the status `ok`, `failed` or `blocked`. Only `ok` has `data`, with whole numbers: `cpu` from 0 to 100, `memoryUsed` and `memoryTotal` in MB, `diskFree` and `diskTotal` of the disk of Windows in GB, and the `uptime` of Windows in seconds. A PC with a battery adds `battery` from 0 to 100 and the boolean `charging`. The processor is the difference to an earlier reading, so `cpu` is missing when the Host has none that is between 500 ms and 30 seconds old. The reply names no program, PC or user, and the Host logs no reading. The client asks every 3 seconds while it shows the values, and every 15 seconds while it is blocked. See the [schema](v1/pc_status.schema.json).
+
+## Version 1 · Ask for a permission
+
+[grant_ask](v1/grant_ask.json) is a [developer request](#version-1--developer-requests) that asks the person at the PC for a permission. It needs no grant and it grants nothing. Its argument `for` is a permission ID, such as `input.mouse`, or a request type that needs one, such as `docker_list`. [grant_ask_ack](v1/grant_ask_ack.json) has no `data`. See the [schema](v1/grant_ask.schema.json).
+
+| Status | Meaning |
+| --- | --- |
+| `waiting` | The question is open on the PC. |
+| `allowed` | The permission is granted, now or from before. |
+| `declined` | The person said no, or the question ran out of time. |
+| `busy` | Another question is open. |
+| `unknown` | The Host has no permission by this name. |
+| `unavailable` | The PC can't be asked: it is locked, or it said no three times in a row since the Host started. |
+
+The tablet reads the state by sending the same request again, about once a second. One question is open at a time. It ends after 60 seconds, after 5 seconds without a request for it, or with the connection. After a no, the same permission is `declined` for 60 seconds. The person at the PC answers in a window of ShieldBreaker or, in the console Host, with `dev.allow` or `action.allow`. No request of the tablet answers. While a question is open, every [mouse and keyboard](#version-1--mouse-and-keyboard) request is `protected`, except `up` and a `move` of zero. A Host that doesn't know `grant_ask` closes the connection.
 
 ## Version 1 · Authorized tasks
 
@@ -206,6 +239,14 @@ On `ok`, `data` holds the `project`, the `run` in the form of `last` in `tasks_l
 On `ok`, `data.servers` lists up to 8 servers in the order of the Host's file. Each has a `name`, a `state` and `latencyMs`. The state is `up`, `down` or `unhealthy`, and the latency is a nonnegative integer in milliseconds, or null when the server is down. An empty list means that nothing is registered. `failed` carries no data. Ports, health paths and addresses stay on the Host.
 
 The reply frame can be up to 2048 bytes. The Host checks all servers in parallel within 1.2 seconds. Upgrade the Host first, because an older Host closes the connection on this type.
+
+## Version 1 · Slot list
+
+[slots_list](v1/slots_list.json) is a [developer request](#version-1--developer-requests) with no arguments and no grant. The PC owner opts in by filling slots on the Host. [slots_list_ack](v1/slots_list_ack.json) has the status `ok`. See the [schema](v1/slots_list.schema.json).
+
+`data.slots` lists up to 12 filled slots. Each has an `id`, which is the action ID of the slot, such as `open.slot1`, `script.slot2` or `macro.slot3`. It also has a `name` only when the owner already allows that action: the file or folder name of a target, the script name without its extension, or the `name` of a macro. A macro without one has no `name`. A name has at most 40 characters without control characters. It is never a path. A slot that is not listed is empty.
+
+The reply frame can be up to 4096 bytes. The tablet asks after it connects and when the allowed actions change. Upgrade the Host first, because an older Host closes the connection on this type.
 
 ## Version 1 · Agent list
 
@@ -358,6 +399,14 @@ Test-Json -Path v1/input_text.json -SchemaFile v1/input_text.schema.json
 Test-Json -Path v1/input_text_ack.json -SchemaFile v1/input_text.schema.json
 Test-Json -Path v1/input_key.json -SchemaFile v1/input_key.schema.json
 Test-Json -Path v1/input_key_ack.json -SchemaFile v1/input_key.schema.json
+Test-Json -Path v1/programs_list.json -SchemaFile v1/programs_list.schema.json
+Test-Json -Path v1/programs_list_ack.json -SchemaFile v1/programs_list.schema.json
+Test-Json -Path v1/programs_open.json -SchemaFile v1/programs_open.schema.json
+Test-Json -Path v1/programs_open_ack.json -SchemaFile v1/programs_open.schema.json
+Test-Json -Path v1/pc_status.json -SchemaFile v1/pc_status.schema.json
+Test-Json -Path v1/pc_status_ack.json -SchemaFile v1/pc_status.schema.json
+Test-Json -Path v1/grant_ask.json -SchemaFile v1/grant_ask.schema.json
+Test-Json -Path v1/grant_ask_ack.json -SchemaFile v1/grant_ask.schema.json
 Test-Json -Path v1/tasks_list.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_list_ack.json -SchemaFile v1/tasks_list.schema.json
 Test-Json -Path v1/tasks_run.json -SchemaFile v1/tasks_run.schema.json
@@ -400,6 +449,14 @@ Test-Json -Path v1/wsl_list.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_list_ack.json -SchemaFile v1/wsl_list.schema.json
 Test-Json -Path v1/wsl_open.json -SchemaFile v1/wsl_open.schema.json
 Test-Json -Path v1/wsl_open_ack.json -SchemaFile v1/wsl_open.schema.json
+Test-Json -Path v1/execute_pc.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/execute_pc_ack.json -SchemaFile v1/execute.schema.json
+Test-Json -Path v1/audio_state.json -SchemaFile v1/audio_state.schema.json
+Test-Json -Path v1/audio_state_ack.json -SchemaFile v1/audio_state.schema.json
+Test-Json -Path v1/audio_set.json -SchemaFile v1/audio_set.schema.json
+Test-Json -Path v1/audio_set_ack.json -SchemaFile v1/audio_set.schema.json
+Test-Json -Path v1/slots_list.json -SchemaFile v1/slots_list.schema.json
+Test-Json -Path v1/slots_list_ack.json -SchemaFile v1/slots_list.schema.json
 $message = Get-Content v1/hello.json -Raw | ConvertFrom-Json
 $message.version = 2
 Test-Json -Json ($message | ConvertTo-Json) -SchemaFile v1/handshake.schema.json -ErrorAction SilentlyContinue

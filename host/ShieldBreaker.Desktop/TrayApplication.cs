@@ -1,4 +1,5 @@
 using ShieldBreaker.Desktop.Look;
+using ShieldBreaker.Host;
 using ShieldBreaker.Host.Desktop;
 
 namespace ShieldBreaker.Desktop;
@@ -18,6 +19,9 @@ internal sealed class TrayApplication : ApplicationContext
     private readonly CancellationTokenSource stop = new();
     private readonly Task checks;
     private bool exiting;
+    // The window of the open question, which shows once and only while the question waits.
+    private AskWindow? ask;
+    private GrantQuestion? asked;
 
     internal TrayApplication(DesktopHost host, StartupSwitch startup, LogBuffer log, SingleInstance instance,
         bool showWindow)
@@ -64,6 +68,22 @@ internal sealed class TrayApplication : ApplicationContext
         if (text.Length > 127) text = text[..124] + "...";
         if (icon.Text != text) icon.Text = text;
         window.Render();
+        ShowQuestion(host.Asks);
+    }
+
+    private void ShowQuestion(GrantAsks? asks)
+    {
+        var question = asks?.Current;
+        if (ReferenceEquals(question, asked)) return;
+        ask?.Dismiss();
+        ask = null;
+        asked = question;
+        if (asks is null || question is null) return;
+        ask = new AskWindow(question.Id, question.Description, allow => asks.Answer(question, allow))
+        {
+            Icon = window.Icon
+        };
+        ask.Show();
     }
 
     private void BlockEverything()
@@ -86,6 +106,7 @@ internal sealed class TrayApplication : ApplicationContext
             return;
         }
         timer.Stop();
+        ask?.Dismiss();
         icon.Visible = false;
         window.Hide();
         stop.Cancel();
@@ -110,6 +131,7 @@ internal sealed class TrayApplication : ApplicationContext
         if (disposing)
         {
             timer.Dispose();
+            ask?.Dispose();
             icon.Dispose();
             menu.Dispose();
             window.Dispose();

@@ -23,16 +23,23 @@ public sealed class SecurityPermissionTests
         ["agent_sessions"] = "agent.read",
         ["agent_state"] = "agent.read",
         ["agents_list"] = "agent.read",
+        ["audio_set"] = "media.level",
+        ["audio_state"] = "media.level",
         ["builds_run"] = "build.run",
         ["docker_control"] = "docker.control",
         ["docker_list"] = "docker.read",
         ["git_change"] = "git.diff",
         ["git_changes"] = "git.diff",
+        ["grant_ask"] = null,
         ["input_key"] = "input.keyboard",
         ["input_pointer"] = "input.mouse",
         ["input_text"] = "input.keyboard",
         ["logs_read"] = "log.read",
+        ["programs_list"] = "app.open",
+        ["programs_open"] = "app.open",
+        ["pc_status"] = "pc.status",
         ["servers_status"] = null,
+        ["slots_list"] = null,
         ["tasks_list"] = null,
         ["tasks_run"] = "task.run",
         ["tests_run"] = "test.run",
@@ -54,12 +61,20 @@ public sealed class SecurityPermissionTests
         var input = new RemoteInput(new(_ => 0, _ => false, () => false, () => false, () => false), TimeProvider.System);
         var wsl = new WslDistributions(null, () => throw new InvalidOperationException(),
             (_, _) => throw new InvalidOperationException(), _ => throw new InvalidOperationException());
+        var programs = new StartPrograms(new(() => throw new InvalidOperationException(),
+            _ => throw new InvalidOperationException()), TimeProvider.System, _ => { });
         IDevRequest[] requests =
         [
+            new AudioStateRequest((_, _) => throw new InvalidOperationException()),
+            new AudioSetRequest((_, _) => throw new InvalidOperationException()),
             new VsCodeOpen([], _ => false, _ => throw new InvalidOperationException()),
             new InputPointerHandler(input),
             new InputTextHandler(input),
             new InputKeyHandler(input),
+            new ProgramsListHandler(programs),
+            new ProgramsOpenHandler(programs, () => false),
+            new GrantAskRequest(() => null!),
+            new SlotsListRequest(new ActionRegistry(), [], [], []),
             new DockerListRequest(docker, listed),
             new DockerControlRequest(docker, listed, TextWriter.Null),
             new TaskListHandler([], runner),
@@ -71,6 +86,7 @@ public sealed class SecurityPermissionTests
             new GitChangeHandler(git, changes),
             new WslListRequest(wsl),
             new WslOpenRequest(wsl),
+            new PcStatusRequest(() => null, TimeProvider.System),
             new ServersStatusRequest(LocalServers.Empty),
             new AgentListHandler(agents),
             new AgentSavedHandler(saved),
@@ -115,6 +131,7 @@ public sealed class SecurityPermissionTests
             sendShortcut: _ => false, startApplication: _ => false,
             targets: [new LaunchTarget(1, @"C:\Projects", TargetKind.Folder)], openTarget: _ => false,
             scripts: [new AuthorizedScript(1, @"C:\Scripts\x.ps1", new string('A', 64), ScriptKind.PowerShell)],
-            runScript: _ => throw new InvalidOperationException(), sendMediaKey: _ => false);
+            runScript: _ => throw new InvalidOperationException(), sendMediaKey: _ => false,
+            runPcKey: _ => throw new InvalidOperationException());
     }
 }

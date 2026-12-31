@@ -40,6 +40,7 @@ internal sealed class ProbeServer : IListener
     private readonly HostRuntime runtime;
     private readonly Pairing? pairing;
     private readonly WorkspaceRegistry workspaces;
+    private readonly Action? sessionClosed;
     private readonly CancellationTokenSource shutdown = new();
     private readonly Task loop;
     // Oldest first. The lock also keeps a connection from being closed after it was disposed.
@@ -55,8 +56,10 @@ internal sealed class ProbeServer : IListener
     public ProbeServer(TextWriter output, int port = DefaultPort, Pairing? pairing = null,
         IPAddress? wifiAddress = null, HostRuntime? runtime = null, ActionRegistry? actions = null,
         Func<string?>? activeProfile = null, WorkspaceRegistry? workspaces = null,
-        Func<Workspace, GitResult>? gitStatus = null, DevRequests? dev = null, SharedSession? session = null)
+        Func<Workspace, GitResult>? gitStatus = null, DevRequests? dev = null, SharedSession? session = null,
+        Action? sessionClosed = null)
     {
+        this.sessionClosed = sessionClosed;
         this.runtime = runtime ?? new HostRuntime(TimeProvider.System);
         wifi = wifiAddress is not null;
         if (wifi && (pairing is null || !IsPrivateAddress(wifiAddress!.ToString())))
@@ -251,6 +254,7 @@ internal sealed class ProbeServer : IListener
             if (inSession)
             {
                 state = Listening;
+                sessionClosed?.Invoke();
                 output.WriteLine("Paired session closed.");
             }
         }

@@ -16,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -42,23 +43,45 @@ class TabletLandscapeContrastTest : TabletGallery() {
     @Test fun landscapeContrast() = render(1920, 1056, "landscape-contrast", DeckTheme.HIGH_CONTRAST)
 }
 
+// Portuguese is longer, so these also fail on any text that is cut.
+@Config(qualifiers = "pt-rBR-w600dp-h960dp-port-xhdpi")
+class TabletPortraitPortugueseTest : TabletGallery() {
+    @Test fun portraitPortuguese() = render(1200, 1920, "portrait-pt", DeckTheme.ORIGINAL)
+}
+
+@Config(qualifiers = "pt-rBR-w960dp-h600dp-land-xhdpi")
+class TabletLandscapePortugueseTest : TabletGallery() {
+    @Test fun landscapePortuguese() = render(1920, 1200, "landscape-pt", DeckTheme.ORIGINAL)
+}
+
+private val LONG_NAMES = listOf("Quarterly report 2026 final.xlsx", "sync_photos_to_external_drive")
+
 /** Draws every screen in both positions and both themes to build/reports/tablet and checks what can be touched. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35])
 abstract class TabletGallery {
-    private val names = listOf("Notepad" to RemoteAction.OPEN_NOTEPAD, "Find in page" to RemoteAction.FIND,
-        "Reports" to RemoteAction.OPEN_TARGET_1, "Night backup of the PC" to RemoteAction.RUN_SCRIPT_2,
-        "Start the day" to RemoteAction.RUN_MACRO_1, "PC counter +1" to RemoteAction.INCREMENT)
+    private val portuguese get() = RuntimeEnvironment.getApplication().resources.configuration.locales[0].language == "pt"
+
+    // Texts that a Portuguese gallery drew with a part missing, all of them at once.
+    private val cuts = mutableListOf<String>()
+
+    private val names get() = listOf(
+        (if (portuguese) "Bloco de Notas" else "Notepad") to RemoteAction.OPEN_NOTEPAD,
+        (if (portuguese) "Localizar na página" else "Find in page") to RemoteAction.FIND,
+        (if (portuguese) "Relatórios" else "Reports") to RemoteAction.OPEN_TARGET_1,
+        (if (portuguese) "Backup noturno" else "Night backup of the PC") to RemoteAction.RUN_SCRIPT_2,
+        (if (portuguese) "Começar o dia" else "Start the day") to RemoteAction.RUN_MACRO_1,
+        (if (portuguese) "Contador do PC +1" else "PC counter +1") to RemoteAction.INCREMENT)
 
     internal fun render(width: Int, height: Int, name: String, theme: DeckTheme) {
         val saved = Bundle().apply {
             putString("deck_theme", theme.id)
-            putBundle("pages", DeckPages(null, "Home").apply {
-                create("Work")
+            putBundle("pages", DeckPages(null, if (portuguese) "Início" else "Home").apply {
+                create(if (portuguese) "Trabalho" else "Work")
                 names.forEach { (label, action) -> assertTrue(saveButton(null, label, action)) }
                 DeckWidget.entries.forEach(::addWidget)
-                create("Stream and music")
+                create(if (portuguese) "Live e música" else "Stream and music")
                 select(pages[0])
             }.save())
         }
@@ -97,10 +120,12 @@ abstract class TabletGallery {
                 val file = File("build/reports/tablet").apply { mkdirs() }.resolve("$name-$state.png")
                 file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
                 if (over == null) touchable(root, dp)
+                if (portuguese) whole(state, over?.window?.decorView ?: root)
             }
             fun dialog(state: String, open: () -> Unit) {
                 open()
                 val shown = ShadowAlertDialog.getLatestAlertDialog()
+                assertTrue(state, shown.isShowing)
                 shot(state, shown)
                 shown.dismiss()
                 idle()
@@ -112,6 +137,17 @@ abstract class TabletGallery {
                 fun value(name: String) = Regex("\"$name\":\"([^\"]+)\"").find(sent)!!.groupValues[1]
                 requireNotNull(call.decode(("""{"version":1,"type":"${value("type")}_ack",""" +
                     """"requestId":"${value("requestId")}","status":"ok","data":$data}""").toByteArray()))()
+                idle()
+            }
+
+            /** The PC answers the oldest question about the volume. */
+            val small = SmallRequests()
+            fun volume(status: String, data: String = "") {
+                val call = requireNotNull(small.take())
+                val sent = call.encode().decodeToString()
+                fun value(name: String) = Regex("\"$name\":\"([^\"]+)\"").find(sent)!!.groupValues[1]
+                requireNotNull(call.decode(("""{"version":1,"type":"${value("type")}_ack",""" +
+                    """"requestId":"${value("requestId")}","status":"$status"$data}""").toByteArray()))()
                 idle()
             }
 
@@ -128,6 +164,16 @@ abstract class TabletGallery {
 
             val tools = DevQueue()
             val news = DevQueue()
+            if (portuguese) {
+                click(R.id.open_tools)
+                dialog("dialog-pairing") { root.findViewById<View>(R.id.pair).performClick() }
+                dialog("dialog-layout") { root.findViewById<View>(R.id.layout_file).performClick() }
+                click(R.id.back_to_deck)
+                click(R.id.place_add)
+                shot("add-offline")
+                click(R.id.place_home)
+            }
+
             activity.indicator.session(ReconnectSession.State.CONNECTING, R.string.usb)
             shot("home-connecting")
             val actions = RemoteActions()
@@ -136,6 +182,8 @@ abstract class TabletGallery {
             activity.projects.attach(questions)
             activity.devMenu.attach(tools)
             activity.notices.attach(news)
+            activity.volume.attach(small)
+            volume("ok", ""","data":{"level":64,"muted":false}""")
             activity.indicator.session(ReconnectSession.State.CONNECTED, if (width > height) R.string.wifi else R.string.usb)
             activity.indicator.snapshot(HostSnapshot(Transport.USB, 754))
             root.findViewById<TextView>(R.id.wifi).setText(R.string.disconnect)
@@ -148,6 +196,17 @@ abstract class TabletGallery {
                 false, 2, 3, 1, 0)))
             shot("home")
             assertEquals(1, root.findViewById<TextView>(R.id.connection).lineCount)
+            if (portuguese) dialog("dialog-git") {
+                val git = GitStatusReply(GitStatusCode.OK, GitSummary("ShieldBreaker", "feature/visual-identity",
+                    false, 2, 3, 1, 0))
+                // A quiet question that is still open would be answered first, without a dialog.
+                questions.take()
+                activity.projects.receiveGit(git)
+                activity.projects.showGitStatus()
+                questions.take()
+                activity.projects.receiveGit(git)
+                idle()
+            }
             root.findViewById<ViewGroup>(R.id.tabs).getChildAt(1).performClick()
             shot("page")
             click(R.id.edit_page)
@@ -159,26 +218,99 @@ abstract class TabletGallery {
             dialog("dialog-pages") { root.findViewById<View>(R.id.pages).performClick() }
             root.findViewById<ViewGroup>(R.id.tabs).getChildAt(2).performClick()
             shot("page-empty")
+            // The PC says what is in its slots.
+            val pc = SmallRequests()
+            val slots = activity.parts.filterIsInstance<PcSlots>().single()
+            slots.attach(pc)
+            fun filled(list: String) {
+                val call = requireNotNull(pc.take())
+                val id = Regex("\"requestId\":\"([^\"]+)\"").find(call.encode().decodeToString())!!.groupValues[1]
+                requireNotNull(call.decode(("""{"version":1,"type":"slots_list_ack","requestId":"$id","status":"ok",""" +
+                    """"data":{"slots":[$list]}}""").toByteArray()))()
+                idle()
+            }
+            filled("""{"id":"open.slot1","name":"Reports"},{"id":"open.slot2","name":"${LONG_NAMES[0]}"},""" +
+                """{"id":"open.slot3"},{"id":"script.slot1","name":"${LONG_NAMES[1]}"},""" +
+                """{"id":"script.slot2","name":"backup"},{"id":"macro.slot1","name":"Start the day"},""" +
+                """{"id":"macro.slot2","name":"Modo gravação"}""")
+            click(R.id.place_home)
+            root.findViewById<ViewGroup>(R.id.tabs).getChildAt(1).performClick()
+            dialog("dialog-button-slots") { activity.tiles.getChildAt(2).performLongClick() }
             click(R.id.place_control)
             shot("control")
+            dialog("dialog-sleep") {
+                root.findViewById<View>(R.id.control_groups).findViewWithTag<View>(RemoteAction.PC_SLEEP).performClick()
+            }
             click(R.id.control_input)
             val input = InputQueue()
             activity.input.attach(input)
             activity.input.field.setText("Olá! Esta nota foi escrita no tablet.")
             shot("input")
             click(R.id.back_to_deck)
+            val programs = SmallRequests()
+            fun program(number: Int, name: String) = """{"id":"%016x","name":"$name"}""".format(number)
+            val found = listOf("Bloco de Notas", "Calculadora", "Câmera", "Configurações", "Editor de registro",
+                "Ferramenta de Captura", "Fotos", "Gerenciador de Tarefas", "Microsoft Edge", "Painel de Controle",
+                "Prompt de Comando", "Visual Studio Installer - A program with a very long name (2)", "Windows Terminal") +
+                List(60) { "Programa %02d".format(it) }
+            fun listed(status: String, data: String? = null) {
+                val call = requireNotNull(programs.take())
+                val sent = call.encode().decodeToString()
+                fun value(name: String) = Regex("\"$name\":\"([^\"]+)\"").find(sent)!!.groupValues[1]
+                requireNotNull(call.decode(("""{"version":1,"type":"${value("type")}_ack",""" +
+                    """"requestId":"${value("requestId")}","status":"$status"""" +
+                    (if (data == null) "}" else ""","data":$data}""")).toByteArray()))()
+                idle()
+            }
+            activity.getSharedPreferences("programs", android.content.Context.MODE_PRIVATE).edit()
+                .putString("%016x".format(1), "Calculadora").putString("%016x".format(8), "Microsoft Edge")
+                .putString("%016x".format(999), "Old game").apply()
+            activity.programs.attach(programs)
+            click(R.id.control_programs)
+            shot("programs-loading")
+            listed("ok", """{"version":"aaaaaaaaaaaaaaaa","total":${found.size},"from":0,"programs":[""" +
+                found.mapIndexed(::program).joinToString(",") + "]}")
+            shot("programs")
+            activity.programs.field.setText("co")
+            shot("programs-search")
+            activity.programs.field.setText("nothing like this")
+            shot("programs-no-match")
+            activity.programs.field.setText("")
+            click(R.id.back_to_deck)
+            click(R.id.control_programs)
+            listed("blocked")
+            shot("programs-blocked")
+            click(R.id.back_to_deck)
+            shot("control-programs-blocked")
+            activity.programs.detach()
+            click(R.id.control_programs)
+            shot("programs-offline")
+            click(R.id.back_to_deck)
             activity.remote.update(setOf(RemoteAction.MEDIA_PLAY_PAUSE, RemoteAction.OPEN_NOTEPAD, RemoteAction.OPEN_TARGET_1))
             root.findViewById<ControllerView>(R.id.control_pad).keys.last().first.performClick()
             activity.remote.complete(requireNotNull(actions.processNext(0) { ProbeReply(feedback = ActionFeedback(ActionStatus.DENIED)) }))
             idle()
+            activity.volume.attach(small)
+            volume("blocked")
             shot("control-blocked")
             activity.remote.update(RemoteAction.entries.toSet())
             root.findViewById<ControllerView>(R.id.control_pad).keys.last().first.performClick()
             activity.remote.complete(requireNotNull(actions.processNext(0) { ProbeReply(feedback = ActionFeedback(ActionStatus.EXECUTED)) }))
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300))
+            activity.volume.attach(small)
+            volume("ok", ""","data":{"level":35,"muted":true}""")
             shot("control-done")
             click(R.id.place_add)
             shot("add")
+            slots.ask()
+            filled("")
+            shot("add-empty")
+            click(R.id.place_control)
+            shot("control-empty")
+            click(R.id.place_home)
+            root.findViewById<ViewGroup>(R.id.tabs).getChildAt(1).performClick()
+            activity.tiles.getChildAt(2).performClick()
+            shot("page-empty-slot")
             click(R.id.place_projects)
             shot("projects")
             click(R.id.place_agents)
@@ -205,7 +337,32 @@ abstract class TabletGallery {
             val bounds = Rect()
             assertTrue(root.findViewById<View>(R.id.cross).getGlobalVisibleRect(bounds))
             assertEquals(root.findViewById<View>(R.id.cross).height, bounds.height())
+            assertEquals(emptyList<String>(), cuts)
         }
+    }
+
+    /** No text of the app ends in an ellipsis and no button of a dialog needs a third line. */
+    private fun whole(state: String, view: View) {
+        // The name of a file of the user can have any length.
+        if (view.visibility != View.VISIBLE || view is TextView && LONG_NAMES.any { it in view.text }) return
+        if (view is ShardButton) for (name in listOf("title", "note")) {
+            val field = ShardButton::class.java.getDeclaredField(name).apply { isAccessible = true }
+            val drawn = field.get(view) as android.text.Layout? ?: continue
+            if (cut(drawn)) cuts += "$state: $name of ${view.text} is cut"
+            if (broken(drawn)) cuts += "$state: $name of ${view.text} breaks a word"
+        } else if (view is TextView) view.layout?.let { drawn ->
+            if (cut(drawn)) cuts += "$state: ${view.text} is cut"
+            if (view is android.widget.Button && drawn.lineCount > 2) cuts += "$state: ${view.text} has ${drawn.lineCount} lines"
+            if (view is android.widget.Button && broken(drawn)) cuts += "$state: ${view.text} breaks a word"
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) whole(state, view.getChildAt(i))
+    }
+
+    private fun cut(drawn: android.text.Layout) = (0 until drawn.lineCount).any { drawn.getEllipsisCount(it) > 0 }
+
+    private fun broken(drawn: android.text.Layout) = (0 until drawn.lineCount - 1).any {
+        val last = drawn.text[drawn.getLineEnd(it) - 1]
+        !last.isWhitespace() && last !in "-/"
     }
 
     /** Every control on the screen has room for a finger. */

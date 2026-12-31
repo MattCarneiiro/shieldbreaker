@@ -100,7 +100,6 @@ class LayoutTransferTest {
             "page type" to edit("\"pages\": [", "\"pages\": [1,"),
             "blank page" to edit("\"Play\"", "\"  \""),
             "duplicate page" to edit("\"Play\"", "\" work\""),
-            "Home page" to edit("\"Play\"", "\"HOME\""),
             "long page" to edit("\"Play\"", "\"${"p".repeat(65)}\""),
             "numeric page" to edit("\"Play\"", "5"),
             "missing page field" to edit(",\n      \"widgets\": []", ""),
@@ -116,6 +115,17 @@ class LayoutTransferTest {
         )
         for ((reason, text) in invalid) assertNull(reason, decode(text))
         assertNull(DeckLayoutFile.decode(byteArrayOf(0xC3.toByte(), 0x28), "Home"))
+    }
+
+    /** The file doesn't depend on the language of the tablet that made it or reads it. */
+    @Test fun aPageMayHaveTheNameThatHomeHasInThisLanguage() {
+        val pages = DeckPages(null, "Home")
+        assertTrue(pages.create("Início"))
+        val bytes = requireNotNull(DeckLayoutFile.encode(pages, DeckTheme.ORIGINAL))
+        val content = requireNotNull(DeckLayoutFile.decode(bytes, "Início"))
+        assertEquals(listOf("Início", "Início"), content.pages.pages.map { it.name })
+        assertEquals(content.pages.pages[1], content.pages.selected)
+        assertArrayEquals(bytes, DeckLayoutFile.encode(content.pages, DeckTheme.ORIGINAL))
     }
 
     @Test fun enforcesSizeLimitsOnImportAndExport() {

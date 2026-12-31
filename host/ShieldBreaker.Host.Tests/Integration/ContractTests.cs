@@ -37,10 +37,12 @@ public sealed class ContractTests
         }
         var tablet = await host.Open();
         await Match(tablet, "heartbeat");
+        // Before the grants below, so that the question opens. Allowing its permission ends it.
+        await Match(tablet, "grant_ask");
         foreach (string action in new[]
         {
             "counter.increment", "keyboard.selectall", "app.notepad", "open.slot1", "script.slot1", "macro.slot1",
-            "media.playpause"
+            "media.playpause", "pc.lock"
         })
             Assert.Contains("Allowed", await host.Command($"action.allow {action}"));
         foreach (var permission in host.Services.Requests.Types.Values.Where(value => value is not null).Distinct())
@@ -49,11 +51,17 @@ public sealed class ContractTests
         foreach (string name in new[]
         {
             "execute", "execute_feedback", "execute_shortcut", "execute_launch", "execute_open", "execute_script",
-            "execute_macro", "execute_media", "state", "state_actions", "state_profile", "projects", "git_status", "git_changes",
-            "git_change", "vscode_open", "docker_list", "docker_control", "input_pointer", "input_text", "input_key", "servers_status", "wsl_list", "wsl_open", "agents_list"
+            "execute_macro", "execute_media", "execute_pc",
+            "audio_state", "audio_set", "state", "state_actions", "state_profile", "projects", "git_status", "git_changes",
+            "git_change", "vscode_open", "docker_list", "docker_control", "input_pointer", "input_text", "input_key", "servers_status", "slots_list", "wsl_list", "wsl_open", "agents_list"
         })
             await Match(tablet, name);
 
+        // The first request starts the reading of the Start menu.
+        await Match(tablet, "programs_list", ready: reply => reply["status"]!.GetValue<string>() != "loading");
+        await Match(tablet, "programs_open");
+        // The first reading has no processor yet.
+        await Match(tablet, "pc_status", ready: reply => reply["data"]!["cpu"] is not null);
         await Tasks(host, tablet);
         await Agents(host, tablet);
 

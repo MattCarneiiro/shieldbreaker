@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slots_none_files">Nada aqui ainda. Crie no PC: Settings → Files and scripts.</string>
+    <string name="slots_none_macros">Nada aqui ainda. Crie no PC: Settings → Macros and pages.</string>
+    <string name="slot_empty">Nada no PC para %1$s</string>
+    <string name="slot_empty_spoken">%1$s, sem nada no PC</string>
+</resources>

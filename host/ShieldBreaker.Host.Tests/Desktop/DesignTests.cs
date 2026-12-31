@@ -40,6 +40,8 @@ public sealed class DesignTests
 
     [Theory]
     [InlineData("media.playpause", "Media")]
+    [InlineData("media.level", "Media")]
+    [InlineData("pc.lock", "This PC")]
     [InlineData("keyboard.find", "Apps and keys")]
     [InlineData("app.notepad", "Apps and keys")]
     [InlineData("open.slot1", "Files, scripts and macros")]

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ask_pc">Ask the PC</string>
+    <string name="ask_pc_for">Ask the PC to allow: %1$s</string>
+    <string name="ask_cancel">Cancel the question to the PC</string>
+    <string name="ask_waiting">Answer on the PC</string>
+    <string name="ask_waiting_detail">Waiting for permission: %1$s</string>
+    <string name="ask_allowed">Allowed on the PC</string>
+    <string name="ask_allowed_detail">You can use it now: %1$s</string>
+    <string name="ask_declined">The PC didn\'t allow it</string>
+    <string name="ask_declined_hint">It said no or nobody answered. You can ask again in a minute.</string>
+    <string name="ask_busy">The PC has another question open</string>
+    <string name="ask_busy_hint">Answer it there, then ask again.</string>
+    <string name="ask_unavailable">Can\'t ask the PC now</string>
+    <string name="ask_unavailable_hint">Allow it in ShieldBreaker on the PC.</string>
+    <string name="ask_name_mouse">Mouse</string>
+    <string name="ask_name_keyboard">Keyboard</string>
+    <string name="ask_name_vscode">Open in VS Code</string>
+    <string name="ask_name_docker">Docker containers</string>
+    <string name="ask_name_docker_control">Starting and stopping containers</string>
+    <string name="ask_name_tasks">Tasks</string>
+    <string name="ask_name_tests">Tests</string>
+    <string name="ask_name_builds">Builds</string>
+    <string name="ask_name_logs">Run output</string>
+    <string name="ask_name_wsl">WSL distributions</string>
+    <string name="ask_name_wsl_open">Opening WSL</string>
+    <string name="ask_name_git">Git changes</string>
+    <string name="ask_name_agents">Reading agents</string>
+    <string name="ask_name_agent_prompt">Prompts for agents</string>
+    <string name="ask_name_agent_approve">Answering agents</string>
+    <string name="ask_name_agent_cancel">Stopping agents</string>
+    <string name="ask_name_tool">This tool</string>
+</resources>

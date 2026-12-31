@@ -16,9 +16,21 @@ action.list
 action.allow app.notepad
 ```
 
-`action.list` shows each action and whether it is allowed. `action.revoke` with the ID blocks it again. `action.test` with the ID runs an allowed action from the console, so you can try it without the tablet. In the console, every permission ends when the Host exits. The tablet can't grant anything.
+`action.list` shows each action and whether it is allowed. `action.revoke` with the ID blocks it again. `action.test` with the ID runs an allowed action from the console, so you can try it without the tablet. In the console, every permission ends when the Host exits. The tablet can't grant anything. It can only [ask you](#ask-from-the-tablet).
 
 On the tablet, the place **Control** shows every action. You can also put the ones that you use most on [a page of yours](deck.md#buttons). The tablet sends only the name of the action.
+
+## Ask from the tablet
+
+A tap on something that is blocked says so. Tap **Ask the PC** next to that message, and the Windows program opens a small window near the clock with the permission and its risk. Choose **Allow** or **Don't allow** there.
+
+- Only the person at the PC answers. While the question is open, the mouse and the keyboard of the tablet do nothing.
+- One question is open at a time, for up to 60 seconds. **Cancel** on the tablet takes it back.
+- After a no, the same permission can be asked for again after a minute. After three times no in a row, the tablet can't ask until the Host starts again.
+- While the PC is locked, the tablet can't ask.
+- The tablet doesn't repeat the tap that was blocked. Tap again after the PC allowed it.
+
+The console Host opens no window. It prints the command that allows the permission.
 
 ## Choose an action
 
@@ -36,11 +48,38 @@ On the tablet, the place **Control** shows every action. You can also put the on
 | **PC mute toggle** | `media.mute` | Mutes or unmutes. |
 | **PC volume up** | `media.volumeup` | Turns the volume up one step. |
 | **PC volume down** | `media.volumedown` | Turns the volume down one step. |
+| **Lock** | `pc.lock` | Locks the PC. |
+| **Desktop** | `pc.desktop` | Shows the desktop, or brings the windows back. |
+| **Task view** | `pc.taskview` | Shows all windows. |
+| **Screenshot** | `pc.screenshot` | Saves a picture of the screen in the **Screenshots** folder of Windows. |
+| **Sleep** | `pc.sleep` | Puts the PC to sleep. |
 | **Open PC target 1** to **4** | `open.slot1` to `open.slot4` | Opens your file or folder. |
 | **Run PC script 1** to **4** | `script.slot1` to `script.slot4` | Runs your script. |
 | **Run PC macro 1** to **4** | `macro.slot1` to `macro.slot4` | Runs your steps. |
 
 A success message means that Windows accepted the request. Check the PC for the effect.
+
+**Sleep** asks on the tablet first, because the connection ends and the PC must be woken at the PC. A [macro](#macros) with `pc.sleep` does not ask.
+
+The names of the numbered slots come from the PC: the file or folder, the script without its extension, or the `name` of the [macro](configuration.md#macrosjson). The tablet gets only the names of the slots that you allowed. **Control** and the catalogue leave out empty slots and say where to fill them.
+
+## Programs
+
+Tap **Programs** on **Home** or **Control**. The screen lists the programs of the Start menu, classic ones and those from the Store. It needs the permission `app.open`, which lets the tablet see and open **every** program of that list.
+
+- Type a few letters to search. Accents and capital letters make no difference.
+- Tap a program to open it on the PC.
+- Hold a program to pin it at the top. Pinned programs stay on the tablet.
+
+Web links, documents, help pages and uninstallers are not in the list. A new program can take up to five minutes to show. The tablet gets a name and a short ID for each program, never its path.
+
+## Volume
+
+The bar below the controller shows the volume of the PC. Slide it to change the level, and tap the icon next to it to mute. It needs the permission `media.level` and follows the output device that Windows uses. A change on the PC shows after about five seconds. The keys **Volume up**, **Volume down** and **Mute** have permissions of their own.
+
+## State of the PC
+
+The end of **Control** shows how busy the PC is: processor, memory, free space of the disk of Windows and the battery of a laptop, with the time since Windows started. It needs the permission `pc.status`. The widget **PC load** puts processor and memory on [a page](deck.md#widgets).
 
 ## Mouse and keyboard
 

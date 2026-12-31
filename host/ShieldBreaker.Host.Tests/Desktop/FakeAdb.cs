@@ -14,6 +14,15 @@ internal sealed class FakeAdb : IAdb
     /// <summary>Fails every command with this text of adb.</summary>
     internal string? Error { get; set; }
 
+    /// <summary>What adb says instead of "no devices" while no usable tablet is there.</summary>
+    internal string? Refusal { get; set; }
+
+    /// <summary>What "adb devices" lists while no tablet is there, such as an emulator.</summary>
+    internal string OtherDevices { get; set; } = "";
+
+    /// <summary>Runs when the adb server ends.</summary>
+    internal Action? Killed { get; set; }
+
     /// <summary>The private files of the app on the tablet, by their path.</summary>
     internal Dictionary<string, string> AppFiles { get; } = new(StringComparer.Ordinal);
 
@@ -44,7 +53,13 @@ internal sealed class FakeAdb : IAdb
     private AdbResult Answer(string[] arguments)
     {
         if (Error is not null) return new(1, Error: Error);
-        if (Serial is null) return new(1, Error: "error: no devices/emulators found");
+        if (arguments is ["devices"]) return new(0, "List of devices attached\r\n" + OtherDevices + "\r\n");
+        if (arguments is ["kill-server"])
+        {
+            Killed?.Invoke();
+            return new(0);
+        }
+        if (Serial is null) return new(1, Error: Refusal ?? "error: no devices/emulators found");
         if (arguments is ["-d", "get-serialno"]) return new(0, Serial + "\r\n");
         if (arguments is ["-s", var shellSerial, "shell", var command] && shellSerial == Serial) return Shell(command);
         if (arguments is not ["-s", var serial, "reverse", .. var rest] || serial != Serial)
