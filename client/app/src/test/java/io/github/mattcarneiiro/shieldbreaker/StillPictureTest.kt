@@ -57,30 +57,4 @@ class StillPictureTest {
         assertEquals(255, picture(plate).getPixel(500, 300) ushr 24)
     }
 
-    @Test fun seamsFollowThePowerTheThemeAndTheSize() {
-        val pad = ControllerView(activity, none)
-        size(pad, 564, 344)
-        val dark = picture(pad)
-        assertTrue(dark.sameAs(picture(pad)))
-
-        pad.power = 1f
-        val lit = picture(pad)
-        assertFalse(dark.sameAs(lit))
-        assertTrue(lit.sameAs(picture(pad)))
-
-        DeckTheme.current = DeckTheme.HIGH_CONTRAST
-        pad.applyTheme()
-        assertFalse(lit.sameAs(picture(pad)))
-        DeckTheme.current = DeckTheme.ORIGINAL
-        pad.applyTheme()
-        assertTrue(lit.sameAs(picture(pad)))
-
-        pad.power = .5f
-        assertFalse(lit.sameAs(picture(pad)))
-        pad.power = 0f
-        assertTrue(dark.sameAs(picture(pad)))
-
-        size(pad, 400, 300)
-        assertEquals(400, picture(pad).width)
-    }
 }

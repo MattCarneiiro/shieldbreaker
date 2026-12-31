@@ -26,15 +26,21 @@ class ProgramsScreenTest {
     private val apps = listOf("Álbum de fotos", "Calculator", "Mail", "My album")
 
     private fun use(connected: Boolean = true, test: () -> Unit) =
-        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+        run { saveScreen("tool:programs") }.let { Robolectric.buildActivity(MainActivity::class.java).setup() }.use { controller ->
             activity = controller.get()
             if (connected) {
                 activity.remote.attach(RemoteActions())
                 activity.programs.attach(queue)
             }
-            activity.tap(R.id.open_programs)
+            open()
+            if (!connected) activity.screenView.detach()
             test()
         }
+
+    private fun open() {
+        activity.screenView.attach(SmallRequests())
+        activity.tap("tool:programs")
+    }
 
     private fun idle(millis: Long = 0) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
 
@@ -97,15 +103,10 @@ class ProgramsScreenTest {
     private val found get() = "# " + text(R.string.programs_found)
     private fun saved() = RuntimeEnvironment.getApplication().getSharedPreferences("programs", Context.MODE_PRIVATE)
 
-    @Test fun opensFromHomeAndControlAndGoesBackThere() = use {
+    @Test fun opensFromItsPieceAndGoesBack() = use {
         assertEquals("Programs", view<TextView>(R.id.deck_title).text)
         activity.tap(R.id.back_to_deck)
-        assertEquals(View.VISIBLE, view<View>(R.id.deck).visibility)
-        activity.tap(R.id.place_control)
-        activity.tap(R.id.control_programs)
-        assertEquals(View.VISIBLE, view<View>(R.id.programs_screen).visibility)
-        activity.tap(R.id.back_to_deck)
-        assertEquals(View.VISIBLE, view<View>(R.id.control_screen).visibility)
+        assertEquals(View.VISIBLE, view<View>(R.id.home).visibility)
     }
 
     @Test fun waitsForThePcAndReadsTheListInPages() = use {
@@ -123,13 +124,13 @@ class ProgramsScreenTest {
     @Test fun keepsTheListUntilThePcHasANewOne() = use {
         read()
         activity.tap(R.id.back_to_deck)
-        activity.tap(R.id.open_programs)
+        open()
         assertNull("The old list shows at once", said())
         assertEquals("list 0", answer(data = page(apps, count = 2)))
         assertNull("The same list needs no more pages", queue.take())
 
         activity.tap(R.id.back_to_deck)
-        activity.tap(R.id.open_programs)
+        open()
         answer(data = page(listOf("Notes", "Paint"), count = 1, version = 'b'))
         // The list of the PC changed between the two pages.
         answer(data = page(listOf("Notes", "Paint"), from = 1, version = 'c'))
@@ -176,7 +177,7 @@ class ProgramsScreenTest {
         field.setText("")
 
         activity.tap(R.id.back_to_deck)
-        activity.tap(R.id.open_programs)
+        open()
         read(listOf("Calculator", "Notes"), version = 'b')
         assertEquals(listOf(pinned, "Calculator", "Mail", all, "Calculator", "Notes"), lines())
         val gone = row("Mail")
@@ -221,8 +222,6 @@ class ProgramsScreenTest {
     @Test fun aMissingPermissionShowsALockUntilThePcAccepts() = use {
         saved().edit().putString(id("Mail"), "Mail").apply()
         answer("blocked")
-        val doors = listOf(R.id.open_programs, R.id.control_programs).map { view<ShardButton>(it) }
-        assertTrue(doors.all { it.blocked })
         assertEquals(text(R.string.programs_blocked), said())
         assertEquals(ProgramState.BLOCKED, row("Mail").entry!!.state)
         tap("Mail")
@@ -232,26 +231,24 @@ class ProgramsScreenTest {
         activity.programs.granted("app.open")
         read()
         idle(500)
-        assertTrue(doors.none { it.blocked })
         assertNull(said())
         assertEquals("The old refusal is gone", View.GONE, view<View>(R.id.action_result).visibility)
 
         tap("Mail")
         answer("blocked")
-        assertTrue(doors.all { it.blocked })
         assertEquals(ProgramState.BLOCKED, row("Mail").entry!!.state)
     }
 
-    @Test fun backStillLeadsToControlAfterTheTabletTurned() {
-        for (door in listOf(R.id.control_programs, R.id.control_input)) {
-            Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
-                controller.get().tap(R.id.place_control)
-                controller.get().tap(door)
-                controller.recreate()
-                activity = controller.get()
-                activity.tap(R.id.back_to_deck)
-                assertTrue(view<View>(R.id.control_screen).isShown)
-            }
+    @Test fun theListStaysOpenWhenTheTabletTurnsAndBackLeadsToTheScreen() {
+        saveScreen("tool:programs")
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            activity = controller.get()
+            open()
+            controller.recreate()
+            activity = controller.get()
+            assertTrue(view<View>(R.id.programs_screen).isShown)
+            activity.tap(R.id.back_to_deck)
+            assertTrue(view<View>(R.id.home).isShown)
         }
     }
 

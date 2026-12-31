@@ -23,15 +23,21 @@ class InputScreenTest {
     private lateinit var activity: MainActivity
 
     private fun use(connected: Boolean = true, test: () -> Unit) =
-        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+        run { saveScreen("tool:input") }.let { Robolectric.buildActivity(MainActivity::class.java).setup() }.use { controller ->
             activity = controller.get()
             if (connected) {
                 activity.remote.attach(RemoteActions())
                 activity.input.attach(queue)
             }
-            activity.tap(R.id.open_input)
+            open()
+            if (!connected) activity.screenView.detach()
             test()
         }
+
+    private fun open() {
+        activity.screenView.attach(SmallRequests())
+        activity.tap("tool:input")
+    }
 
     private fun idle(millis: Long = 0) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
 
@@ -64,15 +70,10 @@ class InputScreenTest {
     private val secondDown = MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
     private val secondUp = MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
 
-    @Test fun opensFromHomeAndControlAndGoesBackThere() = use {
+    @Test fun opensFromItsPieceAndGoesBack() = use {
         assertEquals("Mouse & keys", activity.findViewById<TextView>(R.id.deck_title).text)
         activity.tap(R.id.back_to_deck)
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.deck).visibility)
-        activity.tap(R.id.place_control)
-        activity.tap(R.id.control_input)
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.input_screen).visibility)
-        activity.tap(R.id.back_to_deck)
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.control_screen).visibility)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.home).visibility)
     }
 
     @Test fun oneFingerMovesAndATapClicks() = use {
@@ -139,7 +140,7 @@ class InputScreenTest {
         activity.tap(R.id.back_to_deck)
         assertEquals("Leaving lets it go", listOf("down 0 0", "up 0 0"), answers())
 
-        activity.tap(R.id.open_input)
+        open()
         answers()
         touch(left, MotionEvent.ACTION_DOWN, 60f to 40f)
         assertEquals("down 0 0", answer("blocked"))

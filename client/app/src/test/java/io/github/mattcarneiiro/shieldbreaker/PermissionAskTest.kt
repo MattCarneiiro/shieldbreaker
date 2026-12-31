@@ -23,7 +23,9 @@ class PermissionAskTest {
     private val input = InputQueue()
     private lateinit var activity: MainActivity
 
-    private fun use(test: () -> Unit) = Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+    private fun use(test: () -> Unit) = run {
+            saveScreen("action:app.notepad", "action:pc.sleep", "tool:volume", "live:pc", "tool:programs", "tool:input")
+        }.let { Robolectric.buildActivity(MainActivity::class.java).setup() }.use { controller ->
         activity = controller.get()
         activity.remote.attach(actions)
         activity.input.attach(input)
@@ -61,7 +63,7 @@ class PermissionAskTest {
     /** A tap on a tile of the first page, which the PC refuses. */
     private fun refusedTap(): ShardButton {
         activity.remote.update(emptySet())
-        val tile = activity.tiles.findViewWithTag<ShardButton>("button_0")
+        val tile = activity.tile("action:app.notepad")
         tile.performClick()
         activity.remote.complete(requireNotNull(actions.processNext(0) {
             ProbeReply(feedback = ActionFeedback(ActionStatus.DENIED))
@@ -105,27 +107,25 @@ class PermissionAskTest {
     private fun next(type: String) = requireNotNull(small.take(type)) { "The PC is not asked for $type" }
 
     @Test fun whatIsBlockedOnAnyScreenOffersToAskAndReadsAfterAYes() = use {
-        activity.tap(R.id.place_control)
-        reply(next("audio_state"), "blocked")
-        val level = activity.findViewById<LevelView>(R.id.control_level)
-        level.mute.performClick()
+        val volume = next("audio_state")
+        val status = next("pc_status")
+        reply(volume, "blocked")
+        reply(status, "blocked")
+        (activity.piece("tool:volume") as VolumeTile).level.mute.performClick()
         reply(next("audio_state"), "blocked")
         assertEquals("Blocked · Volume", title)
         tapOffer()
         assertEquals("media.level", answer("allowed"))
         next("audio_state")
 
-        activity.tap(R.id.place_home)
-        activity.tap(R.id.place_control)
-        reply(next("pc_status"), "blocked")
-        cluster(activity.findViewById(R.id.control_groups))!!.performClick()
+        cluster(activity.piece("live:pc"))!!.performClick()
         idle()
         assertEquals("Blocked on the PC", title)
         tapOffer()
         assertEquals("pc.status", answer("allowed"))
         next("pc_status")
 
-        activity.tap(R.id.control_programs)
+        activity.tap("tool:programs")
         reply(next("programs_list"), "blocked")
         val ask = activity.findViewById<ShardButton>(R.id.programs_action)
         assertEquals("Ask the PC", ask.text.toString())
@@ -134,13 +134,11 @@ class PermissionAskTest {
         idle()
         assertEquals("app.open", answer("allowed"))
         next("programs_list")
-        assertFalse(activity.findViewById<ShardButton>(R.id.control_programs).blocked)
     }
 
     @Test fun aBlockedSleepOffersToAskAndNeverSleeps() = use {
         activity.remote.update(emptySet())
-        activity.tap(R.id.place_control)
-        activity.findViewById<View>(R.id.control_groups).findViewWithTag<View>(RemoteAction.PC_SLEEP).performClick()
+        activity.tap("action:pc.sleep")
         idle()
         tapOffer()
         assertEquals("pc.sleep", answer("allowed"))
@@ -221,7 +219,7 @@ class PermissionAskTest {
         assertEquals(View.GONE, offer.visibility)
         idle(3000)
         assertEquals("Answer on the PC", title)
-        activity.tap(R.id.place_control)
+        activity.tap(R.id.open_tools)
         assertEquals("Answer on the PC", title)
         assertEquals(View.VISIBLE, offer.visibility)
     }
@@ -242,7 +240,7 @@ class PermissionAskTest {
     @Test fun mouseAndKeysAsksAndUnlocksAtOnce() = use {
         fun pc(status: String) = reply(requireNotNull(input.take()), status)
         val surface = { activity.findViewById<TouchSurface>(R.id.input_surface) }
-        activity.tap(R.id.open_input)
+        activity.tap("tool:input")
         pc("blocked")
         assertTrue(surface().locked)
         assertEquals("Blocked on the PC", title)

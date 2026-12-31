@@ -7,11 +7,11 @@ internal static class Contracts
 {
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "contracts");
 
-    /// <summary>The names of every example, without the schemas and the layout file that never reaches the Host.</summary>
+    /// <summary>The names of every example, without the schemas.</summary>
     internal static string[] Messages() =>
     [
         .. Directory.GetFiles(Folder, "*.json").Select(file => Path.GetFileNameWithoutExtension(file))
-            .Where(name => !name.EndsWith(".schema", StringComparison.Ordinal) && name != "deck_layout")
+            .Where(name => !name.EndsWith(".schema", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
     ];
 

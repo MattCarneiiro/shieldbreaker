@@ -82,6 +82,8 @@ internal class UsbPairing(directory: File) {
 
     companion object {
         private const val ALIAS = "shieldbreaker.usb.v1"
+        /** The PC has sent its certificate, so pairing was done. */
+        fun paired(directory: File) = File(directory, "sb-host.pin").exists()
         fun validPin(pin: String) = pin.matches(Regex("[0-9A-F]{64}"))
         fun fingerprint(cert: X509Certificate): String =
             MessageDigest.getInstance("SHA-256").digest(cert.encoded).joinToString("") { "%02X".format(it) }

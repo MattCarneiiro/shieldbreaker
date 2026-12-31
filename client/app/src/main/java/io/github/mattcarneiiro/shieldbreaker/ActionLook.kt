@@ -1,23 +1,17 @@
 package io.github.mattcarneiiro.shieldbreaker
 
-/** The groups of the catalogue and of the Control screen. */
-internal enum class ActionGroup(val title: Int, val hint: Int) {
-    MEDIA(R.string.group_media, 0),
-    APPS(R.string.group_apps, 0),
-    PC(R.string.pc_keys_group, 0),
-    TARGETS(R.string.group_targets, R.string.group_targets_hint),
-    SCRIPTS(R.string.group_scripts, R.string.group_scripts_hint),
-    MACROS(R.string.group_macros, R.string.group_macros_hint)
+/** The kinds of actions, with the line that a piece of one shows below its name. */
+internal enum class ActionGroup(val note: Int?) {
+    MEDIA(null),
+    APPS(null),
+    PC(R.string.pc_keys_group),
+    TARGETS(R.string.screen_target),
+    SCRIPTS(R.string.screen_script),
+    MACROS(R.string.screen_macro)
 }
-
-/** How one action looks on every screen: its group, its icon and its short name. */
+/** How one action looks: its group, its icon and its short name. */
 internal class ActionLook(val group: ActionGroup, val icon: Int, val label: Int) {
     companion object {
-        /** The PC counter is a check of the connection, so it isn't offered. Pages that already have it still show it. */
-        val catalogue: Map<ActionGroup, List<RemoteAction>> by lazy {
-            RemoteAction.entries.filter { !it.reportsCounter }.groupBy { of(it).group }
-        }
-
         fun of(action: RemoteAction): ActionLook = when (action) {
             RemoteAction.INCREMENT -> ActionLook(ActionGroup.APPS, R.drawable.glyph_counter, R.string.increment_pc)
             RemoteAction.RESET -> ActionLook(ActionGroup.APPS, R.drawable.glyph_refresh, R.string.reset_pc_counter)

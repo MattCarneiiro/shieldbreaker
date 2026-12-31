@@ -26,7 +26,8 @@ class VolumeTest {
     private lateinit var activity: MainActivity
 
     private fun use(connected: Boolean = true, test: () -> Unit) =
-        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+        run { saveScreen("tool:volume", "action:media.volumeup", "action:media.mute") }
+            .let { Robolectric.buildActivity(MainActivity::class.java).setup() }.use { controller ->
             activity = controller.get()
             idle()
             if (connected) {
@@ -39,7 +40,7 @@ class VolumeTest {
 
     private fun idle(millis: Long = 0) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
 
-    private val piece get() = activity.findViewById<LevelView>(R.id.level)
+    private val piece get() = (activity.piece("tool:volume") as VolumeTile).level
     private val bar get() = piece.bar
     private val feedback get() = activity.findViewById<TextView>(R.id.action_result)
     private val known get() = bar.state as VolumeState.Known
@@ -65,7 +66,8 @@ class VolumeTest {
 
     private fun x(percent: Int): Float {
         val dp = activity.resources.displayMetrics.density
-        return 16 * dp + (bar.width - 90 * dp) * percent / 100f
+        val grown = minOf((bar.height - 33 * dp) / (43 * dp), bar.width / (230 * dp)).coerceIn(1f, 1.8f)
+        return 16 * dp + (bar.width - 74 * dp * grown - 16 * dp) * percent / 100f
     }
 
     private fun touch(action: Int, percent: Int, down: Float = bar.height / 2f) {
@@ -81,7 +83,7 @@ class VolumeTest {
         to.forEach { touch(MotionEvent.ACTION_MOVE, it) }
     }
 
-    @Test fun readsOnConnectingAndShowsTheValueOnBothScreens() = use {
+    @Test fun readsOnConnectingAndShowsTheValue() = use {
         assertEquals(VolumeState.Waiting, bar.state)
         val first = take()
         assertEquals("audio_state", first.words)
@@ -89,7 +91,6 @@ class VolumeTest {
 
         assertEquals(VolumeState.Known(63, true), bar.state)
         assertEquals("PC volume, 63 percent, muted", bar.contentDescription)
-        assertEquals(VolumeState.Known(63, true), activity.findViewById<LevelView>(R.id.control_level).bar.state)
         assertEquals("Unmute the PC", piece.mute.contentDescription)
     }
 
@@ -226,11 +227,11 @@ class VolumeTest {
         take().answer(level = 51)
         assertEquals(51, known.level)
 
-        activity.tap(R.id.place_projects)
+        activity.tap(R.id.open_tools)
         idle(20_000)
         assertNull(next())
 
-        activity.tap(R.id.place_control)
+        activity.tap(R.id.back_to_deck)
         assertEquals("Opening a screen reads at once", "audio_state", take().words)
         idle(5_000)
         assertEquals("audio_state", take().words)
@@ -240,8 +241,7 @@ class VolumeTest {
         connectAt()
         val actions = RemoteActions()
         activity.remote.attach(actions)
-        activity.findViewById<ControllerView>(R.id.controller).keys
-            .first { it.second == RemoteAction.MEDIA_VOLUME_UP }.first.performClick()
+        activity.tap("action:media.volumeup")
         activity.remote.complete(requireNotNull(
             actions.processNext(0) { ProbeReply(feedback = ActionFeedback(ActionStatus.EXECUTED)) }))
         idle(300)

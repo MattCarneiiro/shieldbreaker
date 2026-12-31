@@ -50,24 +50,6 @@ class FullscreenTest {
     }
 
     @Test
-    fun thePlacesGiveTheirRoomToTheKeyboard() {
-        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
-            val activity = controller.get()
-            val dock = activity.findViewById<View>(R.id.dock)
-            val plate = activity.findViewById<PlateLayout>(R.id.plate)
-            fun keyboard(height: Int) {
-                plate.keyboard = { height }
-                plate.requestLayout()
-                shadowOf(Looper.getMainLooper()).idle()
-            }
-            keyboard(800)
-            assertEquals(View.GONE, dock.visibility)
-            keyboard(0)
-            assertEquals(View.VISIBLE, dock.visibility)
-        }
-    }
-
-    @Test
     @Config(sdk = [24])
     @Suppress("DEPRECATION")
     fun legacyModeRestoresImmersiveFlagsOnlyWhenEnabled() {

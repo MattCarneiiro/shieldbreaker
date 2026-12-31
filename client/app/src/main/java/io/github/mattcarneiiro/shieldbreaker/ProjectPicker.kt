@@ -32,6 +32,9 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
     /** Asks for the Git status of each new selection and shows no dialog for it. */
     var glances = false
 
+    /** Called when the user closes the list of projects without choosing one. */
+    var onCancel: () -> Unit = {}
+
     /** Called when the project, its Git status or the connection changes. */
     var onChange: () -> Unit = {}
 
@@ -172,7 +175,8 @@ internal class ProjectPicker(private val button: Button) : ProjectSelector {
             menu.setNeutralButton(R.string.project_clear) { _, _ -> send(ProjectCommand.Clear) }
             menu.setPositiveButton(R.string.git_status) { _, _ -> send(ProjectCommand.GitStatus) }
         }
-        dialog = menu.setNegativeButton(android.R.string.cancel, null).show()
+        dialog = menu.setNegativeButton(android.R.string.cancel) { _, _ -> onCancel() }
+            .setOnCancelListener { onCancel() }.show()
     }
 
     private fun send(command: ProjectCommand): Boolean {

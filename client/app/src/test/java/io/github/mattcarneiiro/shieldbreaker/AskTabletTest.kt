@@ -3,7 +3,6 @@ package io.github.mattcarneiiro.shieldbreaker
 import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Bundle
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -15,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -43,8 +43,9 @@ class AskTabletLandscapeTest : AskGallery() {
 @Config(sdk = [35])
 abstract class AskGallery {
     internal fun render(width: Int, height: Int, name: String, theme: DeckTheme) {
-        val saved = Bundle().apply { putString("deck_theme", theme.id) }
-        Robolectric.buildActivity(MainActivity::class.java).setup(saved).use { controller ->
+        DeckTheme.save(RuntimeEnvironment.getApplication(), theme)
+        saveScreen("action:media.volumeup", "action:app.notepad", "tool:input", "tool:docker", "live:clock")
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
             val root = activity.findViewById<ViewGroup>(android.R.id.content)
             val dp = activity.resources.displayMetrics.density
@@ -105,9 +106,8 @@ abstract class AskGallery {
             activity.devMenu.attach(tools)
             activity.indicator.session(ReconnectSession.State.CONNECTED, R.string.usb)
 
-            click(R.id.place_control)
             activity.remote.update(emptySet())
-            root.findViewById<ControllerView>(R.id.control_pad).keys.last().first.performClick()
+            activity.tap("action:media.volumeup")
             activity.remote.complete(requireNotNull(actions.processNext(0) {
                 ProbeReply(feedback = ActionFeedback(ActionStatus.DENIED))
             }))
@@ -122,7 +122,8 @@ abstract class AskGallery {
             answer("declined")
             shot("declined")
 
-            click(R.id.control_input)
+            activity.tap("tool:input")
+            idle()
             requireNotNull(input.take()).let { call ->
                 val sent = call.encode().decodeToString()
                 val id = Regex("\"requestId\":\"([^\"]+)\"").find(sent)!!.groupValues[1]

@@ -38,6 +38,9 @@ internal class DevMenu(private val button: Button, private val tools: List<DevTo
 
     val connected: Boolean get() = queue != null
 
+    /** True while a dialog of a tool is open. */
+    val showing: Boolean get() = dialog?.isShowing == true
+
     /** True while a connection is open and no request is waiting. */
     val ready: Boolean get() = queue != null && pending == null
 
