@@ -3,6 +3,10 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json;
 using ShieldBreaker.Host;
+using ShieldBreaker.Host.Toolkit;
+
+// Before anything else: the toolkit touches no file, and its standard output carries only the protocol.
+if (args is ["--toolkit", .. var toolkit]) return await ToolkitProcess.Run(toolkit);
 
 IPAddress? wifi = null;
 if (args is ["--wifi", var localAddress] && ProbeServer.IsPrivateAddress(localAddress))
@@ -11,7 +15,7 @@ if (args is ["--wifi", var localAddress] && ProbeServer.IsPrivateAddress(localAd
 }
 else if (args is not ([] or ["--usb"] or ["--pair"] or ["--auth"] or ["--forget"]))
 {
-    Console.Error.WriteLine("Usage: ShieldBreaker.Host [--usb | --pair | --auth | --forget | --wifi <private PC IPv4>]");
+    Console.Error.WriteLine("Usage: ShieldBreaker.Host [--usb | --pair | --auth | --forget | --wifi <private PC IPv4> | --toolkit]");
     return 2;
 }
 
