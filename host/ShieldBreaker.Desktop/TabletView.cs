@@ -294,6 +294,9 @@ internal sealed class TabletView : Control
 
     private const TextFormatFlags Flags = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding |
         TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping;
+    // With WordBreak, one line shows only the words that fit and no ellipsis.
+    private static TextFormatFlags Wrap(bool wrap) => wrap ? TextFormatFlags.WordBreak : TextFormatFlags.SingleLine;
+
     private const TextFormatFlags Centered = Flags | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter |
         TextFormatFlags.HorizontalCenter;
 
@@ -424,7 +427,7 @@ internal sealed class TabletView : Control
             int high = Math.Min(wanted, Math.Max(1, Math.Min(2, room.Height / line)) * line);
             room.Inflate(0, -(room.Height - high) / 2);
             TextRenderer.DrawText(canvas, piece.Name, font, room, ink,
-                Flags | TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
+                Flags | TextFormatFlags.HorizontalCenter | Wrap(high > line));
         }
         else if (box.Height < this.Px(40))
         {
@@ -445,7 +448,7 @@ internal sealed class TabletView : Control
             Glyph.Draw(canvas, piece.Glyph, new(cx - size / 2, top, size, size), tint);
             TextRenderer.DrawText(canvas, piece.Name, font,
                 new Rectangle((int)cx - side / 2, (int)(top + size + gap), side, line * lines + 1), ink,
-                Flags | TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
+                Flags | TextFormatFlags.HorizontalCenter | Wrap(lines > 1));
         }
         if (piece.Blocked)
         {
