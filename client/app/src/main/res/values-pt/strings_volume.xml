@@ -1,0 +1,13 @@
+<resources>
+    <string name="volume_title">Volume</string>
+    <string name="volume_muted">%1$s · mudo</string>
+    <string name="volume_locked">%1$s · bloqueado</string>
+    <string name="volume_mute">Tirar o som do PC</string>
+    <string name="volume_unmute">Voltar o som do PC</string>
+    <string name="volume_value">Volume do PC, %1$d por cento</string>
+    <string name="volume_value_muted">Volume do PC, %1$d por cento, mudo</string>
+    <string name="volume_offline">Volume do PC, sem conexão</string>
+    <string name="volume_waiting">Volume do PC, perguntando ao PC</string>
+    <string name="volume_blocked">Volume do PC, bloqueado no PC</string>
+    <string name="volume_unavailable">O PC não tem saída de som</string>
+</resources>

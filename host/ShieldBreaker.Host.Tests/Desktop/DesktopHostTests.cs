@@ -444,6 +444,9 @@ public sealed class DesktopHostTests : IAsyncDisposable
     {
         SendShortcut = _ => true,
         SendMediaKey = _ => true,
+        Input = new(inputs => (uint)inputs.Length, _ => false, () => false, () => false, () => false),
+        Power = new(() => true, () => true, () => true),
+        Audio = (_, _) => null,
         StartApplication = _ => true,
         OpenTarget = _ => true,
         StartScript = _ => Task.FromResult(0),

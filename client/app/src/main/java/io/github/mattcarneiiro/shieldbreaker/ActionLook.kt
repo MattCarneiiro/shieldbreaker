@@ -4,6 +4,7 @@ package io.github.mattcarneiiro.shieldbreaker
 internal enum class ActionGroup(val title: Int, val hint: Int) {
     MEDIA(R.string.group_media, 0),
     APPS(R.string.group_apps, 0),
+    PC(R.string.pc_keys_group, 0),
     TARGETS(R.string.group_targets, R.string.group_targets_hint),
     SCRIPTS(R.string.group_scripts, R.string.group_scripts_hint),
     MACROS(R.string.group_macros, R.string.group_macros_hint)
@@ -30,6 +31,12 @@ internal class ActionLook(val group: ActionGroup, val icon: Int, val label: Int)
             RemoteAction.MEDIA_MUTE -> ActionLook(ActionGroup.MEDIA, R.drawable.glyph_mute, R.string.look_mute)
             RemoteAction.MEDIA_VOLUME_UP -> ActionLook(ActionGroup.MEDIA, R.drawable.glyph_volume_up, R.string.look_volume_up)
             RemoteAction.MEDIA_VOLUME_DOWN -> ActionLook(ActionGroup.MEDIA, R.drawable.glyph_volume_down, R.string.look_volume_down)
+            RemoteAction.PC_LOCK -> ActionLook(ActionGroup.PC, R.drawable.glyph_lock, R.string.pc_lock_short)
+            RemoteAction.PC_SCREEN_OFF -> ActionLook(ActionGroup.PC, R.drawable.glyph_screenoff, R.string.pc_screenoff_short)
+            RemoteAction.PC_DESKTOP -> ActionLook(ActionGroup.PC, R.drawable.glyph_desktop, R.string.pc_desktop_short)
+            RemoteAction.PC_TASK_VIEW -> ActionLook(ActionGroup.PC, R.drawable.glyph_taskview, R.string.pc_taskview_short)
+            RemoteAction.PC_SCREENSHOT -> ActionLook(ActionGroup.PC, R.drawable.glyph_screenshot, R.string.pc_screenshot_short)
+            RemoteAction.PC_SLEEP -> ActionLook(ActionGroup.PC, R.drawable.glyph_sleep, R.string.pc_sleep_short)
             RemoteAction.OPEN_TARGET_1 -> target(R.string.look_target_1)
             RemoteAction.OPEN_TARGET_2 -> target(R.string.look_target_2)
             RemoteAction.OPEN_TARGET_3 -> target(R.string.look_target_3)

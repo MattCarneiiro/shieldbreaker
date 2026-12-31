@@ -115,6 +115,17 @@ abstract class TabletGallery {
                 idle()
             }
 
+            /** The PC answers the oldest question about the volume. */
+            val small = SmallRequests()
+            fun volume(status: String, data: String = "") {
+                val call = requireNotNull(small.take())
+                val sent = call.encode().decodeToString()
+                fun value(name: String) = Regex("\"$name\":\"([^\"]+)\"").find(sent)!!.groupValues[1]
+                requireNotNull(call.decode(("""{"version":1,"type":"${value("type")}_ack",""" +
+                    """"requestId":"${value("requestId")}","status":"$status"$data}""").toByteArray()))()
+                idle()
+            }
+
             shot("home-offline")
             click(R.id.open_tools)
             shot("settings-offline")
@@ -136,6 +147,8 @@ abstract class TabletGallery {
             activity.projects.attach(questions)
             activity.devMenu.attach(tools)
             activity.notices.attach(news)
+            activity.volume.attach(small)
+            volume("ok", ""","data":{"level":64,"muted":false}""")
             activity.indicator.session(ReconnectSession.State.CONNECTED, if (width > height) R.string.wifi else R.string.usb)
             activity.indicator.snapshot(HostSnapshot(Transport.USB, 754))
             root.findViewById<TextView>(R.id.wifi).setText(R.string.disconnect)
@@ -161,6 +174,9 @@ abstract class TabletGallery {
             shot("page-empty")
             click(R.id.place_control)
             shot("control")
+            dialog("dialog-sleep") {
+                root.findViewById<View>(R.id.control_groups).findViewWithTag<View>(RemoteAction.PC_SLEEP).performClick()
+            }
             click(R.id.control_input)
             val input = InputQueue()
             activity.input.attach(input)
@@ -171,11 +187,15 @@ abstract class TabletGallery {
             root.findViewById<ControllerView>(R.id.control_pad).keys.last().first.performClick()
             activity.remote.complete(requireNotNull(actions.processNext(0) { ProbeReply(feedback = ActionFeedback(ActionStatus.DENIED)) }))
             idle()
+            activity.volume.attach(small)
+            volume("blocked")
             shot("control-blocked")
             activity.remote.update(RemoteAction.entries.toSet())
             root.findViewById<ControllerView>(R.id.control_pad).keys.last().first.performClick()
             activity.remote.complete(requireNotNull(actions.processNext(0) { ProbeReply(feedback = ActionFeedback(ActionStatus.EXECUTED)) }))
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300))
+            activity.volume.attach(small)
+            volume("ok", ""","data":{"level":35,"muted":true}""")
             shot("control-done")
             click(R.id.place_add)
             shot("add")

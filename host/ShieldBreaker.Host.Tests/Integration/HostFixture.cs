@@ -190,6 +190,8 @@ internal sealed class HostFixture : IAsyncDisposable
         {
             SendShortcut = shortcut => Did($"shortcut {shortcut}"),
             SendMediaKey = key => Did($"media {key}"),
+            Power = new(() => Did("lock"), () => Did("screen off"), () => Did("sleep")),
+            Audio = (level, muted) => Did($"audio {level} {muted}") ? new(level ?? 42, muted ?? false) : null,
             StartApplication = application => Did($"start {application}"),
             OpenTarget = target => Did($"open slot {target.Slot}"),
             StartScript = _ =>

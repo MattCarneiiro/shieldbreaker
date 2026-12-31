@@ -23,6 +23,8 @@ public sealed class SecurityPermissionTests
         ["agent_sessions"] = "agent.read",
         ["agent_state"] = "agent.read",
         ["agents_list"] = "agent.read",
+        ["audio_set"] = "media.level",
+        ["audio_state"] = "media.level",
         ["builds_run"] = "build.run",
         ["docker_control"] = "docker.control",
         ["docker_list"] = "docker.read",
@@ -56,6 +58,8 @@ public sealed class SecurityPermissionTests
             (_, _) => throw new InvalidOperationException(), _ => throw new InvalidOperationException());
         IDevRequest[] requests =
         [
+            new AudioStateRequest((_, _) => throw new InvalidOperationException()),
+            new AudioSetRequest((_, _) => throw new InvalidOperationException()),
             new VsCodeOpen([], _ => false, _ => throw new InvalidOperationException()),
             new InputPointerHandler(input),
             new InputTextHandler(input),
@@ -115,6 +119,7 @@ public sealed class SecurityPermissionTests
             sendShortcut: _ => false, startApplication: _ => false,
             targets: [new LaunchTarget(1, @"C:\Projects", TargetKind.Folder)], openTarget: _ => false,
             scripts: [new AuthorizedScript(1, @"C:\Scripts\x.ps1", new string('A', 64), ScriptKind.PowerShell)],
-            runScript: _ => throw new InvalidOperationException(), sendMediaKey: _ => false);
+            runScript: _ => throw new InvalidOperationException(), sendMediaKey: _ => false,
+            runPcKey: _ => throw new InvalidOperationException());
     }
 }

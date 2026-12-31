@@ -58,6 +58,7 @@ class MainActivity : Activity() {
     internal lateinit var input: InputScreen
     /** What asks the PC by itself. Add a part when its screen is built. */
     internal val parts = mutableListOf<PcPart>()
+    internal lateinit var volume: VolumeControl
     // Where the mouse and keyboard were opened, because Back leads there.
     private var inputFrom = Screen.DECK
     private lateinit var projectPanels: List<ProjectPanel>
@@ -163,6 +164,9 @@ class MainActivity : Activity() {
             show(Screen.INPUT)
         }
         control = ControlScreen(findViewById(R.id.control_groups), remote, wide)
+        volume = VolumeControl(listOf(findViewById(R.id.level), findViewById(R.id.control_level)), remote)
+        parts += volume
+        remote.onExecuted = { if (it in VOLUME_KEYS) volume.changedOnPc() }
         catalogue = AddScreen(findViewById(R.id.catalogue), wide, ::addAction, ::addWidget)
         ProjectScreen(findViewById(R.id.project_tools), devMenu, wide)
         projectPanels = listOf(R.id.home_project, R.id.project_panel).map {
@@ -264,6 +268,7 @@ class MainActivity : Activity() {
         remote.applyTheme()
         widgets.applyTheme()
         input.applyTheme()
+        volume.applyTheme()
         renderCustomButtons()
     }
 
@@ -286,6 +291,7 @@ class MainActivity : Activity() {
             Screen.PROJECTS to R.id.project_screen, Screen.AGENTS to R.id.agent_screen, Screen.TOOLS to R.id.tools,
             Screen.TOUCH to R.id.test_panel, Screen.INPUT to R.id.input_screen)
         for ((where, id) in panels) findViewById<View>(id).visibility = if (where == screen) View.VISIBLE else View.GONE
+        volume.screenChanged()
         dock.choose(when (screen) {
             Screen.DECK -> dock.home
             Screen.CONTROL -> dock.control
@@ -930,5 +936,6 @@ class MainActivity : Activity() {
         const val STATE_SCREEN = "screen"
         const val STATE_AUTOMATIC_PROFILES = "automatic_profiles"
         const val ADD_TAG = "add_button"
+        val VOLUME_KEYS = setOf(RemoteAction.MEDIA_MUTE, RemoteAction.MEDIA_VOLUME_UP, RemoteAction.MEDIA_VOLUME_DOWN)
     }
 }

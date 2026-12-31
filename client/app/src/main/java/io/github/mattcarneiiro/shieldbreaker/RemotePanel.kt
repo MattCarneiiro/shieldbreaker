@@ -38,6 +38,10 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     private val reveal = Runnable { slide(true) }
     private val hide = Runnable { slide(false) }
     val unresolvedAction: RemoteAction? get() = pending ?: uncertain
+    private var asking: android.app.AlertDialog? = null
+
+    /** The PC has done an action. Parts that show its state read it again. */
+    var onExecuted: (RemoteAction) -> Unit = {}
 
     init {
         result.background = plate
@@ -85,6 +89,24 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     fun offline() = warn(text(R.string.not_connected), text(R.string.not_connected_hint), passing = true)
 
     private fun execute(button: View, action: RemoteAction) {
+        if (action == RemoteAction.PC_SLEEP) askSleep(button, action) else send(button, action)
+    }
+
+    // Sleep ends the connection, so it is never sent without this question. A piece that shows a lock only explains
+    // itself: the PC may have allowed it a moment ago, and a tap must not put it to sleep unasked.
+    private fun askSleep(button: View, action: RemoteAction) {
+        if (current == null || pending != null || asking != null) return
+        if (blocked(action)) return warn(text(R.string.pc_denied, label(action)), text(R.string.pc_grant, action.id))
+        // show() of the builder gives the dialog the look of the app.
+        asking = GlassDialog(button.context, Tone.HEAT)
+            .setTitle(R.string.pc_sleep_ask)
+            .setMessage(R.string.pc_sleep_warning)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.pc_sleep_short) { _, _ -> send(button, action) }
+            .show().also { it.setOnDismissListener { asking = null } }
+    }
+
+    private fun send(button: View, action: RemoteAction) {
         (button.parent as? ControllerView)?.ripple()
         if (pending != null) {
             if (repeats(action) && queued.size < MAX_QUEUED) queued.add(button to action)
@@ -146,6 +168,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                 ActionFeedbackKind.SCRIPT -> done(text(R.string.script_started, label(action)), R.string.script_on_pc)
                 ActionFeedbackKind.MACRO -> done(text(R.string.macro_started, label(action)), R.string.macro_on_pc)
                 ActionFeedbackKind.MEDIA -> done(text(R.string.shortcut_sent, label(action)), R.string.media_on_pc)
+                ActionFeedbackKind.PC -> pcDone(action)
             }
             ActionStatus.DENIED -> warn(text(R.string.pc_denied, label(action)),
                 text(when {
@@ -162,11 +185,13 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
                     ActionFeedbackKind.SCRIPT -> R.string.script_failed
                     ActionFeedbackKind.MACRO -> R.string.macro_failed
                     ActionFeedbackKind.MEDIA -> R.string.media_failed
+                    ActionFeedbackKind.PC -> R.string.pc_key_failed
                     else -> R.string.shortcut_failed
                 }
                 val detail = when (action.feedbackKind) {
                     ActionFeedbackKind.SCRIPT -> R.string.script_check
                     ActionFeedbackKind.MACRO -> R.string.macro_check
+                    ActionFeedbackKind.PC -> if (action in SHORTCUTS) R.string.pc_shortcut_locked else R.string.pc_check
                     else -> R.string.pc_check
                 }
                 warn(text(title, label(action)), text(detail))
@@ -176,10 +201,26 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
         source = null
         if (!done) queued.clear()
         enable()
+        if (done) onExecuted(action)
         queued.removeFirstOrNull()?.let { (button, next) -> execute(button, next) }
     }
 
+    private fun pcDone(action: RemoteAction) {
+        val (title, detail) = when (action) {
+            RemoteAction.PC_LOCK -> R.string.pc_locking to R.string.pc_locking_hint
+            RemoteAction.PC_SCREEN_OFF -> R.string.pc_screen_going to R.string.pc_screen_going_hint
+            RemoteAction.PC_DESKTOP -> R.string.pc_desktop_sent to R.string.pc_desktop_sent_hint
+            RemoteAction.PC_TASK_VIEW -> R.string.pc_taskview_sent to R.string.pc_taskview_sent_hint
+            RemoteAction.PC_SCREENSHOT -> R.string.pc_screenshot_sent to R.string.pc_screenshot_sent_hint
+            else -> R.string.pc_sleeping to R.string.pc_sleeping_hint
+        }
+        done(text(title), detail)
+    }
+
     fun detach() {
+        // The question belongs to the connection that is gone.
+        asking?.dismiss()
+        asking = null
         current = null
         allowed = null
         uncertain = unresolvedAction
@@ -291,6 +332,7 @@ internal class RemotePanel(activity: Activity, unresolved: RemoteAction? = null)
     }
 
     private companion object {
+        val SHORTCUTS = setOf(RemoteAction.PC_DESKTOP, RemoteAction.PC_TASK_VIEW, RemoteAction.PC_SCREENSHOT)
         const val MAX_QUEUED = 10
         const val REVEAL_MILLIS = 350L
         const val DONE_MILLIS = 2_600L
